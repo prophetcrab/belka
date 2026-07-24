@@ -1,0 +1,28 @@
+"""Flask 应用工厂"""
+from flask import Flask
+from flask_cors import CORS
+
+from .config import Config
+from .database import init_db
+
+
+def create_app() -> Flask:
+    app = Flask(__name__)
+    app.config.from_object(Config)
+
+    # 跨域支持（前端开发时不同端口）
+    CORS(app)
+
+    # 初始化数据库
+    init_db()
+
+    # 注册路由
+    from .routes import register_routes
+    register_routes(app)
+
+    # 健康检查端点
+    @app.route('/api/health')
+    def health():
+        return {'status': 'ok'}
+
+    return app
