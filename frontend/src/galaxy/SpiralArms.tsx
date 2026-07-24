@@ -33,7 +33,7 @@ const frag = /* glsl */ `
 const ARM_COUNT = 4
 const STRANDS_PER_ARM = 6 // 每臂多条子束 → 不规则边缘 + 加粗
 const PARTICLES_PER_STRAND = 350 // 每束粒子数（总臂粒子数不变）
-const DISK_PARTICLES = 36000 // 臂间盘面（高密度 + 外圈延伸）
+const DISK_PARTICLES = 42000 // 臂间盘面（外圈加量）
 const CORE_R = 0.6 // 旋臂起始半径
 const MAX_R = 7.5 // 旋臂末端半径
 const WINDING = 0.55 // 缠绕紧密度（越大臂越紧）
@@ -144,8 +144,8 @@ export default function SpiralArms() {
     const col = new Float32Array(DISK_PARTICLES * 3)
 
     for (let i = 0; i < DISK_PARTICLES; i++) {
-      // 指数盘
-      const r = -1.25 * Math.log(1 - Math.random() * 0.997)
+      // 指数盘，加大尺度 → 外圈更多粒子
+      const r = -1.55 * Math.log(1 - Math.random() * 0.997)
       const angle = rand(0, Math.PI * 2)
       const height = gauss(0, 0.07)
 
