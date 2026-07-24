@@ -64,40 +64,6 @@ export interface ApiResponse<T> {
   data: T
 }
 
-// ===== 首页新类型 =====
-
-/** 银河风格 ID */
-export type GalaxyStyleId = 'realistic' | 'cyberpunk' | 'fantasy'
-
-/** 银河风格预设参数 */
-export interface GalaxyPreset {
-  id: GalaxyStyleId
-  label: string
-  /** 核心颜色 */
-  coreColor: string
-  coreGlowColor: string
-  /** 旋臂粒子色阶（内→外） */
-  armColors: [string, string, string]
-  /** 背景底色 */
-  bgColor: string
-  /** 粒子总数 */
-  particleCount: number
-  /** 旋臂数量 */
-  armCount: number
-  /** 旋臂缠绕程度 0.3~0.6 */
-  spiralTightness: number
-  /** Bloom 强度 */
-  bloomIntensity: number
-  /** Bloom 半径 */
-  bloomRadius: number
-  /** 星云粒子色 */
-  nebulaColor: string
-  /** 星云粒子数 */
-  nebulaCount: number
-  /** 特效模式 */
-  effectMode: 'nebula' | 'grid' | 'sparkles'
-}
-
 /** 侧边栏模块配置 */
 export interface ModuleConfig {
   id: string

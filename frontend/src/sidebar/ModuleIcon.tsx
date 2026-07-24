@@ -41,15 +41,17 @@ export default function ModuleIcon({ config, onClick }: { config: ModuleConfig; 
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
         background: 'rgba(6,182,212,0.06)',
         border: '1px solid rgba(6,182,212,0.12)',
-        transition: 'all 0.25s',
+        transition: 'all 0.3s ease',
         boxShadow: '0 2px 8px -2px rgba(0,0,0,0.3)',
       }}
       onMouseEnter={e => {
-        e.currentTarget.style.background = 'rgba(6,182,212,0.14)'
-        e.currentTarget.style.borderColor = 'rgba(6,182,212,0.35)'
-        e.currentTarget.style.boxShadow = '0 0 16px -4px rgba(6,182,212,0.3)'
+        e.currentTarget.style.transform = 'scale(1.08) translateY(-2px)'
+        e.currentTarget.style.background = 'rgba(6,182,212,0.18)'
+        e.currentTarget.style.borderColor = 'rgba(6,182,212,0.5)'
+        e.currentTarget.style.boxShadow = '0 0 24px -4px rgba(6,182,212,0.45), 0 4px 16px -4px rgba(0,0,0,0.4)'
       }}
       onMouseLeave={e => {
+        e.currentTarget.style.transform = 'scale(1) translateY(0)'
         e.currentTarget.style.background = 'rgba(6,182,212,0.06)'
         e.currentTarget.style.borderColor = 'rgba(6,182,212,0.12)'
         e.currentTarget.style.boxShadow = '0 2px 8px -2px rgba(0,0,0,0.3)'
