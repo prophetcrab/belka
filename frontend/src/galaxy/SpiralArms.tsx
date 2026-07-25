@@ -63,7 +63,7 @@ function gauss(mean: number, std: number): number {
 // ============================================================
 // 组件
 // ============================================================
-export default function SpiralArms() {
+export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
   const armsRef = useRef<THREE.Points>(null)
   const diskRef = useRef<THREE.Points>(null)
 
@@ -174,6 +174,7 @@ export default function SpiralArms() {
   }, [])
 
   useFrame(() => {
+    if (!rotate) return
     if (armsRef.current) armsRef.current.rotation.y += 0.00035
     if (diskRef.current) diskRef.current.rotation.y += 0.00035
   })

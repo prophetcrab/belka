@@ -58,7 +58,13 @@ export default function ModuleIcon({ config, onClick }: { config: ModuleConfig; 
       }}
     >
       <IconSvg config={config} />
-      <span style={{ fontSize: 10, fontFamily: 'monospace', letterSpacing: '0.1em', color: 'rgba(6,182,212,0.4)' }}>
+      <span style={{
+        fontSize: 13,
+        fontWeight: 500,
+        letterSpacing: '0.08em',
+        color: 'rgba(210,240,255,0.75)',
+        textShadow: '0 0 8px rgba(6,182,212,0.3)',
+      }}>
         {config.label}
       </span>
     </button>
@@ -72,8 +78,8 @@ export function EmptySlot() {
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
       border: '1px dashed rgba(6,182,212,0.05)',
     }}>
-      <span style={{ fontSize: 18, color: 'rgba(6,182,212,0.1)' }}>+</span>
-      <span style={{ fontSize: 10, fontFamily: 'monospace', letterSpacing: '0.1em', color: 'rgba(6,182,212,0.1)' }}>
+      <span style={{ fontSize: 18, color: 'rgba(6,182,212,0.12)' }}>+</span>
+      <span style={{ fontSize: 13, fontWeight: 500, letterSpacing: '0.08em', color: 'rgba(210,240,255,0.2)' }}>
         扩展
       </span>
     </div>

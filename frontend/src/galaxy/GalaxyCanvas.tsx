@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, memo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import { OrbitControls } from '@react-three/drei'
@@ -6,8 +6,8 @@ import SkySphere, { StarField, BrightStars } from './SkySphere'
 import GalaxyCore from './GalaxyCore'
 import SpiralArms from './SpiralArms'
 
-/** 银河主画布 */
-export default function GalaxyCanvas() {
+/** 银河主画布（memo 防止父组件重渲染时 Canvas 重置） */
+const GalaxyCanvas = memo(function GalaxyCanvas() {
   return (
     <div className="absolute inset-0">
       <Suspense
@@ -57,4 +57,6 @@ export default function GalaxyCanvas() {
       </Suspense>
     </div>
   )
-}
+})
+
+export default GalaxyCanvas

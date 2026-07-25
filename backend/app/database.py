@@ -82,6 +82,89 @@ CREATE TABLE IF NOT EXISTS story (
     updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS overview (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL,
+    content     TEXT,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ============================================================
+-- 角色相关表（新版）
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS character_profile (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT    NOT NULL,
+    title          TEXT,
+    age            INTEGER,
+    birth_era      TEXT,
+    birth_year     INTEGER,
+    height         REAL,
+    weight         REAL,
+    measurements   TEXT,
+    faction        TEXT,
+    faction_id     INTEGER,
+    mage_rank      TEXT,
+    magic_attr     TEXT,
+    magic_level    TEXT,
+    certifications TEXT,
+    military_roles TEXT,
+    military_ranks TEXT,
+    bio            TEXT,
+    combat_style   TEXT,
+    appearance     TEXT,
+    source_file    TEXT,
+    sort_order     INTEGER DEFAULT 0,
+    created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS character_image (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_id  INTEGER NOT NULL,
+    category      TEXT    DEFAULT 'general',
+    url           TEXT,
+    file_path     TEXT,
+    file_data     TEXT,
+    caption       TEXT,
+    is_primary    INTEGER DEFAULT 0,
+    sort_order    INTEGER DEFAULT 0,
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (character_id) REFERENCES character_profile(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS character_timeline (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_id  INTEGER NOT NULL,
+    era           TEXT,
+    year          INTEGER,
+    age           INTEGER,
+    event         TEXT    NOT NULL,
+    sort_order    INTEGER DEFAULT 0,
+    FOREIGN KEY (character_id) REFERENCES character_profile(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS character_equipment (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_id  INTEGER NOT NULL,
+    name          TEXT    NOT NULL,
+    code          TEXT,
+    description   TEXT,
+    components    TEXT,
+    FOREIGN KEY (character_id) REFERENCES character_profile(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS character_quote (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_id  INTEGER NOT NULL,
+    quote_text    TEXT    NOT NULL,
+    context       TEXT,
+    speaker_info  TEXT,
+    FOREIGN KEY (character_id) REFERENCES character_profile(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS gallery (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT,

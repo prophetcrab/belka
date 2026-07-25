@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import HomePage from './pages/HomePage'
+import MapDrawPage from './pages/MapDrawPage'
+import OverviewModal from './pages/OverviewModal'
+import DetailPanel from './pages/DetailPanel'
 
-/** 占位页面 */
 function Placeholder({ title }: { title: string }) {
   return (
     <div className="w-full h-full bg-gray-950 flex items-center justify-center">
@@ -15,12 +18,26 @@ function Placeholder({ title }: { title: string }) {
 }
 
 export default function App() {
+  const [overviewOpen, setOverviewOpen] = useState(false)
+  const [knightId, setKnightId] = useState<string | null>(null)
+
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/world" element={<Placeholder title="世界观" />} />
-      <Route path="/factions" element={<Placeholder title="势力" />} />
-      <Route path="/characters" element={<Placeholder title="角色" />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={
+          <HomePage
+            onOpenOverview={() => setOverviewOpen(true)}
+            onOpenDetail={(item) => setKnightId(item.id)}
+          />
+        } />
+        <Route path="/factions" element={<Placeholder title="势力" />} />
+        <Route path="/characters" element={<Placeholder title="角色" />} />
+        <Route path="/mapdraw" element={<MapDrawPage />} />
+        <Route path="*" element={<Placeholder title="未知页面" />} />
+      </Routes>
+
+      {overviewOpen && <OverviewModal onClose={() => setOverviewOpen(false)} />}
+      {knightId && <DetailPanel knightId={knightId} onClose={() => setKnightId(null)} />}
+    </>
   )
 }

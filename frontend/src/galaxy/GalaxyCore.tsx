@@ -103,7 +103,7 @@ function glowTexture(): THREE.Texture {
 // ============================================================
 // GalaxyCore 组件
 // ============================================================
-export default function GalaxyCore() {
+export default function GalaxyCore({ rotate = true }: { rotate?: boolean }) {
   const coreRef = useRef<THREE.Mesh>(null)
   const bulgeRef = useRef<THREE.Points>(null)
   const haloRef = useRef<THREE.Points>(null)
@@ -117,8 +117,10 @@ export default function GalaxyCore() {
     if (coreRef.current) {
       coreRef.current.scale.setScalar(1 + Math.sin(t * 2) * 0.05)
     }
-    if (bulgeRef.current) bulgeRef.current.rotation.y += 0.0006
-    if (haloRef.current) haloRef.current.rotation.y += 0.0003
+    if (rotate) {
+      if (bulgeRef.current) bulgeRef.current.rotation.y += 0.0006
+      if (haloRef.current) haloRef.current.rotation.y += 0.0003
+    }
   })
 
   return (

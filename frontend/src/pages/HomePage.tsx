@@ -1,13 +1,17 @@
 import Sidebar from '../sidebar/Sidebar'
 import GalaxyCanvas from '../galaxy/GalaxyCanvas'
+import type { ModuleConfig } from '../types'
 
-export default function HomePage() {
+export default function HomePage({
+  onOpenOverview,
+  onOpenDetail,
+}: {
+  onOpenOverview: () => void
+  onOpenDetail: (item: ModuleConfig) => void
+}) {
   return (
     <div className="relative w-full h-full bg-black overflow-hidden">
-      {/* 左侧模块菜单 */}
-      <Sidebar />
-
-      {/* 右侧 —— 银河天空球 */}
+      <Sidebar onOpenOverview={onOpenOverview} onOpenDetail={onOpenDetail} />
       <GalaxyCanvas />
     </div>
   )

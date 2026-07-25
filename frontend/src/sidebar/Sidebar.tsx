@@ -20,14 +20,24 @@ function buildAllItems(): GridItem[] {
 const ROWS = 2
 const PER_PAGE = COLUMNS * ROWS
 
-export default function Sidebar() {
+import { SUB_MENUS } from '../data/navigation'
+
+export default function Sidebar({ onOpenOverview, onOpenDetail }: {
+  onOpenOverview: () => void
+  onOpenDetail: (item: ModuleConfig) => void
+}) {
   const navigate = useNavigate()
   const [page, setPage] = useState(0)
   const [panelHovered, setPanelHovered] = useState(false)
+  const [subMenu, setSubMenu] = useState<string | null>(null)
 
   const allItems = buildAllItems()
   const totalPages = Math.ceil(allItems.length / PER_PAGE)
   const pageItems = allItems.slice(page * PER_PAGE, (page + 1) * PER_PAGE)
+
+  // 子菜单项构建（不补空位）
+  const subItems = subMenu ? SUB_MENUS[subMenu] ?? [] : []
+  const subAllItems: GridItem[] = subItems.map(m => ({ type: 'module' as const, config: m }))
 
   return (
     <div
@@ -110,25 +120,101 @@ export default function Sidebar() {
             display: 'flex', flexDirection: 'column',
             overflow: 'hidden',
           }}>
-            <div style={{
-              flex: 1,
-              display: 'grid',
-              gridTemplateColumns: `repeat(${COLUMNS}, 1fr)`,
-              gridAutoRows: 'max-content',
-              gap: 12, padding: 12,
-              alignContent: 'start',
-            }}>
-              {pageItems.map((item, i) =>
-                item.type === 'module' && item.config ? (
-                  <ModuleIcon key={item.config.id} config={item.config}
-                    onClick={() => navigate(item.config!.route)} />
-                ) : (
-                  <EmptySlot key={`e-${i}`} />
-                ),
+            <style>{`
+              @keyframes slideIn {
+                from { opacity: 0; transform: translateX(20px); }
+                to   { opacity: 1; transform: translateX(0); }
+              }
+            `}</style>
+            <div
+              key={subMenu || 'main'}
+              style={{
+                flex: 1,
+                display: 'grid',
+                gridTemplateColumns: `repeat(${COLUMNS}, 1fr)`,
+                gridAutoRows: 'max-content',
+                gap: 12, padding: 12,
+                alignContent: 'start',
+                animation: 'slideIn 0.3s ease',
+              }}
+            >
+              {subMenu ? (
+                <>
+                  <button
+                    onClick={() => {
+                      const parts = subMenu!.split('/')
+                      parts.pop()
+                      setSubMenu(parts.length > 0 ? parts.join('/') : null)
+                    }}
+                    className="cursor-pointer flex items-center gap-1"
+                    style={{
+                      gridColumn: '1 / -1',
+                      background: 'none', border: 'none',
+                      color: 'rgba(6,182,212,0.5)', fontSize: 13,
+                      padding: '0 0 4px 0',
+                    }}
+                  >
+                    ◂ 返回
+                  </button>
+                  {subAllItems.map((item, i) =>
+                    item.type === 'module' && item.config ? (
+                      <ModuleIcon key={item.config.id} config={item.config}
+                        onClick={() => {
+                          const deeperKey = `${subMenu}/${item.config!.id.replace(/^[a-z]_/, '')}`
+                          if (SUB_MENUS[deeperKey]) {
+                            setSubMenu(deeperKey)
+                          } else if (item.config!.id.startsWith('k_')) {
+                            onOpenDetail(item.config)
+                          } else {
+                            navigate(item.config!.route)
+                          }
+                        }} />
+                    ) : (
+                      <EmptySlot key={`se-${i}`} />
+                    ),
+                  )}
+                </>
+              ) : (
+                pageItems.map((item, i) =>
+                  item.type === 'module' && item.config ? (
+                    <ModuleIcon key={item.config.id} config={item.config}
+                      onClick={() => {
+                        if (item.config!.id === 'world') onOpenOverview()
+                        else if (item.config!.id === 'factions') setSubMenu('factions')
+                        else if (item.config!.id === 'characters') setSubMenu('characters')
+                        else navigate(item.config!.route)
+                      }} />
+                  ) : (
+                    <EmptySlot key={`e-${i}`} />
+                  ),
+                )
               )}
             </div>
 
-            {totalPages > 1 && (
+            {/* 分隔线 + 地图绘制（仅主菜单） */}
+            {!subMenu && (
+              <div style={{ padding: '0 12px' }}>
+                <div style={{
+                  height: 1,
+                  background: 'linear-gradient(90deg, transparent, rgba(6,182,212,0.3), transparent)',
+                }} />
+                <div style={{ padding: '8px 0' }}>
+                  <ModuleIcon
+                    config={{
+                      id: 'mapdraw',
+                      label: '地图绘制',
+                      route: '/mapdraw',
+                      geometry: 'torusKnot',
+                      color: '#10b981',
+                      accentColor: '#34d399',
+                    }}
+                    onClick={() => navigate('/mapdraw')}
+                  />
+                </div>
+              </div>
+            )}
+
+            {!subMenu && totalPages > 1 && (
               <div style={{
                 display: 'flex', justifyContent: 'center', gap: 8,
                 padding: '6px 0 10px',
