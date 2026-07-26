@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { getKnight } from '../data/knights'
-import { getStarRangerMembers, type StarRangerMember } from '../data/starRanger'
+import { type StarRangerMember } from '../data/starRanger'
+import { getTeamMembers, getHeadquarterMembers } from '../data/hunterTeams'
 import { getCharacterDetail } from '../data/characters'
 import CharacterDetailView from './CharacterDetailView'
 
@@ -28,8 +29,20 @@ function MemberCard({ member, onClick }: { member: StarRangerMember; onClick: ()
       }}
     >
       <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-        <img src={member.avatar} alt={member.name}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.72 }} />
+        {member.avatar ? (
+          <img src={member.avatar} alt={member.name}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.72 }} />
+        ) : (
+          <div style={{
+            width: '100%', height: '100%',
+            background: 'linear-gradient(135deg, rgba(6,182,212,0.08) 0%, rgba(6,182,212,0.03) 50%, rgba(6,182,212,0.08) 100%)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <span style={{
+              fontSize: 40, color: 'rgba(6,182,212,0.2)', fontWeight: 300,
+            }}>{member.name[0]}</span>
+          </div>
+        )}
         {/* 边缘渐变蒙版 */}
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '35%',
           background: 'linear-gradient(to bottom, rgba(4,14,22,0.55), transparent)', pointerEvents: 'none' }} />
@@ -77,12 +90,36 @@ function EmptySlot() {
   )
 }
 
+const HUNTER_TEAMS = ['帝国意志', '天穹之鹰', '永恒之盾', '天威猎刃', '耀阳之剑', '星辰游侠', '深渊回声', '微光侍者']
+
 /** 右侧面板内容分发：每个左侧选项对应各自的展示内容 */
-function rightPanelContent(selectedSub: string, onSelectMember: (m: StarRangerMember) => void) {
-  // ---- 星辰游侠 ----
-  if (selectedSub === '星辰游侠') {
-    const members = getStarRangerMembers()
-    const slots = 8
+function rightPanelContent(selectedSub: string, knightId: string, onSelectMember: (m: StarRangerMember) => void) {
+  // 游猎骑士队子项 —— 仅显示已填充的成员
+  if (HUNTER_TEAMS.includes(selectedSub)) {
+    const members = getTeamMembers(selectedSub).filter(Boolean) as StarRangerMember[]
+    if (members.length === 0) return (
+      <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
+        暂无数据
+      </div>
+    )
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        {members.map((m) => (
+          <MemberCard key={m.id} member={m} onClick={() => onSelectMember(m)} />
+        ))}
+      </div>
+    )
+  }
+
+  // 骑士团本部 —— 4 格（不死勇士除外）
+  if (selectedSub === '骑士团本部') {
+    if (knightId === 'k_busi') return (
+      <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
+        暂无数据
+      </div>
+    )
+    const members = getHeadquarterMembers(knightId, selectedSub)
+    const slots = 4
     return (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
         {Array.from({ length: slots }, (_, i) => {
@@ -91,6 +128,35 @@ function rightPanelContent(selectedSub: string, onSelectMember: (m: StarRangerMe
             ? <MemberCard key={m.id} member={m} onClick={() => onSelectMember(m)} />
             : <EmptySlot key={`empty-${i}`} />
         })}
+      </div>
+    )
+  }
+
+  // 领主骑士 —— 18 格占位（不死勇士除外）
+  if (selectedSub === '领主骑士') {
+    if (knightId === 'k_busi') return (
+      <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
+        暂无数据
+      </div>
+    )
+    const slots = 18
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        {Array.from({ length: slots }, (_, i) => (
+          <EmptySlot key={`empty-${i}`} />
+        ))}
+      </div>
+    )
+  }
+
+  // 守护骑士 —— 8 格占位
+  if (selectedSub === '守护骑士') {
+    const slots = 8
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        {Array.from({ length: slots }, (_, i) => (
+          <EmptySlot key={`empty-${i}`} />
+        ))}
       </div>
     )
   }
@@ -105,9 +171,11 @@ function rightPanelContent(selectedSub: string, onSelectMember: (m: StarRangerMe
 
 export default function DetailPanel({
   knightId,
+  panelLabel,
   onClose,
 }: {
   knightId: string
+  panelLabel?: string
   onClose: () => void
 }) {
   const [hovered, setHovered] = useState(false)
@@ -118,26 +186,58 @@ export default function DetailPanel({
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null)
   const [selectedSub, setSelectedSub] = useState<string | null>(null)
   const [selectedMember, setSelectedMember] = useState<StarRangerMember | null>(null)
+  const [contentKey, setContentKey] = useState(0)
+  const [leftKey, setLeftKey] = useState(0)
 
   const knight = getKnight(knightId)
 
-  // 切换骑士团时重置选中状态
+  // 切换骑士团时重置选中状态并触发左右两侧动画
   useEffect(() => {
     setExpandedMenu(null)
     setSelectedSub(null)
     setSelectedMember(null)
+    setContentKey(k => k + 1)
+    setLeftKey(k => k + 1)
   }, [knightId])
+
+  // 点击左侧条目时仅触发右侧内容动画
+  useEffect(() => {
+    setContentKey(k => k + 1)
+  }, [selectedSub])
+
+  // 选中/返回成员时仅触发右侧内容动画
+  useEffect(() => {
+    setContentKey(k => k + 1)
+  }, [selectedMember])
 
   const handleClose = () => {
     setClosing(true)
     setTimeout(onClose, 350)
   }
 
-  const subMenus: Record<string, string[]> = {
-    '游猎骑士队': ['帝国意志', '天穹之鹰', '永恒之盾', '天威猎刃', '耀阳之剑', '星辰游侠'],
+  // 各骑士团左侧菜单配置
+  const knightMenuConfig: Record<string, { topItems: string[]; subMenus: Record<string, string[]> }> = {
+    k_yang: {
+      topItems: ['骑士团概述', '骑士团本部', '领主骑士', '游猎骑士队'],
+      subMenus: {
+        '游猎骑士队': ['帝国意志', '天穹之鹰', '永恒之盾', '天威猎刃', '耀阳之剑', '星辰游侠'],
+      },
+    },
+    k_rong: {
+      topItems: ['骑士团概述', '骑士团本部', '领主骑士', '守护骑士'],
+      subMenus: {},
+    },
+    k_busi: {
+      topItems: ['骑士团概述', '骑士团本部', '领主骑士', '游猎骑士队'],
+      subMenus: {
+        '游猎骑士队': ['深渊回声', '微光侍者'],
+      },
+    },
   }
 
-  const topItems = ['骑士团概述', '骑士团本部', '领主骑士', '游猎骑士队']
+  const menuConfig = knightMenuConfig[knightId]
+  const topItems = menuConfig?.topItems ?? []
+  const subMenus = menuConfig?.subMenus ?? {}
 
   return (
     <div className="fixed inset-0 z-40 pointer-events-none">
@@ -169,6 +269,10 @@ export default function DetailPanel({
             40%  { transform: translate(0.4px, -0.4px); }
             60%  { transform: translate(-0.2px, 0.2px); }
             100% { transform: translate(0, 0); }
+          }
+          @keyframes contentIn {
+            from { opacity: 0; transform: translateX(40px); filter: blur(4px); }
+            to   { opacity: 1; transform: translateX(0); filter: blur(0); }
           }
         `}</style>
         <div style={{
@@ -240,6 +344,7 @@ export default function DetailPanel({
             {/* 内容区 */}
             {knight ? (
               <div className="relative z-10 h-full flex flex-col p-6 pt-12">
+                <div key={leftKey} style={{ animation: 'contentIn 0.45s ease both' }}>
                 <h2 key={shimmerKey} style={{
                   fontSize: 32, fontWeight: 700, letterSpacing: '0.12em',
                   marginBottom: 8, paddingLeft: 28, paddingTop: 14,
@@ -249,6 +354,7 @@ export default function DetailPanel({
                 }}>
                   {knight.name}
                 </h2>
+                </div>
 
                 <div className="flex gap-4 flex-1" style={{ minHeight: 0 }}>
                   <div
@@ -270,13 +376,14 @@ export default function DetailPanel({
                       gap: 6,
                     }}
                   >
-                    {knightId === 'k_yang' && topItems.map(label => {
+                    <div key={leftKey} style={{ display: 'flex', flexDirection: 'column', gap: 6, animation: 'contentIn 0.45s ease both' }}>
+                    {menuConfig && topItems.map(label => {
                       const isExpanded = expandedMenu === label
                       const hasSub = label in subMenus
                       return (
                         <div key={label}>
                           <div className="rounded-lg cursor-pointer transition-all"
-                            onClick={() => hasSub ? setExpandedMenu(isExpanded ? null : label) : null}
+                            onClick={() => { if (hasSub) { setExpandedMenu(isExpanded ? null : label) } else { setSelectedSub(label); setSelectedMember(null) } }}
                             style={{
                               padding: '10px 14px',
                               fontSize: 14, letterSpacing: '0.05em',
@@ -316,7 +423,7 @@ export default function DetailPanel({
                             <div className="flex flex-col" style={{ paddingLeft: 12, marginTop: 2, gap: 2 }}>
                               {subMenus[label].map(sub => (
                                 <div key={sub}
-                                  onClick={() => setSelectedSub(sub)}
+                                  onClick={() => { setSelectedSub(sub); setSelectedMember(null) }}
                                   className="rounded-md cursor-pointer transition-all"
                                   style={{
                                     padding: '8px 12px',
@@ -353,6 +460,7 @@ export default function DetailPanel({
                         </div>
                       )
                     })}
+                    </div>
                   </div>
                   <div
                     onMouseEnter={() => setRightCardHovered(true)}
@@ -370,9 +478,10 @@ export default function DetailPanel({
                         ? '0 0 40px -8px rgba(6,182,212,0.35), 0 0 80px -16px rgba(6,182,212,0.2), 0 10px 28px -8px rgba(0,0,0,0.5)'
                         : '0 6px 20px -6px rgba(0,0,0,0.4), 0 0 14px -4px rgba(6,182,212,0.08)',
                       transform: rightCardHovered ? 'translateY(-4px) scale(1.02)' : 'translateY(-2px) scale(1)',
-                      overflow: selectedMember ? 'auto' : 'hidden',
+                      overflow: 'auto',
                     }}
                   >
+                    <div key={contentKey} style={{ animation: 'contentIn 0.45s ease both' }}>
                     {selectedMember ? (
                       <div style={{ padding: '8px 0' }}>
                         <button
@@ -397,11 +506,12 @@ export default function DetailPanel({
                             )
                         })()}
                       </div>
-                    ) : selectedSub ? rightPanelContent(selectedSub, setSelectedMember) : (
+                    ) : selectedSub ? rightPanelContent(selectedSub, knightId, setSelectedMember) : (
                       <div style={{ color: 'rgba(255,255,255,0.1)', fontSize: 14, textAlign: 'center', marginTop: 60 }}>
                         选择左侧项目查看详情
                       </div>
                     )}
+                    </div>
                   </div>
                 </div>
               </div>

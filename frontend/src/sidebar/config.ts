@@ -28,6 +28,14 @@ export const MODULES: ModuleConfig[] = [
     color: '#f59e0b',
     accentColor: '#fbbf24',
   },
+  {
+    id: 'politics',
+    label: '政治结构',
+    route: '/politics',
+    geometry: 'icosahedron',
+    color: '#10b981',
+    accentColor: '#34d399',
+  },
 ]
 
 /** 每行图标数 */

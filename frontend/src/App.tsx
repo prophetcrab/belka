@@ -4,6 +4,7 @@ import HomePage from './pages/HomePage'
 import MapDrawPage from './pages/MapDrawPage'
 import OverviewModal from './pages/OverviewModal'
 import DetailPanel from './pages/DetailPanel'
+import type { ModuleConfig } from './types'
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -19,7 +20,7 @@ function Placeholder({ title }: { title: string }) {
 
 export default function App() {
   const [overviewOpen, setOverviewOpen] = useState(false)
-  const [knightId, setKnightId] = useState<string | null>(null)
+  const [panelItem, setPanelItem] = useState<ModuleConfig | null>(null)
 
   return (
     <>
@@ -27,7 +28,7 @@ export default function App() {
         <Route path="/" element={
           <HomePage
             onOpenOverview={() => setOverviewOpen(true)}
-            onOpenDetail={(item) => setKnightId(item.id)}
+            onOpenDetail={(item) => setPanelItem(item)}
           />
         } />
         <Route path="/factions" element={<Placeholder title="势力" />} />
@@ -37,7 +38,7 @@ export default function App() {
       </Routes>
 
       {overviewOpen && <OverviewModal onClose={() => setOverviewOpen(false)} />}
-      {knightId && <DetailPanel knightId={knightId} onClose={() => setKnightId(null)} />}
+      {panelItem && <DetailPanel knightId={panelItem.id} panelLabel={panelItem.label} onClose={() => setPanelItem(null)} />}
     </>
   )
 }

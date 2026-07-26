@@ -32,7 +32,6 @@ export const KNIGHTS_ITEMS: ModuleConfig[] = [
   { id: 'k_blue',     label: '蓝色鸢尾花',       route: '/knights/blue',    geometry: 'torusKnot',   color: '#8b5cf6', accentColor: '#a78bfa' },
   { id: 'k_silent',   label: '寂静猎手',         route: '/knights/silent',  geometry: 'icosahedron', color: '#64748b', accentColor: '#94a3b8' },
   { id: 'k_scream',   label: '尖啸女妖',         route: '/knights/scream',  geometry: 'octahedron',  color: '#ec4899', accentColor: '#f472b6' },
-  { id: 'k_cloud',    label: '云霄',             route: '/knights/cloud',   geometry: 'torusKnot',   color: '#e2e8f0', accentColor: '#f8fafc' },
 ]
 
 /** 子菜单 key → 条目映射表。
@@ -42,4 +41,16 @@ export const SUB_MENUS: Record<string, ModuleConfig[]> = {
   characters: CHARACTER_ITEMS,
   'characters/belka': BELKA_ITEMS,
   'characters/belka/knights': KNIGHTS_ITEMS,
+  politics: [
+    { id: 'p_belka', label: '贝尔卡帝国', route: '', geometry: 'icosahedron', color: '#7c3aed', accentColor: '#a78bfa' },
+    { id: 'p_naga',  label: '娜迦帝国',   route: '', geometry: 'octahedron',  color: '#ef4444', accentColor: '#f87171' },
+  ],
+  'politics/belka': [
+    { id: 'pb_throne',   label: '贝尔卡王庭', route: '/politics/belka/throne',   geometry: 'icosahedron', color: '#f59e0b', accentColor: '#fbbf24' },
+    { id: 'pb_ragul',    label: '拉古尔联合', route: '/politics/belka/ragul',    geometry: 'octahedron',  color: '#3b82f6', accentColor: '#60a5fa' },
+    { id: 'pb_cloud',    label: '云霄天庭',   route: '/politics/belka/cloud',    geometry: 'torusKnot',   color: '#e2e8f0', accentColor: '#f8fafc' },
+    { id: 'pb_grolan',   label: '格罗安',     route: '/politics/belka/grolan',   geometry: 'icosahedron', color: '#10b981', accentColor: '#34d399' },
+    { id: 'pb_fenrir',   label: '芬里尔冬巫', route: '/politics/belka/fenrir',   geometry: 'octahedron',  color: '#06b6d4', accentColor: '#22d3ee' },
+  ],
+  'politics/naga': [],
 }

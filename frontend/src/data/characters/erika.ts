@@ -13,8 +13,10 @@ const erika: CharacterDetail = {
     attrs: [
       { label: '年龄', value: '16岁' },
       { label: '出生年', value: '王庭历18023年' },
+      { label: '种族', value: '贝尔卡人' },
       { label: '身高', value: '161cm' },
       { label: '体重', value: '47kg' },
+      { label: '三围', value: 'B80/W56/H83' },
       { label: '魔力属性', value: '时空' },
       { label: '魔导师等级', value: 'S+' },
       { label: '魔力等级', value: 'S' },

@@ -163,7 +163,7 @@ export default function Sidebar({ onOpenOverview, onOpenDetail }: {
                           const deeperKey = `${subMenu}/${item.config!.id.replace(/^[a-z]_/, '')}`
                           if (SUB_MENUS[deeperKey]) {
                             setSubMenu(deeperKey)
-                          } else if (item.config!.id.startsWith('k_')) {
+                          } else if (item.config!.id.startsWith('k_') || item.config!.id.startsWith('pb_')) {
                             onOpenDetail(item.config)
                           } else {
                             navigate(item.config!.route)
@@ -182,6 +182,7 @@ export default function Sidebar({ onOpenOverview, onOpenDetail }: {
                         if (item.config!.id === 'world') onOpenOverview()
                         else if (item.config!.id === 'factions') setSubMenu('factions')
                         else if (item.config!.id === 'characters') setSubMenu('characters')
+                        else if (item.config!.id === 'politics') setSubMenu('politics')
                         else navigate(item.config!.route)
                       }} />
                   ) : (

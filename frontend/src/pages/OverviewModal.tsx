@@ -41,6 +41,20 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
   )
   const [leftHovered, setLeftHovered] = useState(false)
   const [rightHovered, setRightHovered] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const [contentKey, setContentKey] = useState(0)
+
+  const handleClose = () => {
+    setClosing(true)
+    setTimeout(onClose, 350)
+  }
+
+  const handleSelect = (item: Overview) => {
+    if (item.id !== selected?.id) {
+      setSelected(item)
+      setContentKey(k => k + 1)
+    }
+  }
 
   const panelStyle = (hovered: boolean, rotY: number): React.CSSProperties => ({
     width: '100%', height: '100%', borderRadius: 14, position: 'relative',
@@ -58,21 +72,33 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center gap-6"
-      style={{ background: 'rgba(2,6,14,0.8)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.35s ease' }}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
+      style={{ background: 'rgba(2,6,14,0.8)', backdropFilter: 'blur(6px)', animation: closing ? 'fadeOut 0.35s ease forwards' : 'fadeIn 0.35s ease' }}
+      onClick={e => { if (e.target === e.currentTarget) handleClose() }}
     >
       <style>{`
         @keyframes fadeIn {
           from { opacity: 0; }
           to   { opacity: 1; }
         }
+        @keyframes fadeOut {
+          from { opacity: 1; }
+          to   { opacity: 0; }
+        }
         @keyframes modalDown {
           from { opacity: 0; transform: translateY(-60px); }
           to   { opacity: 1; transform: translateY(0); }
         }
+        @keyframes modalUp {
+          from { opacity: 1; transform: translateY(0); }
+          to   { opacity: 0; transform: translateY(-60px); }
+        }
+        @keyframes textIn {
+          from { opacity: 0; transform: translateY(12px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
       `}</style>
       {/* ====== 左侧目录 ====== */}
-      <div style={{ width: 300, height: '64%', maxHeight: 560, perspective: '1400px', perspectiveOrigin: 'right center', animation: 'modalDown 0.45s ease both' }}>
+      <div style={{ width: 300, height: '64%', maxHeight: 560, perspective: '1400px', perspectiveOrigin: 'right center', animation: closing ? 'modalUp 0.35s ease forwards' : 'modalDown 0.45s ease both' }}>
         <div style={{ width: '100%', height: '100%', transformStyle: 'preserve-3d', transition: 'transform 0.5s ease' }}>
           <div style={{ position: 'absolute', inset: -5, borderRadius: 20, background: leftHovered ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.04)', filter: 'blur(14px)', pointerEvents: 'none', transition: 'all 0.5s ease' }} />
           <div onMouseEnter={() => setLeftHovered(true)} onMouseLeave={() => setLeftHovered(false)}
@@ -85,7 +111,7 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
             <div className="relative z-10 flex-1 flex flex-col gap-1.5" style={{ padding: 20, paddingTop: 22, overflow: 'hidden' }}>
               <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col gap-1.5 pr-1" style={{ paddingBottom: 20 }}>
                 {items.map(item => (
-                  <ListCard key={item.id} item={item} active={selected?.id === item.id} onClick={() => setSelected(item)} />
+                  <ListCard key={item.id} item={item} active={selected?.id === item.id} onClick={() => handleSelect(item)} />
                 ))}
               </div>
             </div>
@@ -94,7 +120,7 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* ====== 右侧正文 ====== */}
-      <div style={{ width: 520, height: '64%', maxHeight: 560, perspective: '1400px', perspectiveOrigin: 'left center', animation: 'modalDown 0.45s 0.12s ease both' }}>
+      <div style={{ width: 520, height: '64%', maxHeight: 560, perspective: '1400px', perspectiveOrigin: 'left center', animation: closing ? 'modalUp 0.35s ease forwards' : 'modalDown 0.45s 0.12s ease both' }}>
         <div style={{ width: '100%', height: '100%', transformStyle: 'preserve-3d', transition: 'transform 0.5s ease' }}>
           <div style={{ position: 'absolute', inset: -5, borderRadius: 20, background: rightHovered ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.04)', filter: 'blur(14px)', pointerEvents: 'none', transition: 'all 0.5s ease' }} />
           <div onMouseEnter={() => setRightHovered(true)} onMouseLeave={() => setRightHovered(false)}
@@ -107,8 +133,8 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
             <div className="relative z-10 flex-1" style={{ padding: 20, paddingTop: 22, overflow: 'hidden' }}>
               <div className="h-full overflow-y-auto overflow-x-hidden pr-1" style={{ paddingBottom: 20 }}>
                 {selected ? (
-                  <div className="leading-[2.2] tracking-wider whitespace-pre-line"
-                    style={{ fontSize: 19, color: 'rgba(195,218,240,0.68)', wordBreak: 'break-word' }}>
+                  <div key={contentKey} className="leading-[2.2] tracking-wider whitespace-pre-line"
+                    style={{ fontSize: 19, color: 'rgba(195,218,240,0.68)', wordBreak: 'break-word', animation: 'textIn 0.35s ease both' }}>
                     {selected.content}
                   </div>
                 ) : (

@@ -106,10 +106,22 @@ function PortraitCard({ portraits }: { portraits: CharacterDetail['portraits'] }
   }
 
   const current = portraits[idx]
-  if (!current) return null
 
   return (
     <Card>
+      {!current ? (
+        <div style={{
+          height: 320, borderRadius: 8,
+          border: '1px dashed rgba(6,182,212,0.15)',
+          background: 'rgba(6,182,212,0.03)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <span style={{ fontSize: 14, color: 'rgba(6,182,212,0.2)', letterSpacing: '0.08em' }}>
+            暂无立绘
+          </span>
+        </div>
+      ) : (
+      <>
       <style>{`
         @keyframes slideInRight {
           from { opacity: 0.6; transform: translateX(30px); }
@@ -178,6 +190,8 @@ function PortraitCard({ portraits }: { portraits: CharacterDetail['portraits'] }
         </div>
       )}
       {lightbox && <Lightbox src={current.src} onClose={() => setLightbox(false)} />}
+      </>
+      )}
     </Card>
   )
 }
@@ -462,8 +476,13 @@ export default function CharacterDetailView({ data }: { data: CharacterDetail })
       {/* 魔装 */}
       <EquipmentCard data={data} />
 
+      {/* 附录（血魔法等专题文章，放在魔装之后） */}
+      {data.appendix?.map((s) => (
+        <SectionCard key={s.id} title={s.title} body={s.body} items={s.items} />
+      ))}
+
       {/* 生平时间轴 */}
-      <TimelineCard events={data.timeline} />
+      {data.timeline.length > 0 && <TimelineCard events={data.timeline} />}
 
       {/* 台词 */}
       <QuotesCard quotes={data.quotes} />

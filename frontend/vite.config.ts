@@ -12,5 +12,9 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+    watch: {
+      // Windows 下大图片文件容易 EBUSY，跳过 public 目录的文件监视
+      ignored: ['**/public/**'],
+    },
   },
 })

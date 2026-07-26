@@ -55,6 +55,7 @@ export interface CharacterDetail {
   portraits: CharacterPortrait[]
   basic: CharacterBasicInfo
   sections: CharacterSection[]      // 通用分区（简介、战斗风格等）
+  appendix?: CharacterSection[]    // 附录（渲染在魔装之后、台词之前）
   equipment: CharacterEquipment[]
   timeline: CharacterTimelineEvent[]
   quotes: CharacterQuote[]
