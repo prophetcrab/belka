@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import HomePage from './pages/HomePage'
-import MapDrawPage from './pages/MapDrawPage'
+import RegionEditorPage from './pages/regionEditor/RegionEditorPage'
 import OverviewModal from './pages/OverviewModal'
 import DetailPanel from './pages/DetailPanel'
 import type { ModuleConfig } from './types'
@@ -21,6 +21,7 @@ function Placeholder({ title }: { title: string }) {
 export default function App() {
   const [overviewOpen, setOverviewOpen] = useState(false)
   const [panelItem, setPanelItem] = useState<ModuleConfig | null>(null)
+  const [topDown, setTopDown] = useState(false)
 
   return (
     <>
@@ -29,16 +30,26 @@ export default function App() {
           <HomePage
             onOpenOverview={() => setOverviewOpen(true)}
             onOpenDetail={(item) => setPanelItem(item)}
+            topDown={topDown}
+            onEnterTopDown={() => setTopDown(true)}
+            onExitTopDown={() => setTopDown(false)}
           />
         } />
         <Route path="/factions" element={<Placeholder title="势力" />} />
         <Route path="/characters" element={<Placeholder title="角色" />} />
-        <Route path="/mapdraw" element={<MapDrawPage />} />
+        <Route path="/mapdraw" element={<RegionEditorPage />} />
         <Route path="*" element={<Placeholder title="未知页面" />} />
       </Routes>
 
-      {overviewOpen && <OverviewModal onClose={() => setOverviewOpen(false)} />}
-      {panelItem && <DetailPanel knightId={panelItem.id} panelLabel={panelItem.label} onClose={() => setPanelItem(null)} />}
+      <div style={{
+        transition: 'opacity 0.35s ease, transform 0.35s ease',
+        opacity: topDown ? 0 : 1,
+        transform: topDown ? 'translateX(60px)' : 'none',
+        pointerEvents: topDown ? 'none' : 'auto',
+      }}>
+        {overviewOpen && <OverviewModal onClose={() => setOverviewOpen(false)} />}
+        {panelItem && <DetailPanel knightId={panelItem.id} panelLabel={panelItem.label} onClose={() => setPanelItem(null)} />}
+      </div>
     </>
   )
 }

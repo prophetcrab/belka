@@ -1,30 +1,29 @@
-"""角色相关 API"""
-from flask import Blueprint
-
+"""角色 API"""
+from flask import Blueprint, request
 from app.models import character
-from app.utils.response import success, not_found
+from app.utils.response import success, error
 
-character_bp = Blueprint('character', __name__)
+char_bp = Blueprint('character', __name__)
 
 
-@character_bp.route('/characters')
+@char_bp.route('/characters')
 def list_characters():
-    """获取角色列表"""
-    data = character.get_all()
-    return success(data)
+    return success(character.get_all())
 
+@char_bp.route('/characters/<char_id>')
+def get_character(char_id: str):
+    c = character.get(char_id)
+    return success(c) if c else error('不存在', 404)
 
-@character_bp.route('/characters/<int:character_id>')
-def get_character(character_id: int):
-    """获取角色详情"""
-    data = character.get_by_id(character_id)
-    if data is None:
-        return not_found('角色不存在')
-    return success(data)
+@char_bp.route('/characters/<char_id>', methods=['PUT'])
+def save_character(char_id: str):
+    body = request.get_json(silent=True) or {}
+    if not body:
+        return error('数据为空', 400)
+    character.save(char_id, body)
+    return success(None, '保存成功')
 
-
-@character_bp.route('/characters/<int:character_id>/relations')
-def get_character_relations(character_id: int):
-    """获取角色关系"""
-    data = character.get_relations(character_id)
-    return success(data)
+@char_bp.route('/characters/<char_id>', methods=['DELETE'])
+def delete_character(char_id: str):
+    character.delete(char_id)
+    return success(None, '删除成功')

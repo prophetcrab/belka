@@ -216,7 +216,7 @@ const twinkleFrag = /* glsl */ `
     // 呼吸式明灭：周期约 30-60 秒
     float slow = uTime * 0.08 + vPhase;
     float breathe = sin(slow) * 0.5 + 0.5;
-    float twinkle = 0.4 + 0.6 * breathe;
+    float twinkle = 0.5 + 0.8 * breathe;
 
     alpha *= twinkle;
     if (alpha < 0.015) discard;
@@ -235,7 +235,7 @@ function stellarColor(): THREE.Color {
   return new THREE.Color('#ff7040')                   // 橙红
 }
 
-const BRIGHT_COUNT = 250
+const BRIGHT_COUNT = 350
 
 export function BrightStars() {
   const meshRef = useRef<THREE.Points>(null)

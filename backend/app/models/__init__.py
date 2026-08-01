@@ -1,4 +1,4 @@
 """模型层初始化"""
-from . import character, world, story, gallery
+from . import overview, geo, geography
 
-__all__ = ['character', 'world', 'story', 'gallery']
+__all__ = ['overview', 'geo', 'geography']

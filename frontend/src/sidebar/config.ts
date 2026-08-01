@@ -36,6 +36,14 @@ export const MODULES: ModuleConfig[] = [
     color: '#10b981',
     accentColor: '#34d399',
   },
+  {
+    id: 'geography',
+    label: '地理自然',
+    route: '/geography',
+    geometry: 'octahedron',
+    color: '#84cc16',
+    accentColor: '#a3e635',
+  },
 ]
 
 /** 每行图标数 */

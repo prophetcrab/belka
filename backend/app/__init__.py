@@ -3,7 +3,7 @@ from flask import Flask
 from flask_cors import CORS
 
 from .config import Config
-from .database import init_db
+from .database import init_db, close_db
 
 
 def create_app() -> Flask:
@@ -15,6 +15,9 @@ def create_app() -> Flask:
 
     # 初始化数据库
     init_db()
+
+    # 注册数据库连接清理
+    app.teardown_appcontext(close_db)
 
     # 注册路由
     from .routes import register_routes

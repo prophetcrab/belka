@@ -1,5 +1,4 @@
-import { useState, useMemo } from 'react'
-import { getOverviews } from '../data/overview'
+import { useState, useEffect } from 'react'
 
 interface Overview {
   id: number
@@ -35,10 +34,17 @@ function ListCard({ item, active, onClick }: {
 }
 
 export default function OverviewModal({ onClose }: { onClose: () => void }) {
-  const items = useMemo(() => getOverviews(), [])
-  const [selected, setSelected] = useState<Overview | null>(
-    () => getOverviews()[0] ?? null
-  )
+  const [items, setItems] = useState<Overview[]>([])
+  const [selected, setSelected] = useState<Overview | null>(null)
+
+  useEffect(() => {
+    fetch('/api/overviews').then(r => r.json()).then(j => {
+      if (j.code === 200 && j.data) {
+        setItems(j.data)
+        if (j.data.length > 0) setSelected(j.data[0])
+      }
+    }).catch(e => console.error('Overview API:', e))
+  }, [])
   const [leftHovered, setLeftHovered] = useState(false)
   const [rightHovered, setRightHovered] = useState(false)
   const [closing, setClosing] = useState(false)

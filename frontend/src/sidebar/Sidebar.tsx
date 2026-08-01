@@ -9,12 +9,7 @@ type GridItem =
   | { type: 'empty' }
 
 function buildAllItems(): GridItem[] {
-  const items: GridItem[] = MODULES.map((m) => ({ type: 'module', config: m }))
-  const rem = items.length % COLUMNS
-  if (rem > 0) {
-    for (let i = 0; i < COLUMNS - rem; i++) items.push({ type: 'empty' })
-  }
-  return items
+  return MODULES.map((m) => ({ type: 'module', config: m }))
 }
 
 const ROWS = 2
@@ -22,9 +17,11 @@ const PER_PAGE = COLUMNS * ROWS
 
 import { SUB_MENUS } from '../data/navigation'
 
-export default function Sidebar({ onOpenOverview, onOpenDetail }: {
+export default function Sidebar({ onOpenOverview, onOpenDetail, topDown, onEnterTopDown }: {
   onOpenOverview: () => void
   onOpenDetail: (item: ModuleConfig) => void
+  topDown: boolean
+  onEnterTopDown: () => void
 }) {
   const navigate = useNavigate()
   const [page, setPage] = useState(0)
@@ -47,6 +44,9 @@ export default function Sidebar({ onOpenOverview, onOpenDetail }: {
         width: 510,
         perspective: '900px',
         perspectiveOrigin: '45% 25%',
+        transform: topDown ? 'translateX(-120%)' : 'none',
+        transition: 'transform 0.6s ease',
+        pointerEvents: topDown ? 'none' : 'auto',
       }}
     >
       <div style={{
@@ -160,10 +160,14 @@ export default function Sidebar({ onOpenOverview, onOpenDetail }: {
                     item.type === 'module' && item.config ? (
                       <ModuleIcon key={item.config.id} config={item.config}
                         onClick={() => {
+                          if (item.config!.id === 'g_regions') {
+                            onEnterTopDown()
+                            return
+                          }
                           const deeperKey = `${subMenu}/${item.config!.id.replace(/^[a-z]_/, '')}`
                           if (SUB_MENUS[deeperKey]) {
                             setSubMenu(deeperKey)
-                          } else if (item.config!.id.startsWith('k_') || item.config!.id.startsWith('pb_')) {
+                          } else if ((item.config!.id.startsWith('k_') || item.config!.id.startsWith('pb_') || item.config!.id.startsWith('f_') || item.config!.id.startsWith('g_')) && item.config!.id !== 'g_regions') {
                             onOpenDetail(item.config)
                           } else {
                             navigate(item.config!.route)
@@ -183,6 +187,7 @@ export default function Sidebar({ onOpenOverview, onOpenDetail }: {
                         else if (item.config!.id === 'factions') setSubMenu('factions')
                         else if (item.config!.id === 'characters') setSubMenu('characters')
                         else if (item.config!.id === 'politics') setSubMenu('politics')
+                        else if (item.config!.id === 'geography') setSubMenu('geography')
                         else navigate(item.config!.route)
                       }} />
                   ) : (

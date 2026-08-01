@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>银河俯视图导出</title>
+<style>
+  * { margin: 0; padding: 0; }
+  body { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+  #info { position: fixed; bottom: 20px; color: rgba(255,255,255,0.5); font-family: 'Segoe UI', sans-serif; font-size: 13px; letter-spacing: 0.05em; z-index: 10; }
+  #dl { position: fixed; bottom: 50px; padding: 10px 24px; border-radius: 8px; border: 1px solid rgba(6,182,212,0.5); background: rgba(6,182,212,0.12); color: rgba(220,240,255,0.9); font-size: 14px; cursor: pointer; letter-spacing: 0.08em; z-index: 10; backdrop-filter: blur(8px); transition: all 0.3s; }
+  #dl:hover { background: rgba(6,182,212,0.25); border-color: rgba(6,182,212,0.8); box-shadow: 0 0 24px -6px rgba(6,182,212,0.4); }
+</style>
+</head>
+<body>
+<button id="dl" onclick="download()">⬇ 下载 PNG</button>
+<div id="info">渲染尺寸: <span id="sz"></span></div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.179.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.179.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const W = window.innerWidth;
+const H = window.innerHeight;
+document.getElementById('sz').textContent = `${W}×${H}`;
+
+// --- Scene ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#020818');
+
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.5, 80);
+camera.position.set(0, 20, 0.5);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+
+// --- Bloom ---
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 1.2, 0.5, 0.08);
+composer.addPass(bloom);
+
+// --- Helpers ---
+function rand(min, max) { return min + Math.random() * (max - min); }
+function gauss(mean, std) {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// --- Glow sprite texture ---
+let _glowTex;
+function glowTexture() {
+  if (_glowTex) return _glowTex;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.03, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.12, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.3, 'rgba(255,255,255,0.15)');
+  g.addColorStop(0.6, 'rgba(255,255,255,0.02)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  _glowTex = new THREE.CanvasTexture(c);
+  _glowTex.needsUpdate = true;
+  return _glowTex;
+}
+
+// --- Soft particle shader ---
+const vertShader = /* glsl */`
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = 1.4 * (35.0 / -mv.z);
+    gl_Position = projectionMatrix * mv;
+    vColor = aColor;
+  }
+`;
+const fragShader = /* glsl */`
+  varying vec3 vColor;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    float alpha = 1.0 - smoothstep(0.0, 0.5, d);
+    alpha = pow(alpha, 0.55);
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(vColor, alpha);
+  }
+`;
+
+function stellarColor() {
+  const r = Math.random();
+  if (r < 0.60) return new THREE.Color('#f6f8ff');
+  if (r < 0.68) return new THREE.Color('#b0c0ff');
+  if (r < 0.83) return new THREE.Color('#ffe8c8');
+  if (r < 0.93) return new THREE.Color('#ffb060');
+  return new THREE.Color('#ff6840');
+}
+
+// --- Core ---
+const BULGE = 5000;
+const FLAT = 0.2;
+function bulgePoints(count, maxR) {
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  const white = new THREE.Color('#ffffff');
+  const cream = new THREE.Color('#fff6ea');
+  const warm = new THREE.Color('#ffe0b8');
+  const gold = new THREE.Color('#ffb347');
+  const orange = new THREE.Color('#ff8c42');
+  for (let i = 0; i < count; i++) {
+    const r = -0.45 * Math.log(1 - Math.random() * 0.998);
+    const theta = rand(0, Math.PI * 2);
+    const phi = Math.acos(rand(-1, 1));
+    pos[i * 3] = Math.cos(theta) * Math.sin(phi) * r;
+    pos[i * 3 + 1] = Math.cos(phi) * r * FLAT;
+    pos[i * 3 + 2] = Math.sin(theta) * Math.sin(phi) * r;
+    const t = Math.min(r / maxR, 1);
+    let c;
+    if (t < 0.1) c = white.clone().lerp(cream, t / 0.1);
+    else if (t < 0.3) c = cream.clone().lerp(warm, (t - 0.1) / 0.2);
+    else if (t < 0.6) c = warm.clone().lerp(gold, (t - 0.3) / 0.3);
+    else c = gold.clone().lerp(orange, (t - 0.6) / 0.4);
+    const bv = 0.7 + Math.random() * 0.3;
+    col[i * 3] = c.r * bv;
+    col[i * 3 + 1] = c.g * bv;
+    col[i * 3 + 2] = c.b * bv;
+  }
+  return { pos, col };
+}
+
+// Core mesh
+const coreGeo = new THREE.SphereGeometry(0.18, 32, 32);
+const coreMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+scene.add(coreMesh);
+
+// Glow sprites
+const gTex = glowTexture();
+const sprites = [
+  { s: 0.9, c: '#e8f0ff', o: 0.5 },
+  { s: 1.6, c: '#ffffff', o: 0.35 },
+  { s: 3.0, c: '#ffe8cc', o: 0.15 },
+  { s: 5.5, c: '#ffcc80', o: 0.07 },
+  { s: 8.5, c: '#ffb74d', o: 0.025 },
+];
+sprites.forEach(({ s, c, o }) => {
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: gTex, color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sprite.scale.set(s, s, 1);
+  scene.add(sprite);
+});
+
+// Bulge particles
+const bulge = bulgePoints(BULGE, 2.5);
+const bulgeGeo = new THREE.BufferGeometry();
+bulgeGeo.setAttribute('position', new THREE.BufferAttribute(bulge.pos, 3));
+bulgeGeo.setAttribute('aColor', new THREE.BufferAttribute(bulge.col, 3));
+const bulgeMat = new THREE.ShaderMaterial({ vertexShader: vertShader, fragmentShader: fragShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const bulgePointsMesh = new THREE.Points(bulgeGeo, bulgeMat);
+scene.add(bulgePointsMesh);
+
+// Halo particles
+const halo = bulgePoints(1500, 4.5);
+const haloGeo = new THREE.BufferGeometry();
+haloGeo.setAttribute('position', new THREE.BufferAttribute(halo.pos, 3));
+haloGeo.setAttribute('aColor', new THREE.BufferAttribute(halo.col, 3));
+const haloMat = new THREE.ShaderMaterial({ vertexShader: vertShader, fragmentShader: fragShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const haloPointsMesh = new THREE.Points(haloGeo, haloMat);
+scene.add(haloPointsMesh);
+
+// --- Spiral Arms ---
+const ARM_COUNT = 4;
+const STRANDS_PER_ARM = 6;
+const PARTICLES_PER_STRAND = 350;
+const DISK_PARTICLES = 42000;
+const CORE_R = 0.6;
+const MAX_R = 7.5;
+const WINDING = 0.55;
+
+const cWarm = new THREE.Color('#ffe0c0');
+const cWhite = new THREE.Color('#f8f4ff');
+const cBlue = new THREE.Color('#b8c8ff');
+
+const totalArm = ARM_COUNT * STRANDS_PER_ARM * PARTICLES_PER_STRAND;
+const armPos = new Float32Array(totalArm * 3);
+const armCol = new Float32Array(totalArm * 3);
+let idx = 0;
+for (let arm = 0; arm < ARM_COUNT; arm++) {
+  const armBase = (arm / ARM_COUNT) * Math.PI * 2;
+  for (let strand = 0; strand < STRANDS_PER_ARM; strand++) {
+    const strandOffset = gauss(0, 0.12);
+    const strandWidth = 0.28 + Math.random() * 0.24;
+    for (let i = 0; i < PARTICLES_PER_STRAND; i++) {
+      const t = Math.pow(i / PARTICLES_PER_STRAND, 2.2);
+      const baseR = CORE_R + t * (MAX_R - CORE_R);
+      const r = baseR + gauss(0, 0.2 * t);
+      const spiralTheta = Math.log(Math.max(r, 0.01) / CORE_R) / WINDING;
+      const angle = armBase + spiralTheta + strandOffset;
+      const scatter = gauss(0, strandWidth + t * 1.0);
+      const clumping = Math.random() < 0.12 ? gauss(0, 0.3) : 0;
+      const finalAngle = angle + (scatter + clumping) / Math.max(r, 0.1);
+      const finalR = Math.max(0.1, r + gauss(0, 0.12));
+      const height = gauss(0, 0.06 + t * 0.04);
+      armPos[idx * 3] = Math.cos(finalAngle) * finalR;
+      armPos[idx * 3 + 1] = height;
+      armPos[idx * 3 + 2] = Math.sin(finalAngle) * finalR;
+      let c;
+      if (Math.random() < 0.3) { c = stellarColor(); }
+      else if (t < 0.2) { c = cWarm.clone().lerp(cWhite, t / 0.2); }
+      else if (t < 0.6) { c = cWhite.clone().lerp(cBlue, (t - 0.2) / 0.4); }
+      else { c = cBlue.clone(); }
+      const bv = 0.25 + Math.random() * 0.75;
+      armCol[idx * 3] = c.r * bv;
+      armCol[idx * 3 + 1] = c.g * bv;
+      armCol[idx * 3 + 2] = c.b * bv;
+      idx++;
+    }
+  }
+}
+const armGeo = new THREE.BufferGeometry();
+armGeo.setAttribute('position', new THREE.BufferAttribute(armPos, 3));
+armGeo.setAttribute('aColor', new THREE.BufferAttribute(armCol, 3));
+const armMat = new THREE.ShaderMaterial({ vertexShader: vertShader, fragmentShader: fragShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+scene.add(new THREE.Points(armGeo, armMat));
+
+// Disk
+const diskPos = new Float32Array(DISK_PARTICLES * 3);
+const diskCol = new Float32Array(DISK_PARTICLES * 3);
+for (let i = 0; i < DISK_PARTICLES; i++) {
+  const r = -1.55 * Math.log(1 - Math.random() * 0.997);
+  const angle = rand(0, Math.PI * 2);
+  const height = gauss(0, 0.07);
+  diskPos[i * 3] = Math.cos(angle) * r;
+  diskPos[i * 3 + 1] = height;
+  diskPos[i * 3 + 2] = Math.sin(angle) * r;
+  const t = Math.min(r / MAX_R, 1);
+  let c;
+  if (Math.random() < 0.3) { c = stellarColor(); }
+  else if (t < 0.2) { c = cWarm.clone().lerp(cWhite, t / 0.2); }
+  else if (t < 0.6) { c = cWhite.clone().lerp(cBlue, (t - 0.2) / 0.4); }
+  else { c = cBlue.clone(); }
+  const bv = 0.15 + Math.random() * 0.55;
+  diskCol[i * 3] = c.r * bv;
+  diskCol[i * 3 + 1] = c.g * bv;
+  diskCol[i * 3 + 2] = c.b * bv;
+}
+const diskGeo = new THREE.BufferGeometry();
+diskGeo.setAttribute('position', new THREE.BufferAttribute(diskPos, 3));
+diskGeo.setAttribute('aColor', new THREE.BufferAttribute(diskCol, 3));
+const diskMat = new THREE.ShaderMaterial({ vertexShader: vertShader, fragmentShader: fragShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+scene.add(new THREE.Points(diskGeo, diskMat));
+
+// --- Bright stars ---
+const BRIGHT_COUNT = 350;
+const brightPos = new Float32Array(BRIGHT_COUNT * 3);
+const brightCol = new Float32Array(BRIGHT_COUNT * 3);
+for (let i = 0; i < BRIGHT_COUNT; i++) {
+  if (i < 210) {
+    const r = -1.5 * Math.log(1 - Math.random() * 0.995);
+    const angle = rand(0, Math.PI * 2);
+    brightPos[i * 3] = Math.cos(angle) * r;
+    brightPos[i * 3 + 1] = rand(-0.3, 0.3);
+    brightPos[i * 3 + 2] = Math.sin(angle) * r;
+  } else {
+    const theta = rand(0, Math.PI * 2);
+    const phi = Math.acos(rand(-1, 1));
+    const r = rand(28, 40);
+    brightPos[i * 3] = Math.cos(theta) * Math.sin(phi) * r;
+    brightPos[i * 3 + 1] = Math.sin(theta) * Math.sin(phi) * r;
+    brightPos[i * 3 + 2] = Math.cos(phi) * r;
+  }
+  const c = stellarColor();
+  brightCol[i * 3] = c.r;
+  brightCol[i * 3 + 1] = c.g;
+  brightCol[i * 3 + 2] = c.b;
+}
+const brightGeo = new THREE.BufferGeometry();
+brightGeo.setAttribute('position', new THREE.BufferAttribute(brightPos, 3));
+
+const spriteTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.08, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.4)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+})();
+const brightMat = new THREE.PointsMaterial({ size: 0.45, map: spriteTex, color: '#ffffff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85, sizeAttenuation: true });
+scene.add(new THREE.Points(brightGeo, brightMat));
+
+// --- Render ---
+composer.render();
+console.log('Rendered at ' + W + 'x' + H);
+
+// --- Download ---
+window.download = function() {
+  const link = document.createElement('a');
+  link.download = 'belka_galaxy_topdown_' + W + 'x' + H + '.png';
+  link.href = renderer.domElement.toDataURL('image/png');
+  link.click();
+};
+</script>
+</body>
+</html>

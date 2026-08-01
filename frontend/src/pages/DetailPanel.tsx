@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react'
 import { getKnight } from '../data/knights'
+import { getFaction } from '../data/factions'
+import type { GeographyData } from '../data/geography'
 import { type StarRangerMember } from '../data/starRanger'
 import { getTeamMembers, getHeadquarterMembers } from '../data/hunterTeams'
-import { getCharacterDetail } from '../data/characters'
+import type { CharacterDetail } from '../data/characters'
 import CharacterDetailView from './CharacterDetailView'
+import GeographyDetailView from './GeographyDetailView'
 
 /** 成员头像卡片（带 hover 动效） */
 function MemberCard({ member, onClick }: { member: StarRangerMember; onClick: () => void }) {
@@ -169,6 +172,20 @@ function rightPanelContent(selectedSub: string, knightId: string, onSelectMember
   )
 }
 
+function CharacterDetailPanel({ memberId }: { memberId: string }) {
+  const [charDetail, setCharDetail] = useState<CharacterDetail | null>(null)
+  useEffect(() => {
+    setCharDetail(null)
+    fetch(`/api/characters/${memberId}`).then(r => r.json()).then(j => {
+      if (j.code === 200 && j.data) setCharDetail(j.data)
+    }).catch(e => console.error('Character API:', e))
+  }, [memberId])
+  if (!charDetail) return (
+    <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>加载中...</div>
+  )
+  return <CharacterDetailView data={charDetail} />
+}
+
 export default function DetailPanel({
   knightId,
   panelLabel,
@@ -190,14 +207,27 @@ export default function DetailPanel({
   const [leftKey, setLeftKey] = useState(0)
 
   const knight = getKnight(knightId)
+  const faction = !knight ? getFaction(knightId) : undefined
+  const isFaction = !!faction
+  const [geography, setGeog] = useState<GeographyData | undefined>(undefined)
+  const isGeography = knightId.startsWith('g_') && !knight && !faction
+  useEffect(() => {
+    if (!isGeography) { setGeog(undefined); return }
+    fetch(`/api/geography/${knightId}`).then(r => r.json()).then(j => {
+      if (j.code === 200 && j.data) setGeog(j.data)
+    }).catch(() => setGeog(undefined))
+  }, [knightId, isGeography])
 
-  // 切换骑士团时重置选中状态并触发左右两侧动画
+  // 切换实体时重置状态并触发左右两侧动画；若菜单仅一项则自动选中
   useEffect(() => {
     setExpandedMenu(null)
-    setSelectedSub(null)
     setSelectedMember(null)
     setContentKey(k => k + 1)
     setLeftKey(k => k + 1)
+
+    const config = knightMenuConfig[knightId] ?? factionMenuConfig[knightId]
+    const items = config?.topItems ?? []
+    setSelectedSub(items.length === 1 ? items[0] : null)
   }, [knightId])
 
   // 点击左侧条目时仅触发右侧内容动画
@@ -235,9 +265,30 @@ export default function DetailPanel({
     },
   }
 
-  const menuConfig = knightMenuConfig[knightId]
+  // 势力菜单配置
+  const factionMenuConfig: Record<string, { topItems: string[]; subMenus: Record<string, string[]> }> = {
+    f_belka: {
+      topItems: ['势力概述'],
+      subMenus: {},
+    },
+    f_ragul: {
+      topItems: ['势力概述'],
+      subMenus: {},
+    },
+    f_cloud: {
+      topItems: ['势力概述'],
+      subMenus: {},
+    },
+  }
+
+  const menuConfig = knightMenuConfig[knightId] ?? factionMenuConfig[knightId]
   const topItems = menuConfig?.topItems ?? []
   const subMenus = menuConfig?.subMenus ?? {}
+
+  // 地理自然 → 全宽卡片式布局，无需左侧菜单
+  if (isGeography && geography) {
+    return <GeographyDetailView data={geography} onClose={handleClose} />
+  }
 
   return (
     <div className="fixed inset-0 z-40 pointer-events-none">
@@ -342,7 +393,7 @@ export default function DetailPanel({
             </button>
 
             {/* 内容区 */}
-            {knight ? (
+            {(knight || faction) ? (
               <div className="relative z-10 h-full flex flex-col p-6 pt-12">
                 <div key={leftKey} style={{ animation: 'contentIn 0.45s ease both' }}>
                 <h2 key={shimmerKey} style={{
@@ -352,7 +403,7 @@ export default function DetailPanel({
                   textShadow: '0 1px 0 rgba(6,182,212,0.4), 0 2px 0 rgba(6,182,212,0.25), 0 3px 6px rgba(0,0,0,0.4), 0 0 20px rgba(6,182,212,0.35), 0 0 40px rgba(6,182,212,0.15), 0 0 80px rgba(6,182,212,0.08)',
                   animation: shimmerKey > 0 ? 'textShimmer 0.6s ease forwards' : 'none',
                 }}>
-                  {knight.name}
+                  {knight?.name ?? faction?.name}
                 </h2>
                 </div>
 
@@ -495,18 +546,20 @@ export default function DetailPanel({
                         >
                           ◂ 返回
                         </button>
-                        {(() => {
-                          const detail = getCharacterDetail(selectedMember.id)
-                          return detail
-                            ? <CharacterDetailView data={detail} />
-                            : (
-                              <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
-                                暂无角色数据
-                              </div>
-                            )
-                        })()}
+                        <CharacterDetailPanel memberId={selectedMember.id} />
                       </div>
-                    ) : selectedSub ? rightPanelContent(selectedSub, knightId, setSelectedMember) : (
+                    ) : selectedSub ? (
+                      isFaction && selectedSub === '势力概述' ? (
+                        <div style={{ padding: '8px 0' }}>
+                          <h3 style={{ fontSize: 24, fontWeight: 600, letterSpacing: '0.06em', color: '#e8f4ff', marginBottom: 16, textShadow: '0 0 16px rgba(6,182,212,0.25)' }}>
+                            {faction?.name}
+                          </h3>
+                          <div style={{ fontSize: 16, lineHeight: 2.2, letterSpacing: '0.04em', color: 'rgba(195,218,240,0.68)', whiteSpace: 'pre-line' }}>
+                            {faction?.description}
+                          </div>
+                        </div>
+                      ) : rightPanelContent(selectedSub, knightId, setSelectedMember)
+                    ) : (
                       <div style={{ color: 'rgba(255,255,255,0.1)', fontSize: 14, textAlign: 'center', marginTop: 60 }}>
                         选择左侧项目查看详情
                       </div>

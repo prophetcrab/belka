@@ -125,7 +125,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
             else c = cBlue.clone()
           }
 
-          const bv = 0.55 + Math.random() * 0.45
+          const bv = 0.25 + Math.random() * 0.75
           col[idx * 3] = c.r * bv
           col[idx * 3 + 1] = c.g * bv
           col[idx * 3 + 2] = c.b * bv
@@ -164,7 +164,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
         else c = cBlue.clone()
       }
       // 盘星略暗于臂星
-      const bv = 0.3 + Math.random() * 0.35
+      const bv = 0.15 + Math.random() * 0.55
       col[i * 3] = c.r * bv
       col[i * 3 + 1] = c.g * bv
       col[i * 3 + 2] = c.b * bv

@@ -3,9 +3,15 @@ import type { ModuleConfig } from '../types'
 
 // ---- 势力子菜单 ----
 export const FACTION_ITEMS: ModuleConfig[] = [
-  { id: 'f_belka', label: '贝尔卡帝国',  route: '/factions/belka', geometry: 'icosahedron', color: '#7c3aed', accentColor: '#a78bfa' },
-  { id: 'f_naga',  label: '娜迦帝国',    route: '/factions/naga',  geometry: 'octahedron',  color: '#ef4444', accentColor: '#f87171' },
-  { id: 'f_titan', label: '泰坦族',      route: '/factions/titan', geometry: 'torusKnot',   color: '#f59e0b', accentColor: '#fbbf24' },
+  { id: 'f_belka',  label: '贝尔卡王庭', route: '/factions/belka',  geometry: 'icosahedron', color: '#7c3aed', accentColor: '#a78bfa' },
+  { id: 'f_ragul',  label: '拉古尔联合', route: '/factions/ragul',  geometry: 'octahedron',  color: '#3b82f6', accentColor: '#60a5fa' },
+  { id: 'f_cloud',  label: '云霄天庭',   route: '/factions/cloud',  geometry: 'torusKnot',   color: '#e2e8f0', accentColor: '#f8fafc' },
+]
+
+// ---- 地理自然子菜单 ----
+export const GEOGRAPHY_ITEMS: ModuleConfig[] = [
+  { id: 'g_galaxy',  label: '星系总览', route: '/geography/galaxy',  geometry: 'torusKnot',   color: '#22c55e', accentColor: '#4ade80' },
+  { id: 'g_regions', label: '星区',     route: '/geography/regions', geometry: 'icosahedron', color: '#a78bfa', accentColor: '#c4b5fd' },
 ]
 
 // ---- 角色子菜单（按势力分） ----
@@ -38,6 +44,7 @@ export const KNIGHTS_ITEMS: ModuleConfig[] = [
  *  key 规则：顶级用模块 id（factions/characters），下级用路径拼接（characters/belka/knights） */
 export const SUB_MENUS: Record<string, ModuleConfig[]> = {
   factions: FACTION_ITEMS,
+  geography: GEOGRAPHY_ITEMS,
   characters: CHARACTER_ITEMS,
   'characters/belka': BELKA_ITEMS,
   'characters/belka/knights': KNIGHTS_ITEMS,
