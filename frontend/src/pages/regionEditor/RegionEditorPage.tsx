@@ -33,6 +33,9 @@ const LAYERS = [
 ] as const
 type LayerKey = typeof LAYERS[number]['key']
 
+const B = 'rgba(60,160,255,0.12)'
+const glow = '0 0 8px rgba(60,160,255,0.06)'
+
 export default function RegionEditorPage() {
   const [allVertices, setAllVertices] = useState<Record<string, [number, number][]>>({})
   const [subRegions, setSubRegions] = useState<Record<string, SubRegion[]>>({})
@@ -55,11 +58,6 @@ export default function RegionEditorPage() {
   const [collapsedDists, setCollapsedDists] = useState<Set<string>>(new Set())
   const [editingWorld, setEditingWorld] = useState<{ key: string; idx: number } | null>(null)
   const [placeWorldKey, setPlaceWorldKey] = useState<string | null>(null)
-
-  const B = 'rgba(60,160,255,0.12)'    // 默认蓝边
-  const BH = 'rgba(60,160,255,0.3)'    // 高亮蓝边
-  const glow = '0 0 8px rgba(60,160,255,0.06)'  // 默认微光
-  const glowH = '0 0 18px rgba(60,160,255,0.15)' // 悬停强光
 
   const toggleLayer = (key: LayerKey) => setShowLayers(p => ({ ...p, [key]: !p[key] }))
 
