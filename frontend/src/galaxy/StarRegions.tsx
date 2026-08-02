@@ -59,7 +59,7 @@ function signedArea(pts: [number, number][]): number {
 }
 
 function buildRegionGeometry(region: StarRegion): RegionGeo {
-  let cpts = region.controlPoints
+  let cpts = region.controlPoints as [number, number][]
   if (signedArea(cpts) < 0) cpts = [...cpts].reverse()
 
   const pts3 = cpts.map(([x, z]) => new THREE.Vector3(x, Y_PLANE, z))
