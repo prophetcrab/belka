@@ -34,6 +34,7 @@ const LAYERS = [
 type LayerKey = typeof LAYERS[number]['key']
 
 const B = 'rgba(60,160,255,0.12)'
+const BH = 'rgba(60,160,255,0.3)'
 const glow = '0 0 8px rgba(60,160,255,0.06)'
 
 export default function RegionEditorPage() {
