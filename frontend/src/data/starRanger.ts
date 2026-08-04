@@ -51,7 +51,4 @@ export function getStarRangerMembers(): (StarRangerMember | undefined)[] {
   return MEMBERS
 }
 
-/** 按 id 获取 */
-export function getStarRangerMember(id: string): StarRangerMember | undefined {
-  return MEMBERS.find((m) => m?.id === id)
-}
+

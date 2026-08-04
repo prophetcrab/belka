@@ -1,8 +1,5 @@
-export type SubRegionKind = 'district' | 'route'
-
 export interface SubRegion {
   name: string
-  kind: SubRegionKind
   drawn: boolean
   vertices: [number, number][]
 }
@@ -86,9 +83,9 @@ export const REGION_NAMES: Record<string, string> = {
   'xuanwo':   '漩涡星区',
 }
 
-export const SUBREGION_COLORS: Record<SubRegionKind, { fill: string; edge: string }> = {
+export const SUBREGION_COLORS = {
   district: { fill: '#eab308', edge: '#fbbf24' },
   route:    { fill: '#22d3ee', edge: '#67e8f9' },
-}
+} as const
 
 export const Y_EDIT = 0.35

@@ -10,10 +10,10 @@ interface Nation { nation_id: string; name: string; color: string; vertices: [nu
 
 const DEFAULT_DISTRICTS: Record<string, SubRegion[]> = {
   wangting: [
-    { name: '王庭航区', kind: 'district', drawn: false, vertices: [] },
-    { name: '芬里尔航区', kind: 'district', drawn: false, vertices: [] },
-    { name: '安维拉-格罗顿航区', kind: 'district', drawn: false, vertices: [] },
-    { name: '阿罗哈尔航区', kind: 'district', drawn: false, vertices: [] },
+    { name: '王庭航区', drawn: false, vertices: [] },
+    { name: '芬里尔航区', drawn: false, vertices: [] },
+    { name: '安维拉-格罗顿航区', drawn: false, vertices: [] },
+    { name: '阿罗哈尔航区', drawn: false, vertices: [] },
   ],
 }
 
@@ -39,7 +39,8 @@ const glow = '0 0 8px rgba(60,160,255,0.06)'
 
 export default function RegionEditorPage() {
   const [allVertices, setAllVertices] = useState<Record<string, [number, number][]>>({})
-  const [subRegions, setSubRegions] = useState<Record<string, SubRegion[]>>({})
+  const [districts, setDistricts] = useState<Record<string, SubRegion[]>>({})
+  const [routes, setRoutes] = useState<Record<string, SubRegion[]>>({})
   const [worlds, setWorlds] = useState<Record<string, World[]>>({})
   const [nations, setNations] = useState<Nation[]>([])
   const [showLayers, setShowLayers] = useState<Record<LayerKey, boolean>>({ nation: true, region: true, district: true, route: true, world: true })
@@ -57,6 +58,13 @@ export default function RegionEditorPage() {
   const [distRegionId, setDistRegionId] = useState<string>('')
   const [selectedDistIdx, setSelectedDistIdx] = useState<number | null>(null)
   const [collapsedDists, setCollapsedDists] = useState<Set<string>>(new Set())
+  // 航道工具
+  const [routeNationId, setRouteNationId] = useState<string>('')
+  const [routeRegionList, setRouteRegionList] = useState<any[]>([])
+  const [routeRegionId, setRouteRegionId] = useState<string>('')
+  const [selectedRouteIdx, setSelectedRouteIdx] = useState<number | null>(null)
+  const [collapsedRoutes, setCollapsedRoutes] = useState<Set<string>>(new Set())
+  // 世界
   const [editingWorld, setEditingWorld] = useState<{ key: string; idx: number } | null>(null)
   const [placeWorldKey, setPlaceWorldKey] = useState<string | null>(null)
 
@@ -68,22 +76,28 @@ export default function RegionEditorPage() {
     setSelectedNationId(null)
     setSelectedRegionId(null)
     setSelectedDistIdx(null)
+    setSelectedRouteIdx(null)
   }
 
   // ── 自动保存 ──
   const regionsReady = useRef(false)
   const districtsReady = useRef(false)
+  const routesReady = useRef(false)
   useEffect(() => { const t = setTimeout(() => { if (regionsReady.current) { for (const [id, pts] of Object.entries(allVertices)) { const r = regionList.find(x => x.region_id === id); fetch(`/api/regions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: r?.name || id, vertices: pts, nation_id: r?.nation_id || '', color: r?.color || '' }) }).catch(() => {}) } } else { regionsReady.current = true } }, 600); return () => clearTimeout(t) }, [allVertices])
-  useEffect(() => { const t = setTimeout(() => { if (districtsReady.current) { for (const [rid, list] of Object.entries(subRegions)) { for (const s of list) { fetch(`/api/regions/${rid}/districts`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: s.name, kind: s.kind, drawn: s.drawn, vertices: s.vertices }) }).catch(() => {}) } } } else { districtsReady.current = true } }, 600); return () => clearTimeout(t) }, [subRegions])
+  useEffect(() => { const t = setTimeout(() => { if (districtsReady.current) { for (const [rid, list] of Object.entries(districts)) { for (const s of list) { fetch(`/api/regions/${rid}/districts`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: s.name, drawn: s.drawn, vertices: s.vertices }) }).catch(() => {}) } } } else { districtsReady.current = true } }, 600); return () => clearTimeout(t) }, [districts])
+  useEffect(() => { const t = setTimeout(() => { if (routesReady.current) { for (const [rid, list] of Object.entries(routes)) { for (const s of list) { fetch(`/api/regions/${rid}/routes`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: s.name, drawn: s.drawn, vertices: s.vertices }) }).catch(() => {}) } } } else { routesReady.current = true } }, 600); return () => clearTimeout(t) }, [routes])
 
   // ── 加载数据 ──
-  useEffect(() => { fetch('/api/nations').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { setNations(j.data); if (!regionNationId && j.data.length) setRegionNationId(j.data[0].nation_id); if (!distNationId && j.data.length) setDistNationId(j.data[0].nation_id) } }).catch(() => {}) }, [])
+  useEffect(() => { fetch('/api/nations').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { setNations(j.data); if (!regionNationId && j.data.length) setRegionNationId(j.data[0].nation_id); if (!distNationId && j.data.length) setDistNationId(j.data[0].nation_id); if (!routeNationId && j.data.length) setRouteNationId(j.data[0].nation_id) } }).catch(() => {}) }, [])
   useEffect(() => { fetch('/api/regions').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, [number, number][]> = {}; for (const r of j.data) map[r.region_id] = r.vertices || []; for (const id of Object.keys(REGION_NAMES)) if (!map[id]) map[id] = []; setAllVertices(map) } }).catch(() => {}) }, [])
-  useEffect(() => { fetch('/api/districts').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, SubRegion[]> = {}; for (const id of Object.keys(REGION_NAMES)) map[id] = []; for (const [rid, list] of Object.entries(j.data as Record<string, any[]>)) { map[rid] = list.map((s: any) => ({ name: s.name, kind: s.kind || 'district', drawn: !!s.drawn, vertices: s.vertices || [] })) }; for (const [id, defs] of Object.entries(DEFAULT_DISTRICTS)) { if (!map[id]?.length) map[id] = defs; else { for (const d of defs) { if (!map[id].find((x: SubRegion) => x.name === d.name)) map[id].push(d) } } }; setSubRegions(map) } }).catch(() => {}) }, [])
-  useEffect(() => { fetch('/api/worlds').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, World[]> = {}; for (const w of j.data) { const key = `${w.region_id}/${w.district_name}`; if (!map[key]) map[key] = []; map[key].push({ name: w.name, position: w.position || [0, 0], stars: w.stars || [], planetCount: 0, population: '', affiliation: w.affiliation || '', description: w.description || '', planets: w.planets || [] }) }; setWorlds(map) } }).catch(() => {}) }, [])
+  useEffect(() => { fetch('/api/districts').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, SubRegion[]> = {}; for (const id of Object.keys(REGION_NAMES)) map[id] = []; for (const [rid, list] of Object.entries(j.data as Record<string, any[]>)) { map[rid] = list.map((s: any) => ({ name: s.name, drawn: !!s.drawn, vertices: s.vertices || [] })) }; for (const [id, defs] of Object.entries(DEFAULT_DISTRICTS)) { if (!map[id]?.length) map[id] = defs; else { for (const d of defs) { if (!map[id].find((x: SubRegion) => x.name === d.name)) map[id].push(d) } } }; setDistricts(map) } }).catch(() => {}) }, [])
+  useEffect(() => { fetch('/api/routes').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, SubRegion[]> = {}; for (const [rid, list] of Object.entries(j.data as Record<string, any[]>)) { map[rid] = list.map((s: any) => ({ name: s.name, drawn: !!s.drawn, vertices: s.vertices || [] })) }; setRoutes(map) } }).catch(() => {}) }, [])
+  useEffect(() => { fetch('/api/worlds').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, World[]> = {}; for (const w of j.data) { const oname = w.owner_name || w.district_name; const key = `${w.region_id}/${oname}`; if (!map[key]) map[key] = []; map[key].push({ name: w.name, position: w.position || [0, 0], stars: w.stars || [], planetCount: 0, population: '', affiliation: w.affiliation || '', description: w.description || '', planets: w.planets || [] }) }; setWorlds(map) } }).catch(() => {}) }, [])
   useEffect(() => { if (regionNationId) fetch(`/api/regions?nation=${regionNationId}`).then(r => r.json()).then(j => { if (j.code === 200 && j.data) setRegionList(j.data) }).catch(() => {}) }, [regionNationId])
   useEffect(() => { if (distNationId) fetch(`/api/regions?nation=${distNationId}`).then(r => r.json()).then(j => { if (j.code === 200 && j.data) { setDistRegionList(j.data); if (!distRegionId && j.data.length) setDistRegionId(j.data[0].region_id) } }).catch(() => {}) }, [distNationId])
-  useEffect(() => { if (distRegionId) setCollapsedDists(new Set((subRegions[distRegionId] || []).map(s => s.name))) }, [distRegionId])
+  useEffect(() => { if (distRegionId) setCollapsedDists(new Set((districts[distRegionId] || []).map(s => s.name))) }, [distRegionId])
+  useEffect(() => { if (routeNationId) fetch(`/api/regions?nation=${routeNationId}`).then(r => r.json()).then(j => { if (j.code === 200 && j.data) { setRouteRegionList(j.data); if (!routeRegionId && j.data.length) setRouteRegionId(j.data[0].region_id) } }).catch(() => {}) }, [routeNationId])
+  useEffect(() => { if (routeRegionId) setCollapsedRoutes(new Set((routes[routeRegionId] || []).map(s => s.name))) }, [routeRegionId])
 
   // ── 国家绘制 ──
   const selectedNation = nations.find(n => n.nation_id === selectedNationId) || null
@@ -152,17 +166,31 @@ export default function RegionEditorPage() {
 
   // ── 航区绘制 ──
   const isDistDrawing = toolMode === 'district' && selectedDistIdx !== null
-  const distList = subRegions[distRegionId] || []
+  const distList = districts[distRegionId] || []
 
   const handleDistPoint = useCallback((v: THREE.Vector3) => {
     if (!isDistDrawing || selectedDistIdx === null || !distRegionId) return
     const point: [number, number] = [parseFloat(v.x.toFixed(2)), parseFloat(v.z.toFixed(2))]
-    setSubRegions(prev => {
+    setDistricts(prev => {
       const list = [...(prev[distRegionId] || [])]
       if (selectedDistIdx < list.length) list[selectedDistIdx] = { ...list[selectedDistIdx], drawn: true, vertices: [...list[selectedDistIdx].vertices, point] }
       return { ...prev, [distRegionId]: list }
     })
   }, [isDistDrawing, selectedDistIdx, distRegionId])
+
+  // ── 航道绘制 ──
+  const isRouteDrawing = toolMode === 'route' && selectedRouteIdx !== null
+  const routeList = routes[routeRegionId] || []
+
+  const handleRoutePoint = useCallback((v: THREE.Vector3) => {
+    if (!isRouteDrawing || selectedRouteIdx === null || !routeRegionId) return
+    const point: [number, number] = [parseFloat(v.x.toFixed(2)), parseFloat(v.z.toFixed(2))]
+    setRoutes(prev => {
+      const list = [...(prev[routeRegionId] || [])]
+      if (selectedRouteIdx < list.length) list[selectedRouteIdx] = { ...list[selectedRouteIdx], drawn: true, vertices: [...list[selectedRouteIdx].vertices, point] }
+      return { ...prev, [routeRegionId]: list }
+    })
+  }, [isRouteDrawing, selectedRouteIdx, routeRegionId])
 
   const toggleDistCard = (name: string) => setCollapsedDists(prev => { const n = new Set(prev); if (n.has(name)) n.delete(name); else n.add(name); return n })
 
@@ -212,24 +240,40 @@ export default function RegionEditorPage() {
     if (!editingWorld) return
     setWorlds(prev => { const l = [...(prev[editingWorld.key] || [])]; l[editingWorld.idx] = updated; return { ...prev, [editingWorld.key]: l } })
     const [rid, dname] = editingWorld.key.split('/')
-    fetch('/api/worlds', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ region_id: rid, district_name: dname, name: updated.name, position: updated.position, stars: updated.stars, planets: updated.planets, affiliation: updated.affiliation, description: updated.description }) }).catch(() => {})
+    fetch('/api/worlds', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ region_id: rid, owner_name: dname, name: updated.name, position: updated.position, stars: updated.stars, planets: updated.planets, affiliation: updated.affiliation, description: updated.description }) }).catch(() => {})
     setEditingWorld(null)
   }
   const handleNewDistrict = () => {
     const name = prompt('航区名称：')?.trim(); if (!name || !distRegionId) return
-    setSubRegions(prev => ({ ...prev, [distRegionId]: [...(prev[distRegionId] || []), { name, kind: 'district' as const, drawn: false, vertices: [] }] }))
+    setDistricts(prev => ({ ...prev, [distRegionId]: [...(prev[distRegionId] || []), { name, drawn: false, vertices: [] }] }))
     setCollapsedDists(prev => new Set([...prev, name]))
+  }
+  const handleNewRoute = () => {
+    const name = prompt('航道名称：')?.trim(); if (!name || !routeRegionId) return
+    setRoutes(prev => ({ ...prev, [routeRegionId]: [...(prev[routeRegionId] || []), { name, drawn: false, vertices: [] }] }))
+    setCollapsedRoutes(prev => new Set([...prev, name]))
   }
   const handleUndoDist = () => {
     if (selectedDistIdx === null || !distRegionId) return
-    setSubRegions(prev => { const l = [...(prev[distRegionId] || [])]; if (l[selectedDistIdx]) l[selectedDistIdx] = { ...l[selectedDistIdx], vertices: l[selectedDistIdx].vertices.slice(0, -1) }; return { ...prev, [distRegionId]: l } })
+    setDistricts(prev => { const l = [...(prev[distRegionId] || [])]; if (l[selectedDistIdx]) l[selectedDistIdx] = { ...l[selectedDistIdx], vertices: l[selectedDistIdx].vertices.slice(0, -1) }; return { ...prev, [distRegionId]: l } })
+  }
+  const handleUndoRoute = () => {
+    if (selectedRouteIdx === null || !routeRegionId) return
+    setRoutes(prev => { const l = [...(prev[routeRegionId] || [])]; if (l[selectedRouteIdx]) l[selectedRouteIdx] = { ...l[selectedRouteIdx], vertices: l[selectedRouteIdx].vertices.slice(0, -1) }; return { ...prev, [routeRegionId]: l } })
   }
   const handleDeleteDist = () => {
     if (selectedDistIdx === null || !distRegionId) return
     const name = distList[selectedDistIdx]?.name
     if (name) fetch(`/api/regions/${distRegionId}/districts/${encodeURIComponent(name)}`, { method: 'DELETE' }).catch(() => {})
-    setSubRegions(prev => ({ ...prev, [distRegionId]: (prev[distRegionId] || []).filter((_, i) => i !== selectedDistIdx) }))
+    setDistricts(prev => ({ ...prev, [distRegionId]: (prev[distRegionId] || []).filter((_, i) => i !== selectedDistIdx) }))
     setSelectedDistIdx(null)
+  }
+  const handleDeleteRoute = () => {
+    if (selectedRouteIdx === null || !routeRegionId) return
+    const name = routeList[selectedRouteIdx]?.name
+    if (name) fetch(`/api/regions/${routeRegionId}/routes/${encodeURIComponent(name)}`, { method: 'DELETE' }).catch(() => {})
+    setRoutes(prev => ({ ...prev, [routeRegionId]: (prev[routeRegionId] || []).filter((_, i) => i !== selectedRouteIdx) }))
+    setSelectedRouteIdx(null)
   }
 
   const handleDeleteWorld = (districtName: string, worldName: string) => {
@@ -252,7 +296,7 @@ export default function RegionEditorPage() {
       <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center bg-black"><div className="w-8 h-8 border-2 border-cyan-400 rounded-full border-t-transparent animate-spin" /></div>}>
         <Canvas camera={{ position: [0, 20, 0.5], fov: 35 }} gl={{ antialias: true, alpha: false }}>
           <EditorScene
-            regionId="wangting" allVertices={allVertices} subRegions={subRegions} worlds={worlds}
+            regionId="wangting" allVertices={allVertices} districts={districts} routes={routes} worlds={worlds}
             nations={nations} showLayers={showLayers}
             drawingVertices={drawingVertices} drawingColor={nationColor}
             regionVertices={regionVertices} regionColor={selectedRegionId ? (regionList.find((r: any) => r.region_id === selectedRegionId)?.color || '#f87171') : '#f87171'}
@@ -260,7 +304,9 @@ export default function RegionEditorPage() {
             regionColors={Object.fromEntries(regionList.map((r: any) => [r.region_id, r.color || '#f87171']))}
             distVertices={isDistDrawing && selectedDistIdx !== null && distList[selectedDistIdx] ? distList[selectedDistIdx].vertices : undefined}
             distColor="#fbbf24"
-            onPoint={placeWorldKey ? handleWorldPlace : isNatDrawing ? handleNatPoint : isRegionDrawing ? handleRegionPoint : isDistDrawing ? handleDistPoint : undefined}
+            routeVertices={isRouteDrawing && selectedRouteIdx !== null && routeList[selectedRouteIdx] ? routeList[selectedRouteIdx].vertices : undefined}
+            routeColor="#22d3ee"
+            onPoint={placeWorldKey ? handleWorldPlace : isNatDrawing ? handleNatPoint : isRegionDrawing ? handleRegionPoint : isDistDrawing ? handleDistPoint : isRouteDrawing ? handleRoutePoint : undefined}
           />
         </Canvas>
       </Suspense>
@@ -291,10 +337,14 @@ export default function RegionEditorPage() {
 
         {/* ── 航区弹窗 ── */}
         {toolMode === 'district' && <DistrictLeftPopup {...{ nations, distNationId, distRegionList, distRegionId, setDistNationId, setDistRegionId, setSelectedDistIdx }} />}
+        {/* ── 航道弹窗 ── */}
+        {toolMode === 'route' && <RouteLeftPopup {...{ nations, routeNationId, routeRegionList, routeRegionId, setRouteNationId, setRouteRegionId, setSelectedRouteIdx }} />}
       </div>
 
       {/* 航区右侧面板 */}
       {toolMode === 'district' && distRegionId && <DistrictRightPanel {...{ distRegionId, distList, worlds, collapsedDists, selectedDistIdx, setSelectedDistIdx, toggleDistCard, handleCreateWorld, handleDeleteWorld, handleEditWorld, handleNewDistrict, handleUndoDist, handleDeleteDist }} />}
+      {/* 航道右侧面板 */}
+      {toolMode === 'route' && routeRegionId && <RouteRightPanel {...{ routeRegionId, routeList, selectedRouteIdx, setSelectedRouteIdx, collapsedRoutes, toggleRouteCard: (name: string) => setCollapsedRoutes(prev => { const n = new Set(prev); if (n.has(name)) n.delete(name); else n.add(name); return n }), handleNewRoute, handleUndoRoute, handleDeleteRoute }} />}
 
       {/* 左下角：顶点坐标 + 绘制说明 */}
       {toolMode && (
@@ -561,6 +611,79 @@ function DistrictRightPanel({ distList, distRegionId, worlds, collapsedDists, se
           style={btnSm('#fbbf24', selectedDistIdx === null || !distList[selectedDistIdx]?.vertices.length)}>↩ 撤销上一点</button>
         <button onClick={handleDeleteDist} disabled={selectedDistIdx === null}
           style={btnSm('#f87171', selectedDistIdx === null)}>✕ 删除选中</button>
+      </div>
+    </div>
+  )
+}
+
+function RouteLeftPopup({ nations, routeNationId, routeRegionList, routeRegionId, setRouteNationId, setRouteRegionId, setSelectedRouteIdx }: any) {
+  const B = 'rgba(34,211,238,0.15)'
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ perspective: '600px' }}>
+        <div style={{ background: 'rgba(8,20,32,0.68)', backdropFilter: 'blur(16px)', border: `1px solid ${B}`, borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 4, transform: 'rotateX(2deg) translateY(-2px)' }}>
+          <div style={{ fontSize: 11, color: 'rgba(34,211,238,0.5)', letterSpacing: '0.1em', fontWeight: 600, marginBottom: 2 }}>选择国家</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxHeight: 100, overflow: 'auto' }}>
+            {nations.map((n: any) => {
+              const sel = n.nation_id === routeNationId
+              return <div key={n.nation_id} onClick={() => { setRouteNationId(n.nation_id); setRouteRegionId(''); setSelectedRouteIdx(null) }} style={{ padding: '7px 10px', borderRadius: 6, cursor: 'pointer', border: sel ? '1px solid rgba(34,211,238,0.3)' : '1px solid rgba(34,211,238,0.06)', background: sel ? 'rgba(34,211,238,0.05)' : 'rgba(255,255,255,0.015)', color: sel ? 'rgba(210,225,240,0.8)' : 'rgba(180,200,220,0.4)', fontSize: 12, fontWeight: sel ? 500 : 400, transition: 'all 0.15s', userSelect: 'none' }}>{n.name}</div>
+            })}
+          </div>
+        </div>
+      </div>
+      <div style={{ perspective: '600px' }}>
+        <div style={{ background: 'rgba(8,20,32,0.68)', backdropFilter: 'blur(16px)', border: `1px solid ${B}`, borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 4, transform: 'rotateX(2deg) translateY(-2px)' }}>
+          <div style={{ fontSize: 11, color: 'rgba(34,211,238,0.5)', letterSpacing: '0.1em', fontWeight: 600, marginBottom: 2 }}>选择星区</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxHeight: 150, overflow: 'auto' }}>
+            {routeRegionList.map((r: any) => {
+              const sel = r.region_id === routeRegionId
+              return <div key={r.region_id} onClick={() => { setRouteRegionId(r.region_id); setSelectedRouteIdx(null) }} style={{ padding: '7px 10px', borderRadius: 6, cursor: 'pointer', border: sel ? '1px solid rgba(34,211,238,0.3)' : '1px solid rgba(34,211,238,0.06)', background: sel ? 'rgba(34,211,238,0.05)' : 'rgba(255,255,255,0.015)', color: sel ? 'rgba(210,225,240,0.8)' : 'rgba(180,200,220,0.4)', fontSize: 12, fontWeight: sel ? 500 : 400, transition: 'all 0.15s', userSelect: 'none' }}>{r.name}</div>
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function RouteRightPanel({ routeRegionId, routeList, selectedRouteIdx, setSelectedRouteIdx, collapsedRoutes, toggleRouteCard, handleNewRoute, handleUndoRoute, handleDeleteRoute }: any) {
+  const B = 'rgba(180,210,240,0.12)'
+  const selBorder = 'rgba(34,211,238,0.3)'
+  return (
+    <div style={{ position: 'absolute', top: 20, right: 20, zIndex: 20, width: 340, height: 'calc(100vh - 100px)', display: 'flex', flexDirection: 'column', background: 'rgba(8,18,28,0.7)', backdropFilter: 'blur(20px) saturate(1.2)', border: '1px solid rgba(34,211,238,0.12)', borderRadius: 14, boxShadow: '0 8px 40px rgba(0,0,0,0.5)', overflow: 'hidden' }}>
+      <div style={{ padding: '14px 14px 12px', borderBottom: `1px solid ${B}`, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ width: 4, height: 18, background: 'linear-gradient(180deg, rgba(34,211,238,0.6), rgba(103,232,249,0.3))', borderRadius: 2 }} />
+        <span style={{ fontSize: 13, color: 'rgba(34,211,238,0.6)', letterSpacing: '0.08em', fontWeight: 600 }}>航道</span>
+        <span style={{ fontSize: 10, color: 'rgba(34,211,238,0.18)', letterSpacing: '0.06em' }}>— {routeList.length}条</span>
+      </div>
+      <div style={{ flex: 1, overflow: 'auto', padding: '10px 10px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {routeList.map((sr: SubRegion, i: number) => {
+          const collapsed = collapsedRoutes.has(sr.name)
+          const sel = selectedRouteIdx === i
+          return (
+            <div key={sr.name}
+              onMouseEnter={e => { if (sel) return; const t = e.currentTarget as HTMLElement; t.style.borderColor = 'rgba(34,211,238,0.4)'; t.style.background = 'rgba(34,211,238,0.05)'; t.style.boxShadow = '0 0 16px rgba(34,211,238,0.18), inset 0 0 12px rgba(34,211,238,0.04)' }}
+              onMouseLeave={e => { if (sel) return; const t = e.currentTarget as HTMLElement; t.style.borderColor = 'rgba(180,210,240,0.05)'; t.style.background = 'rgba(255,255,255,0.01)'; t.style.boxShadow = 'none' }}
+              style={{ borderRadius: 10, overflow: 'hidden', flexShrink: 0, cursor: 'pointer', border: sel ? `1px solid ${selBorder}` : `1px solid rgba(34,211,238,0.1)`, background: sel ? 'rgba(34,211,238,0.04)' : 'rgba(255,255,255,0.01)', boxShadow: sel ? '0 0 14px rgba(34,211,238,0.12)' : '0 0 6px rgba(34,211,238,0.04)', transition: 'all 0.25s ease' }}>
+              <div style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 8, userSelect: 'none' }}>
+                <span onClick={() => toggleRouteCard(sr.name)} style={{ fontSize: 10, color: sel ? 'rgba(34,211,238,0.5)' : 'rgba(34,211,238,0.18)', cursor: 'pointer', transition: 'transform 0.25s ease, color 0.2s', transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)', lineHeight: 1, padding: '3px 5px', borderRadius: 4 }}
+                  onMouseEnter={e => (e.target as HTMLElement).style.color = 'rgba(34,211,238,0.6)'}
+                  onMouseLeave={e => (e.target as HTMLElement).style.color = sel ? 'rgba(34,211,238,0.5)' : 'rgba(34,211,238,0.18)'}
+                >▶</span>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: sel ? 'rgba(34,211,238,0.5)' : 'rgba(34,211,238,0.18)', flexShrink: 0, transition: 'all 0.2s', boxShadow: sel ? '0 0 6px rgba(103,232,249,0.3)' : 'none' }} />
+                <span onClick={() => setSelectedRouteIdx(sel ? null : i)} style={{ fontSize: 13, cursor: 'pointer', flex: 1, fontWeight: sel ? 600 : 400, color: sel ? 'rgba(220,235,250,0.8)' : 'rgba(180,210,240,0.45)', letterSpacing: '0.04em', transition: 'color 0.2s' }}>{sr.name}</span>
+                <span style={{ fontSize: 10, color: 'rgba(34,211,238,0.18)', fontFamily: 'Consolas, monospace', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)', padding: '2px 6px', borderRadius: 3 }}>{sr.vertices.length}</span>
+                {sel && <span style={{ fontSize: 9, color: 'rgba(34,211,238,0.5)', letterSpacing: '0.08em' }}>● 绘制中</span>}
+              </div>
+            </div>
+          )
+        })}
+        {!routeList.length && <div style={{ fontSize: 13, color: 'rgba(34,211,238,0.12)', textAlign: 'center', padding: 32, fontStyle: 'italic', letterSpacing: '0.04em' }}>该星区下暂无航道</div>}
+      </div>
+      <div style={{ padding: '10px 12px', borderTop: `1px solid ${B}`, flexShrink: 0, display: 'flex', gap: 5 }}>
+        <button onClick={handleNewRoute} style={btnSm('rgba(34,211,238,0.6)')}>+ 新建航道</button>
+        <button onClick={handleUndoRoute} disabled={selectedRouteIdx === null || !routeList[selectedRouteIdx]?.vertices.length} style={btnSm('#fbbf24', selectedRouteIdx === null || !routeList[selectedRouteIdx]?.vertices.length)}>↩ 撤销上一点</button>
+        <button onClick={handleDeleteRoute} disabled={selectedRouteIdx === null} style={btnSm('#f87171', selectedRouteIdx === null)}>✕ 删除选中</button>
       </div>
     </div>
   )

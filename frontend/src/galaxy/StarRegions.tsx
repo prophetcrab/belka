@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { signedArea, dotTex32Soft } from './utils'
 import { STAR_REGIONS, type StarRegion } from '../data/starRegions'
 import type { ThreeEvent } from '@react-three/fiber'
 
@@ -46,16 +47,6 @@ interface RegionGeo {
   tubeGeo: THREE.TubeGeometry
   glowGeo: THREE.TubeGeometry
   markers: THREE.Vector3[]
-}
-
-function signedArea(pts: [number, number][]): number {
-  let area = 0
-  for (let i = 0; i < pts.length; i++) {
-    const [x1, z1] = pts[i]
-    const [x2, z2] = pts[(i + 1) % pts.length]
-    area += (x2 - x1) * (z2 + z1)
-  }
-  return area
 }
 
 function buildRegionGeometry(region: StarRegion): RegionGeo {

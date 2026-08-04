@@ -1,22 +1,11 @@
 """从 geography.ts 迁移数据到 SQLite"""
-import json, os, sys, re
+import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from app import create_app
 from app.database import get_db
 
-# 从 TS 文件提取 GEOGRAPHIES 对象
-ts_file = os.path.join(os.path.dirname(__file__), '..', '..', 'frontend', 'src', 'data', 'geography.ts')
-with open(ts_file, 'r', encoding='utf-8') as f:
-    content = f.read()
-
-# 提取 g_galaxy 和 g_regions 两个条目
-entries = []
-for m in re.finditer(r"(\w+):\s*\{([^}]*?(?:\{[^}]*\}[^}]*?)*)\}", content, re.S):
-    key = m.group(1)
-    if not key.startswith('g_'): continue
-
-# 太复杂，直接手动构造
+# 数据直接手动构造
 M34 = {
     'geo_id': 'g_galaxy',
     'name': 'M34',

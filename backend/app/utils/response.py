@@ -18,8 +18,3 @@ def error(message='error', code=400):
         'message': message,
         'data': None
     }), code
-
-
-def not_found(message='资源不存在'):
-    """404 响应"""
-    return error(message, 404)

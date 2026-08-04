@@ -1,5 +1,5 @@
 """地理自然 API"""
-from flask import Blueprint, request
+from flask import Blueprint
 from app.models import geography
 from app.utils.response import success, error
 

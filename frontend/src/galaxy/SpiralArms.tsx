@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { rand, stellarColorWarm } from './utils'
 
 // ============================================================
 // 柔光圆粒子着色器
@@ -38,19 +39,7 @@ const CORE_R = 0.6 // 旋臂起始半径
 const MAX_R = 7.5 // 旋臂末端半径
 const WINDING = 0.55 // 缠绕紧密度（越大臂越紧）
 
-function rand(min: number, max: number) {
-  return min + Math.random() * (max - min)
-}
-
-// 自然恒星色分布（白色主导）
-function stellarColor(): THREE.Color {
-  const r = Math.random()
-  if (r < 0.60) return new THREE.Color('#f6f8ff') // 白（主导）
-  if (r < 0.68) return new THREE.Color('#b0c0ff') // 蓝（少量）
-  if (r < 0.83) return new THREE.Color('#ffe8c8') // 黄白
-  if (r < 0.93) return new THREE.Color('#ffb060') // 橙
-  return new THREE.Color('#ff6840')                 // 红
-}
+// (rand, stellarColor removed — now imported from ./utils)
 
 // Box-Muller Gaussian
 function gauss(mean: number, std: number): number {
@@ -118,7 +107,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
           // 颜色：70% 跟随梯度 + 30% 随机恒星色
           let c: THREE.Color
           if (Math.random() < 0.3) {
-            c = stellarColor()
+            c = stellarColorWarm()
           } else {
             if (t < 0.2) c = cWarm.clone().lerp(cWhite, t / 0.2)
             else if (t < 0.6) c = cWhite.clone().lerp(cBlue, (t - 0.2) / 0.4)
@@ -157,7 +146,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
       const t = Math.min(r / MAX_R, 1)
       let c: THREE.Color
       if (Math.random() < 0.3) {
-        c = stellarColor()
+        c = stellarColorWarm()
       } else {
         if (t < 0.2) c = cWarm.clone().lerp(cWhite, t / 0.2)
         else if (t < 0.6) c = cWhite.clone().lerp(cBlue, (t - 0.2) / 0.4)

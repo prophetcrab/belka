@@ -214,4 +214,46 @@ MIGRATIONS = [
     (17, """
         ALTER TABLE satellite ADD COLUMN magic_attribute TEXT NOT NULL DEFAULT '';
     """),
+    (18, """
+        -- 1. 创建 route 表
+        CREATE TABLE IF NOT EXISTS route (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            region_id   TEXT    NOT NULL,
+            name        TEXT    NOT NULL,
+            drawn       INTEGER NOT NULL DEFAULT 0,
+            vertices    TEXT,
+            created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (region_id) REFERENCES star_region(region_id) ON DELETE CASCADE
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_route_rid_name ON route(region_id, name);
+
+        -- 2. 迁移 kind='route' 的行到 route 表
+        INSERT INTO route (region_id, name, drawn, vertices, created_at, updated_at)
+        SELECT region_id, name, drawn, vertices, created_at, updated_at
+        FROM district WHERE kind = 'route';
+
+        -- 3. 从 district 删除已迁移的行
+        DELETE FROM district WHERE kind = 'route';
+
+        -- 4. 重建 district 表（去掉 kind 列）
+        CREATE TABLE district_new (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            region_id   TEXT    NOT NULL,
+            name        TEXT    NOT NULL,
+            drawn       INTEGER NOT NULL DEFAULT 0,
+            vertices    TEXT,
+            created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (region_id) REFERENCES star_region(region_id) ON DELETE CASCADE
+        );
+        INSERT INTO district_new SELECT id, region_id, name, drawn, vertices, created_at, updated_at FROM district;
+        DROP TABLE district;
+        ALTER TABLE district_new RENAME TO district;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_district_rid_name ON district(region_id, name);
+
+        -- 5. world 表：新增 owner_type，重命名 district_name → owner_name
+        ALTER TABLE world ADD COLUMN owner_type TEXT NOT NULL DEFAULT 'district';
+        ALTER TABLE world RENAME COLUMN district_name TO owner_name;
+    """),
 ]

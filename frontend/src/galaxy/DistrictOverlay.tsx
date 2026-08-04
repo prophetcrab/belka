@@ -1,15 +1,14 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import * as THREE from 'three'
+import type { SubRegion } from '../pages/regionEditor/types'
+import { signedArea, dotTex16 } from './utils'
 
 const Y_PLANE = 0.35
-interface SubRegion {
-  name: string
-  kind: 'district' | 'route'
-  drawn: boolean
-  vertices: [number, number][]
-}
+const BOOT_DURATION = 1.0
 
+// ── 基于名称的确定性彩色 ──
 function hashColor(name: string): { fill: string; edge: string } {
   let h = 0
   for (let i = 0; i < name.length; i++) h = ((h << 5) - h + name.charCodeAt(i)) | 0
@@ -20,35 +19,99 @@ function hashColor(name: string): { fill: string; edge: string } {
   }
 }
 
-function signedArea(pts: [number, number][]): number {
-  let area = 0
-  for (let i = 0; i < pts.length; i++) {
-    const [x1, z1] = pts[i]
-    const [x2, z2] = pts[(i + 1) % pts.length]
-    area += (x2 - x1) * (z2 + z1)
-  }
-  return area
+// ── 单个航区 Mesh（含启动动画） ──
+function DistrictMesh({ name, vertices, fillGeo, booting, wakeTime, isEarlyBird, visible }: {
+  name: string
+  vertices: [number, number][]
+  fillGeo: THREE.ShapeGeometry
+  booting: boolean
+  wakeTime: number
+  isEarlyBird: boolean
+  visible: boolean
+}) {
+  const colors = useMemo(() => hashColor(name), [name])
+  const tex = useMemo(() => dotTex16(), [])
+  const fillRef = useRef<THREE.MeshBasicMaterial>(null)
+  const edgeRef = useRef<any>(null)
+
+  // 启动动画进度
+  const [bootOpacity, setBootOpacity] = useState(0)
+  const startRef = useRef(0)
+  const wasBooting = useRef(false)
+
+  useEffect(() => {
+    if (booting && !wasBooting.current) {
+      setBootOpacity(0)
+      startRef.current = performance.now()
+    } else if (!booting && !visible) {
+      setBootOpacity(0)
+    } else if (!booting && wasBooting.current) {
+      setBootOpacity(1)
+    }
+    wasBooting.current = booting
+  }, [booting, visible])
+
+  useFrame(() => {
+    if (!booting || bootOpacity >= 1) return
+    const elapsed = (performance.now() - startRef.current) / 1000
+    const p = Math.min(elapsed / BOOT_DURATION, 1)
+
+    let op: number
+    if (isEarlyBird) {
+      const flickerStart = wakeTime - 0.03
+      const flickerEnd = wakeTime + 0.12
+      if (p < flickerStart) {
+        op = 0
+      } else if (p < flickerEnd) {
+        const phase = (p - flickerStart) * 80
+        op = Math.abs(Math.sin(phase)) > 0.4 ? 1 : 0.15
+      } else {
+        const settle = (p - flickerEnd) / 0.25
+        op = Math.min(settle, 1)
+      }
+    } else {
+      if (p < wakeTime) {
+        op = 0
+      } else {
+        const fade = (p - wakeTime) / 0.2
+        op = Math.min(fade, 1)
+      }
+    }
+    setBootOpacity(op)
+  })
+
+  // 将 bootOpacity 应用到材质
+  useFrame(() => {
+    if (fillRef.current) fillRef.current.opacity = 0.15 * bootOpacity
+  })
+
+  return (
+    <group>
+      <mesh geometry={fillGeo}>
+        <meshBasicMaterial ref={fillRef} color={colors.fill} transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <Line
+        points={[...vertices, vertices[0]].map(([x, z]) => [x, Y_PLANE + 0.02, z] as [number, number, number])}
+        color={colors.edge}
+        lineWidth={2}
+        transparent
+        opacity={0.8 * bootOpacity}
+        depthTest
+      />
+      {vertices.map(([x, z], j) => (
+        <sprite key={j} position={[x, Y_PLANE + 0.008, z]} scale={[0.07, 0.07, 1]}>
+          <spriteMaterial map={tex} color={colors.edge} transparent opacity={0.7 * bootOpacity} depthTest={true} depthWrite={false} />
+        </sprite>
+      ))}
+    </group>
+  )
 }
 
-let _dotTex: THREE.Texture | null = null
-function dotTexture(): THREE.Texture {
-  if (_dotTex) return _dotTex
-  const c = document.createElement('canvas')
-  c.width = 16; c.height = 16
-  const ctx = c.getContext('2d')!
-  const g = ctx.createRadialGradient(8, 8, 0, 8, 8, 8)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.1, 'rgba(255,255,255,0.8)')
-  g.addColorStop(0.4, 'rgba(255,255,255,0.2)')
-  g.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 16, 16)
-  _dotTex = new THREE.CanvasTexture(c)
-  return _dotTex
-}
-
+// ── 主组件 ──
 export default function DistrictOverlay({ visible, filterRegions }: { visible: boolean; filterRegions: string[] }) {
   const [rawData, setRawData] = useState<Record<string, SubRegion[]> | null>(null)
+  const [booting, setBooting] = useState(false)
+  const prevVisible = useRef(false)
 
   useEffect(() => {
     fetch('/api/districts').then(r => r.json()).then(j => {
@@ -57,8 +120,19 @@ export default function DistrictOverlay({ visible, filterRegions }: { visible: b
     }).catch(e => { console.error('District API:', e); setRawData({}) })
   }, [])
 
+  // 启动动画触发
+  useEffect(() => {
+    if (visible && !prevVisible.current) {
+      setBooting(true)
+      const timer = setTimeout(() => setBooting(false), BOOT_DURATION * 1000 + 200)
+      return () => clearTimeout(timer)
+    }
+    if (!visible) setBooting(false)
+    prevVisible.current = visible
+  }, [visible])
+
   const shapes = useMemo(() => {
-    const result: { id: string; name: string; color: { fill: string; edge: string }; vertices: [number, number][]; fillGeo: THREE.ShapeGeometry }[] = []
+    const result: { id: string; name: string; vertices: [number, number][]; fillGeo: THREE.ShapeGeometry }[] = []
     if (!rawData) return result
     for (const [regionId, list] of Object.entries(rawData)) {
       if (filterRegions.length > 0 && !filterRegions.includes(regionId)) continue
@@ -74,38 +148,47 @@ export default function DistrictOverlay({ visible, filterRegions }: { visible: b
         const fillGeo = new THREE.ShapeGeometry(shape)
         fillGeo.rotateX(Math.PI / 2)
         fillGeo.translate(0, Y_PLANE, 0)
-        result.push({ id: `${regionId}_${sr.name}`, name: sr.name, color: hashColor(`${regionId}_${sr.name}`), vertices: pts, fillGeo })
+        result.push({ id: `${regionId}_${sr.name}`, name: sr.name, vertices: pts, fillGeo })
       }
     }
     return result
   }, [rawData, filterRegions])
 
-  const tex = useMemo(() => dotTexture(), [])
+  // 启动参数（稳定随机 shuffle，与 StarRegions 同理）
+  const bootParams = useMemo(() => {
+    const indices = shapes.map((_, i) => i)
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]]
+    }
+    const earlyBirds = new Set(indices.slice(0, Math.min(3, indices.length)))
+    return shapes.map((_, i) => ({
+      wakeTime: earlyBirds.has(i)
+        ? 0.05 + Array.from(earlyBirds).indexOf(i) * 0.08
+        : 0.3 + Math.random() * 0.3,
+      isEarlyBird: earlyBirds.has(i),
+    }))
+  }, [shapes])
 
-  if (!visible) return null
+  if (!visible && !booting) return null
 
   return (
     <>
-      {shapes.map(item => (
-        <group key={item.id}>
-          <mesh geometry={item.fillGeo}>
-            <meshBasicMaterial color={item.color.fill} transparent opacity={0.15} depthWrite={false} side={THREE.DoubleSide} />
-          </mesh>
-          <Line
-            points={[...item.vertices, item.vertices[0]].map(([x, z]) => [x, Y_PLANE + 0.02, z] as [number, number, number])}
-            color={item.color.edge}
-            lineWidth={2}
-            transparent
-            opacity={0.8}
-            depthTest
+      {shapes.map((item, i) => {
+        const bp = bootParams[i]
+        return (
+          <DistrictMesh
+            key={item.id}
+            name={item.name}
+            vertices={item.vertices}
+            fillGeo={item.fillGeo}
+            booting={booting}
+            wakeTime={bp.wakeTime}
+            isEarlyBird={bp.isEarlyBird}
+            visible={visible}
           />
-          {item.vertices.map(([x, z], j) => (
-            <sprite key={j} position={[x, Y_PLANE + 0.008, z]} scale={[0.07, 0.07, 1]}>
-              <spriteMaterial map={tex} color={item.color.edge} transparent opacity={0.7} depthTest={true} depthWrite={false} />
-            </sprite>
-          ))}
-        </group>
-      ))}
+        )
+      })}
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { rand, glowTex128 } from './utils'
 
 // ============================================================
 // 柔光圆粒子着色器（核球专用）
@@ -35,10 +36,6 @@ const bulgeFrag = /* glsl */ `
 const BULGE = 5000 // 核球粒子（减少）
 const HALO = 1500 // 外层过渡粒子
 const FLAT = 0.2 // Y 轴压扁比
-
-function rand(min: number, max: number) {
-  return min + Math.random() * (max - min)
-}
 
 // 指数衰减椭球分布
 function bulgePoints(count: number, maxR: number): { pos: Float32Array; col: Float32Array } {
@@ -77,37 +74,13 @@ function bulgePoints(count: number, maxR: number): { pos: Float32Array; col: Flo
 }
 
 // ============================================================
-// 辉光 Sprite 纹理
-// ============================================================
-let _glowTex: THREE.Texture | null = null
-
-function glowTexture(): THREE.Texture {
-  if (_glowTex) return _glowTex
-  const c = document.createElement('canvas')
-  c.width = 128; c.height = 128
-  const ctx = c.getContext('2d')!
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.03, 'rgba(255,255,255,0.9)')
-  g.addColorStop(0.12, 'rgba(255,255,255,0.55)')
-  g.addColorStop(0.3, 'rgba(255,255,255,0.15)')
-  g.addColorStop(0.6, 'rgba(255,255,255,0.02)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 128, 128)
-  _glowTex = new THREE.CanvasTexture(c)
-  _glowTex.needsUpdate = true
-  return _glowTex
-}
-
-// ============================================================
 // GalaxyCore 组件
 // ============================================================
 export default function GalaxyCore({ rotate = true }: { rotate?: boolean }) {
   const coreRef = useRef<THREE.Mesh>(null)
   const bulgeRef = useRef<THREE.Points>(null)
   const haloRef = useRef<THREE.Points>(null)
-  const gTex = useMemo(() => glowTexture(), [])
+  const gTex = useMemo(() => glowTex128(), [])
 
   const bulge = useMemo(() => bulgePoints(BULGE, 2.5), [])
   const halo = useMemo(() => bulgePoints(HALO, 4.5), [])

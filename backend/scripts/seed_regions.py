@@ -69,8 +69,19 @@ with app.app_context():
 
     # 默认航区（不存在才插入）
     for name in ['王庭航区', '芬里尔航区', '安维拉-格罗顿航区', '阿罗哈尔航区']:
-        db.execute('INSERT OR IGNORE INTO district (region_id, name, kind, drawn, vertices) VALUES (?,?,?,0,?)',
-                   ('wangting', name, 'district', json.dumps([])))
+        db.execute('INSERT OR IGNORE INTO district (region_id, name, drawn, vertices) VALUES (?,?,0,?)',
+                   ('wangting', name, json.dumps([])))
+
+    # 默认国家（不存在才插入）
+    DEFAULT_NATIONS = [
+        ('belka', '贝尔卡王庭', [[-6.5,-1.2],[-6.5,1.6],[-2.0,2.0],[3.8,2.5],[3.8,-4.0],[-1.5,-2.0],[-5.5,-1.5]], '#818cf8'),
+    ]
+    for nid, nname, nverts, ncolor in DEFAULT_NATIONS:
+        db.execute('INSERT OR IGNORE INTO nation (nation_id, name, vertices, color) VALUES (?,?,?,?)',
+                   (nid, nname, json.dumps(nverts, ensure_ascii=False), ncolor))
+    # 将现有星区关联到默认国家
+    for rid in ALL_REGIONS:
+        db.execute("UPDATE star_region SET nation_id='belka' WHERE region_id=? AND nation_id=''", (rid,))
 
     db.commit()
-    print(f'Done: 1 structured region + {len(ALL_REGIONS)-1} geometry regions + districts/worlds restored')
+    print(f'Done: 1 structured region + {len(ALL_REGIONS)-1} geometry regions + districts + nations')

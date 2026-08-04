@@ -8,6 +8,7 @@ import GalaxyCore from './GalaxyCore'
 import SpiralArms from './SpiralArms'
 import StarRegions from './StarRegions'
 import DistrictOverlay from './DistrictOverlay'
+import RouteOverlay from './RouteOverlay'
 import WorldLayer from './WorldLayer'
 import { STAR_REGIONS, type StarRegion } from '../data/starRegions'
 
@@ -320,6 +321,34 @@ function HangquItem({ name, note }: { name: string; note: string }) {
   )
 }
 
+/** 航区/航道 动态列表 */
+function HangquList({ title }: { title: string }) {
+  const [items, setItems] = useState<{ name: string; regionId: string }[]>([])
+
+  useEffect(() => {
+    const url = title === '航区' ? '/api/districts' : '/api/routes'
+    fetch(url).then(r => r.json()).then(j => {
+      if (j.code === 200 && j.data) {
+        const list: { name: string; regionId: string }[] = []
+        for (const [regionId, regions] of Object.entries(j.data as Record<string, any[]>)) {
+          for (const sr of regions) {
+            list.push({ name: sr.name, regionId })
+          }
+        }
+        setItems(list)
+      }
+    }).catch(() => setItems([]))
+  }, [title])
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {items.map(item => (
+        <HangquItem key={`${item.regionId}_${item.name}`} name={item.name} note={`所属星区: ${item.regionId}`} />
+      ))}
+    </div>
+  )
+}
+
 /** 航区侧边栏 */
 function HangquSidebar({ title, onClose }: { title: string; onClose: () => void }) {
   const [h, setH] = useState(false)
@@ -402,18 +431,7 @@ function HangquSidebar({ title, onClose }: { title: string; onClose: () => void 
             }}>
               {title}
             </h2>
-            {title === '航区' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {[
-                  { name: '王庭航区', note: '帝国中枢，王庭世界及皇室直属领地' },
-                  { name: '芬里尔航区', note: '芬里尔冬巫自治领，星区南部' },
-                  { name: '安维拉-格罗顿航区', note: '安维拉家族本家，星区最富庶航区' },
-                  { name: '阿罗哈尔航区', note: '凯西斯家族势力范围' },
-                ].map(item => (
-                  <HangquItem key={item.name} name={item.name} note={item.note} />
-                ))}
-              </div>
-            )}
+            <HangquList title={title} />
           </div>
         </div>
       </div>
@@ -480,13 +498,17 @@ function DistrictToggleBtn({ name, active, onClick }: { name: string; active: bo
 }
 
 /** 地图工具栏 */
-function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistricts, districtFilter, onToggleDistrictRegion }: {
+function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistricts, districtFilter, onToggleDistrictRegion, showRoutes, onToggleRoutes, routeFilter, onToggleRouteRegion }: {
   showRegions: boolean
   onToggleRegions: () => void
   showDistricts: boolean
   onToggleDistricts: () => void
   districtFilter: string[]
   onToggleDistrictRegion: (regionId: string) => void
+  showRoutes: boolean
+  onToggleRoutes: () => void
+  routeFilter: string[]
+  onToggleRouteRegion: (regionId: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -495,6 +517,7 @@ function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistr
     { id: 'nations', label: '国家', active: false },
     { id: 'regions', label: '星区', active: showRegions, onClick: onToggleRegions },
     { id: 'districts', label: '航区', active: showDistricts, onClick: onToggleDistricts },
+    { id: 'routes', label: '航道', active: showRoutes, onClick: onToggleRoutes },
     { id: 'worlds', label: '世界', active: false },
   ]
 
@@ -515,17 +538,17 @@ function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistr
         opacity: open && showDistricts ? 1 : 0,
         transition: 'max-height 0.35s ease, opacity 0.3s ease',
         borderRadius: 10,
-        border: open && showDistricts ? '1px solid rgba(6,182,212,0.22)' : '1px solid transparent',
+        border: open && showDistricts ? '1px solid rgba(234,179,8,0.25)' : '1px solid transparent',
         background: 'rgba(0,10,18,0.75)',
         backdropFilter: 'blur(14px)',
-        boxShadow: open && showDistricts ? '0 0 30px -10px rgba(6,182,212,0.2)' : 'none',
+        boxShadow: open && showDistricts ? '0 0 30px -10px rgba(234,179,8,0.2)' : 'none',
       }}>
         <div style={{
           display: 'flex', flexDirection: 'column', gap: 0,
           padding: open && showDistricts ? 6 : 0, minWidth: 150,
         }}>
           <div style={{
-            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(6,182,212,0.4)',
+            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(234,179,8,0.5)',
             padding: '4px 10px 6px',
           }}>
             航区图层
@@ -536,6 +559,41 @@ function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistr
               name={name}
               active={districtFilter.length === 0 || districtFilter.includes(id)}
               onClick={() => onToggleDistrictRegion(id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* 航道子菜单 */}
+      <div style={{
+        position: 'absolute', bottom: 0, right: '100%',
+        marginRight: 12,
+        overflow: 'hidden',
+        maxHeight: open && showRoutes ? 340 : 0,
+        opacity: open && showRoutes ? 1 : 0,
+        transition: 'max-height 0.35s ease, opacity 0.3s ease',
+        borderRadius: 10,
+        border: open && showRoutes ? '1px solid rgba(34,211,238,0.25)' : '1px solid transparent',
+        background: 'rgba(0,10,18,0.75)',
+        backdropFilter: 'blur(14px)',
+        boxShadow: open && showRoutes ? '0 0 30px -10px rgba(34,211,238,0.2)' : 'none',
+      }}>
+        <div style={{
+          display: 'flex', flexDirection: 'column', gap: 0,
+          padding: open && showRoutes ? 6 : 0, minWidth: 150,
+        }}>
+          <div style={{
+            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(34,211,238,0.5)',
+            padding: '4px 10px 6px',
+          }}>
+            航道图层
+          </div>
+          {Object.entries(regionNames).map(([id, name]) => (
+            <DistrictToggleBtn
+              key={id}
+              name={name}
+              active={routeFilter.length === 0 || routeFilter.includes(id)}
+              onClick={() => onToggleRouteRegion(id)}
             />
           ))}
         </div>
@@ -829,7 +887,9 @@ function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedSt
 const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown }: { topDown?: boolean; onExitTopDown?: () => void }) {
   const [showRegions, setShowRegions] = useState(true)
   const [showDistricts, setShowDistricts] = useState(false)
+  const [showRoutes, setShowRoutes] = useState(false)
   const [districtFilter, setDistrictFilter] = useState<string[]>([])
+  const [routeFilter, setRouteFilter] = useState<string[]>([])
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null)
   const [regionData, setRegionData] = useState<StarRegion | null>(null)
   const [closingRegion, setClosingRegion] = useState(false)
@@ -914,9 +974,10 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
               setSelectedRegion(id)
             }
           }}>
-            {/* 航区图层 —— 共享星区的旋转组 */}
+            {/* 航区/航道图层 —— 共享星区的旋转组 */}
             <DistrictOverlay visible={showDistricts} filterRegions={districtFilter} />
-            <WorldLayer visible={showDistricts} />
+            <RouteOverlay visible={showRoutes} filterRegions={routeFilter} />
+            <WorldLayer visible={showDistricts || showRoutes} />
           </StarRegions>
 
           {/* 摄像头过渡 */}
@@ -969,6 +1030,15 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
         onToggleDistrictRegion={(id) => {
           setShowDistricts(true)
           setDistrictFilter(prev =>
+            prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+          )
+        }}
+        showRoutes={showRoutes}
+        onToggleRoutes={() => setShowRoutes(v => !v)}
+        routeFilter={routeFilter}
+        onToggleRouteRegion={(id) => {
+          setShowRoutes(true)
+          setRouteFilter(prev =>
             prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
           )
         }}

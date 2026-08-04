@@ -7,6 +7,7 @@ import GalaxyCore from '../../galaxy/GalaxyCore'
 import SpiralArms from '../../galaxy/SpiralArms'
 import { REGION_COLORS, SUBREGION_COLORS, Y_EDIT } from './types'
 import type { SubRegion, World } from './types'
+import { haloTex32Bright, dotTex32, STAR_OFFSETS } from '../../galaxy/utils'
 
 let orbitRef: any = null
 export function getOrbitRef() { return orbitRef }
@@ -18,38 +19,9 @@ interface Nation {
   vertices: [number, number][]
 }
 
-// ── 纹理（模块级缓存） ──
-let _haloTex: THREE.Texture | null = null
-function haloTexture(): THREE.Texture {
-  if (_haloTex) return _haloTex
-  const c = document.createElement('canvas'); c.width = 32; c.height = 32
-  const ctx = c.getContext('2d')!
-  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16)
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,1)')
-  g.addColorStop(0.45, 'rgba(255,255,255,0.5)'); g.addColorStop(0.7, 'rgba(255,255,255,0.08)')
-  g.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 32)
-  _haloTex = new THREE.CanvasTexture(c)
-  return _haloTex
-}
-
-let _dotTex: THREE.Texture | null = null
-function dotTexture(): THREE.Texture {
-  if (_dotTex) return _dotTex
-  const c = document.createElement('canvas'); c.width = 32; c.height = 32
-  const ctx = c.getContext('2d')!
-  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16)
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.06, 'rgba(255,255,255,1)')
-  g.addColorStop(0.15, 'rgba(255,255,255,0.6)'); g.addColorStop(0.3, 'rgba(255,255,255,0.15)')
-  g.addColorStop(0.5, 'rgba(255,255,255,0.02)'); g.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 32)
-  _dotTex = new THREE.CanvasTexture(c)
-  return _dotTex
-}
-
 // ── 发光顶点标记（绘制用，比展示用更大更亮） ──
 function GlowVertex({ pos, color, isLast }: { pos: THREE.Vector3; color: string; isLast: boolean }) {
-  const tex = useMemo(() => dotTexture(), [])
+  const tex = useMemo(() => dotTex32(), [])
   const s = isLast ? 0.22 : 0.16
   return (
     <sprite position={[pos.x, Y_EDIT + 0.04, pos.z]} scale={[s, s, 1]}>
@@ -61,7 +33,7 @@ function GlowVertex({ pos, color, isLast }: { pos: THREE.Vector3; color: string;
 
 // ── 普通顶点标记（展示用） ──
 function VertexMarker({ pos, color }: { pos: THREE.Vector3; color: string }) {
-  const tex = useMemo(() => dotTexture(), [])
+  const tex = useMemo(() => dotTex32(), [])
   return (
     <sprite position={[pos.x, Y_EDIT + 0.04, pos.z]} scale={[0.12, 0.12, 1]}>
       <spriteMaterial map={tex} color={color} transparent opacity={0.6} depthTest={false} depthWrite={false} blending={THREE.NormalBlending} />
@@ -119,10 +91,11 @@ function ClickPlane({ onPoint }: { onPoint: (v: THREE.Vector3) => void }) {
 }
 
 // ═══════════════════════════════════════════
-export default function EditorScene({ regionId, allVertices, subRegions, worlds, nations, drawingVertices, drawingColor, regionVertices, regionColor, highlightedRegionId, regionColors, distVertices, distColor, onPoint, showLayers }: {
+export default function EditorScene({ regionId, allVertices, districts, routes, worlds, nations, drawingVertices, drawingColor, regionVertices, regionColor, highlightedRegionId, regionColors, distVertices, distColor, routeVertices, routeColor, onPoint, showLayers }: {
   regionId: string
   allVertices: Record<string, [number, number][]>
-  subRegions: Record<string, SubRegion[]>
+  districts: Record<string, SubRegion[]>
+  routes: Record<string, SubRegion[]>
   worlds: Record<string, World[]>
   nations?: Nation[]
   drawingVertices?: [number, number][]
@@ -133,11 +106,14 @@ export default function EditorScene({ regionId, allVertices, subRegions, worlds,
   regionColors?: Record<string, string>
   distVertices?: [number, number][]
   distColor?: string
+  routeVertices?: [number, number][]
+  routeColor?: string
   onPoint?: (v: THREE.Vector3) => void
   showLayers: Record<string, boolean>
 }) {
-  const list = subRegions[regionId] ?? []
-  const worldHalo = useMemo(() => haloTexture(), [])
+  const distList = districts[regionId] ?? []
+  const routeList = routes[regionId] ?? []
+  const worldHalo = useMemo(() => haloTex32Bright(), [])
   const drawVectors = (drawingVertices || []).map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
   const natColor = drawingColor || '#818cf8'
   const regVectors = (regionVertices || []).map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
@@ -217,7 +193,7 @@ export default function EditorScene({ regionId, allVertices, subRegions, worlds,
       })()}
 
       {/* 航区 */}
-      {showLayers.district && list.filter(s => s.kind === 'district').map((sr, si) => {
+      {showLayers.district && distList.map((sr, si) => {
         const colors = SUBREGION_COLORS.district
         const vecs = sr.vertices.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
         return (
@@ -230,8 +206,21 @@ export default function EditorScene({ regionId, allVertices, subRegions, worlds,
         )
       })}
 
+      {/* 航道 — 正在绘制 */}
+      {routeVertices && routeVertices.length > 0 && (() => {
+        const vecs = routeVertices.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
+        return (
+          <group>
+            <DrawingLines points={vecs} color={routeColor || '#22d3ee'} />
+            {vecs.map((v, i) => (
+              <GlowVertex key={i} pos={v} color={routeColor || '#22d3ee'} isLast={i === vecs.length - 1} />
+            ))}
+          </group>
+        )
+      })()}
+
       {/* 航道 */}
-      {showLayers.route && list.filter(s => s.kind === 'route').map((sr, si) => {
+      {showLayers.route && routeList.map((sr, si) => {
         const colors = SUBREGION_COLORS.route
         const vecs = sr.vertices.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
         return (
@@ -248,7 +237,7 @@ export default function EditorScene({ regionId, allVertices, subRegions, worlds,
       {showLayers.world && Object.entries(worlds).map(([key, wList]) =>
         wList.filter(w => w.position && (w.position[0] !== 0 || w.position[1] !== 0)).map((w, wi) => {
           const stars = w.stars?.length ? w.stars : [{ name: '', type: 'G', color: '#ffcc44' }]
-          const offs = stars.length === 1 ? [[0, 0]] : stars.length === 2 ? [[-0.06, 0], [0.06, 0]] : stars.length === 3 ? [[0, 0], [-0.08, -0.04], [0.08, -0.04]] : [[-0.06, -0.04], [0.06, -0.04], [-0.06, 0.04], [0.06, 0.04]]
+          const offs = STAR_OFFSETS[Math.min(stars.length, 4) - 1] || STAR_OFFSETS[0]
           return stars.slice(0, 4).map((s, si) => (
             <sprite key={`${key}_${wi}_s${si}`} position={[w.position[0] + offs[si][0], Y_EDIT + 0.15 + si * 0.005, w.position[1] + offs[si][1]]} scale={[0.025, 0.025, 1]}>
               <spriteMaterial map={worldHalo} color={s.color || '#ffcc44'} transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} />

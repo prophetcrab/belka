@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { rand, stellarColor, spriteTex32 } from './utils'
 
 const W = 1024
 const H = 512
@@ -68,28 +69,6 @@ function generateBgTexture(): THREE.Texture {
   return tex
 }
 
-// ------ 点精灵柔光圆纹理 ------
-let _spriteTex: THREE.Texture | null = null
-
-function getSpriteTexture(): THREE.Texture {
-  if (_spriteTex) return _spriteTex
-  const c = document.createElement('canvas')
-  c.width = 32
-  c.height = 32
-  const ctx = c.getContext('2d')!
-  const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16)
-  grad.addColorStop(0, 'rgba(255,255,255,1)')
-  grad.addColorStop(0.08, 'rgba(255,255,255,0.85)')
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.4)')
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.08)')
-  grad.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, 32, 32)
-  _spriteTex = new THREE.CanvasTexture(c)
-  _spriteTex.needsUpdate = true
-  return _spriteTex
-}
-
 /** 天空球 —— 纯色彩渐变背景 */
 export default function SkySphere() {
   const texture = useMemo(() => generateBgTexture(), [])
@@ -105,10 +84,6 @@ export default function SkySphere() {
 // ============================================================
 // 星体粒子层 —— 3D Points 渲染，无论投影永远正圆
 // ============================================================
-
-function rand(min: number, max: number) {
-  return min + Math.random() * (max - min)
-}
 
 /** 在球壳上随机分布指定数量的点 */
 function shellPoints(count: number, minR: number, maxR: number): Float32Array {
@@ -129,7 +104,7 @@ export function StarField() {
   const dimPos = useMemo(() => shellPoints(800, 25, 38), [])
   const coldPos = useMemo(() => shellPoints(800, 28, 40), [])
   const warmPos = useMemo(() => shellPoints(200, 26, 38), [])
-  const spriteTex = useMemo(() => getSpriteTexture(), [])
+  const spriteTex = useMemo(() => spriteTex32(), [])
 
   return (
     <>
@@ -224,16 +199,6 @@ const twinkleFrag = /* glsl */ `
     gl_FragColor = vec4(vColor, alpha);
   }
 `
-
-// 自然恒星色分布：白色主导 + 蓝/黄/橙/红
-function stellarColor(): THREE.Color {
-  const r = Math.random()
-  if (r < 0.50) return new THREE.Color('#f0f2ff')   // 蓝白
-  if (r < 0.65) return new THREE.Color('#d0e0ff')   // 浅蓝
-  if (r < 0.78) return new THREE.Color('#ffe8c0')   // 黄白
-  if (r < 0.90) return new THREE.Color('#ffb060')   // 橙
-  return new THREE.Color('#ff7040')                   // 橙红
-}
 
 const BRIGHT_COUNT = 350
 
