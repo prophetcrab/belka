@@ -83,7 +83,8 @@ def save_district(region_id: str):
                       outer_worlds=body.get('outer_worlds'),
                       inhabited_worlds=body.get('inhabited_worlds'),
                       other_worlds=body.get('other_worlds'),
-                      population=body.get('population'))
+                      population=body.get('population'),
+                      description=body.get('description'))
     return success(None, '保存成功')
 
 @geo_bp.route('/regions/<region_id>/districts/<name>', methods=['DELETE'])

@@ -42,15 +42,15 @@ function VertexMarker({ pos, color }: { pos: THREE.Vector3; color: string }) {
 }
 
 // ── 多边形描边 ──
-function PolygonLine({ points, color, yOffset = 0.02 }: { points: THREE.Vector3[]; color: string; yOffset?: number }) {
+function PolygonLine({ points, color, yOffset = 0.02, closed = true }: { points: THREE.Vector3[]; color: string; yOffset?: number; closed?: boolean }) {
   if (points.length < 2) return null
   const raw = points.map(p => [p.x, Y_EDIT + yOffset, p.z] as [number, number, number])
-  const pts = points.length >= 3 ? [...raw, raw[0]] : raw
+  const pts = closed && points.length >= 3 ? [...raw, raw[0]] : raw
   return <Line points={pts} color={color} lineWidth={3} transparent opacity={0.65} depthTest />
 }
 
 // ── 绘制中的多边形 ──
-function DrawingLines({ points, color }: { points: THREE.Vector3[]; color: string }) {
+function DrawingLines({ points, color, closed = true }: { points: THREE.Vector3[]; color: string; closed?: boolean }) {
   if (points.length < 2) return null
   // 相邻点连线
   const segments: [number, number, number][] = []
@@ -58,8 +58,8 @@ function DrawingLines({ points, color }: { points: THREE.Vector3[]; color: strin
     segments.push([points[i].x, Y_EDIT + 0.06, points[i].z])
     segments.push([points[i + 1].x, Y_EDIT + 0.06, points[i + 1].z])
   }
-  // 三点以上封边
-  if (points.length >= 3) {
+  // 封闭区域才封边
+  if (closed && points.length >= 3) {
     segments.push([points[points.length - 1].x, Y_EDIT + 0.06, points[points.length - 1].z])
     segments.push([points[0].x, Y_EDIT + 0.06, points[0].z])
     return <Line points={segments} color={color} lineWidth={2.5} transparent opacity={0.55} depthTest />
@@ -211,7 +211,7 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
         const vecs = routeVertices.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
         return (
           <group>
-            <DrawingLines points={vecs} color={routeColor || '#22d3ee'} />
+            <DrawingLines points={vecs} color={routeColor || '#22d3ee'} closed={false} />
             {vecs.map((v, i) => (
               <GlowVertex key={i} pos={v} color={routeColor || '#22d3ee'} isLast={i === vecs.length - 1} />
             ))}
@@ -225,7 +225,7 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
         const vecs = sr.vertices.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
         return (
           <group key={`r${si}`}>
-            <PolygonLine points={vecs} color={colors.fill} yOffset={0.05} />
+            <PolygonLine points={vecs} color={colors.fill} yOffset={0.05} closed={false} />
             {vecs.map((v, vi) => (
               <VertexMarker key={vi} pos={v} color={colors.edge} />
             ))}

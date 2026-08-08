@@ -23,7 +23,8 @@ def district_get_all():
 def district_save(region_id: str, name: str, drawn: bool, vertices: list,
                   capital: str = None, inner_worlds: str = None,
                   outer_worlds: str = None, inhabited_worlds: str = None,
-                  other_worlds: str = None, population: str = None):
+                  other_worlds: str = None, population: str = None,
+                  description: str = None):
     """创建或更新航区"""
     db = get_db()
     v = json.dumps(vertices, ensure_ascii=False)
@@ -64,6 +65,11 @@ def district_save(region_id: str, name: str, drawn: bool, vertices: list,
         extra_vals += ", ?"
         sets.append("population=excluded.population")
         params.append(population)
+    if description is not None:
+        extra_cols += ", description"
+        extra_vals += ", ?"
+        sets.append("description=excluded.description")
+        params.append(description)
 
     db.execute(f"""INSERT INTO district (region_id, name, drawn, vertices{extra_cols})
                   VALUES (?,?,?,?{extra_vals})

@@ -264,4 +264,7 @@ MIGRATIONS = [
         ALTER TABLE district ADD COLUMN other_worlds TEXT NOT NULL DEFAULT '';
         ALTER TABLE district ADD COLUMN population TEXT NOT NULL DEFAULT '';
     """),
+    (20, """
+        ALTER TABLE district ADD COLUMN description TEXT NOT NULL DEFAULT '';
+    """),
 ]

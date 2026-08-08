@@ -70,6 +70,7 @@ export default function RegionEditorPage() {
   const [editingWorld, setEditingWorld] = useState<{ key: string; idx: number } | null>(null)
   const [placeWorldKey, setPlaceWorldKey] = useState<string | null>(null)
   const [editingDistrict, setEditingDistrict] = useState<string | null>(null)
+  const [editingWaypoint, setEditingWaypoint] = useState<{ routeName: string; regionId: string; idx: number; pos: [number, number] } | null>(null)
 
   const toggleLayer = (key: LayerKey) => setShowLayers(p => ({ ...p, [key]: !p[key] }))
 
@@ -356,13 +357,15 @@ export default function RegionEditorPage() {
       {/* 航区右侧面板 */}
       {toolMode === 'district' && distRegionId && <DistrictRightPanel {...{ distRegionId, distList, worlds, collapsedDists, selectedDistIdx, setSelectedDistIdx, toggleDistCard, handleCreateWorld, handleDeleteWorld, handleEditWorld, handleNewDistrict, handleUndoDist, handleDeleteDist, onEditDistrict: (name: string) => setEditingDistrict(name) }} />}
       {/* 航道右侧面板 */}
-      {toolMode === 'route' && routeRegionId && <RouteRightPanel {...{ routeRegionId, routeList, selectedRouteIdx, setSelectedRouteIdx, collapsedRoutes, toggleRouteCard: (name: string) => setCollapsedRoutes(prev => { const n = new Set(prev); if (n.has(name)) n.delete(name); else n.add(name); return n }), handleNewRoute, handleUndoRoute, handleDeleteRoute }} />}
+      {toolMode === 'route' && routeRegionId && <RouteRightPanel {...{ routeRegionId, routeList, selectedRouteIdx, setSelectedRouteIdx, collapsedRoutes, toggleRouteCard: (name: string) => setCollapsedRoutes(prev => { const n = new Set(prev); if (n.has(name)) n.delete(name); else n.add(name); return n }), handleNewRoute, handleUndoRoute, handleDeleteRoute, onEditWaypoint: (routeName: string, idx: number, pos: [number, number]) => setEditingWaypoint({ routeName, regionId: routeRegionId, idx, pos }) }} />}
 
       {/* 左下角：顶点坐标 + 绘制说明 */}
       {toolMode && (
         <div style={{ position: 'absolute', bottom: 16, left: 24, zIndex: 20, display: 'flex', flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
           {toolMode === 'nation' && selectedNation && !!selectedNation.vertices.length && <VertBox name={selectedNation.name} count={selectedNation.vertices.length} vertices={selectedNation.vertices} color={nationColor} />}
           {toolMode === 'region' && selectedRegionId && !!(allVertices[selectedRegionId] || []).length && <VertBox name={regionList.find((r: any) => r.region_id === selectedRegionId)?.name || selectedRegionId} count={(allVertices[selectedRegionId] || []).length} vertices={allVertices[selectedRegionId] || []} color="#f87171" />}
+          {toolMode === 'district' && selectedDistIdx !== null && distList[selectedDistIdx] && !!distList[selectedDistIdx].vertices.length && <VertBox name={distList[selectedDistIdx].name} count={distList[selectedDistIdx].vertices.length} vertices={distList[selectedDistIdx].vertices} color="#fbbf24" />}
+          {toolMode === 'route' && selectedRouteIdx !== null && routeList[selectedRouteIdx] && !!routeList[selectedRouteIdx].vertices.length && <VertBox name={routeList[selectedRouteIdx].name} count={routeList[selectedRouteIdx].vertices.length} vertices={routeList[selectedRouteIdx].vertices} color="#22d3ee" />}
           <HelpBox />
         </div>
       )}
@@ -372,6 +375,9 @@ export default function RegionEditorPage() {
 
       {/* 航区编辑弹窗 */}
       {editingDistrict && <DistrictEditPopup districtName={editingDistrict} regionId={distRegionId} onClose={() => setEditingDistrict(null)} />}
+
+      {/* 航道关键点编辑弹窗 */}
+      {editingWaypoint && <WaypointEditPopup routeName={editingWaypoint.routeName} regionId={editingWaypoint.regionId} idx={editingWaypoint.idx} pos={editingWaypoint.pos} onClose={() => setEditingWaypoint(null)} />}
 
       {/* 右下角图层开关 */}
       <div style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 20, display: 'flex', flexDirection: 'row', gap: 2, background: 'rgba(4,14,22,0.65)', backdropFilter: 'blur(12px)', border: `1px solid ${B}`, borderRadius: 10, padding: 6, boxShadow: glow }}>
@@ -657,6 +663,7 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
   const [inhabitedWorlds, setInhabitedWorlds] = useState('')
   const [otherWorlds, setOtherWorlds] = useState('')
   const [population, setPopulation] = useState('')
+  const [description, setDescription] = useState('')
   const [importantWorlds, setImportantWorlds] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -675,6 +682,7 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
           setInhabitedWorlds(d.inhabited_worlds || '')
           setOtherWorlds(d.other_worlds || '')
           setPopulation(d.population || '')
+          setDescription(d.description || '')
         }
       }
       if (wj.code === 200 && wj.data) {
@@ -699,6 +707,7 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
         inhabited_worlds: inhabitedWorlds,
         other_worlds: otherWorlds,
         population,
+        description,
       }),
     }).then(r => r.json()).then(j => {
       if (j.code === 200) onClose()
@@ -850,6 +859,32 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
                     </FieldRow>
                   </div>
 
+                  {/* 航区介绍卡片 */}
+                  <div style={{
+                    padding: 16, borderRadius: 10,
+                    border: '1px solid rgba(6,182,212,0.15)',
+                    background: 'rgba(6,182,212,0.04)',
+                    display: 'flex', flexDirection: 'column', gap: 10,
+                  }}>
+                    <div style={{
+                      fontSize: 14, fontWeight: 600, letterSpacing: '0.08em',
+                      color: 'rgba(6,182,212,0.55)',
+                      paddingBottom: 8,
+                      borderBottom: '1px solid rgba(6,182,212,0.1)',
+                    }}>航区介绍</div>
+                    <textarea
+                      value={description}
+                      onChange={e => setDescription(e.target.value)}
+                      placeholder="在这里输入航区的介绍文字..."
+                      style={{
+                        ...inS, height: 160, resize: 'vertical',
+                        fontFamily: 'inherit', lineHeight: 1.6,
+                      }}
+                      onFocus={e => e.currentTarget.style.borderColor = 'rgba(6,182,212,0.5)'}
+                      onBlur={e => e.currentTarget.style.borderColor = 'rgba(6,182,212,0.15)'}
+                    />
+                  </div>
+
                   {/* 重要世界卡片 */}
                   <div style={{
                     padding: 16, borderRadius: 10,
@@ -928,6 +963,82 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
   )
 }
 
+function WaypointEditPopup({ routeName, regionId: _regionId, idx, pos, onClose }: { routeName: string; regionId: string; idx: number; pos: [number, number]; onClose: () => void }) {
+  const [hovered, setHovered] = useState(false)
+  const wptName = `${routeName}·#${idx + 1}`
+
+  return (
+    <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)' }}
+      onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={{ perspective: '900px' }}>
+        <div style={{ transformStyle: 'preserve-3d' }}>
+          <div style={{ position: 'absolute', inset: -6, borderRadius: 18, background: hovered ? 'rgba(34,211,238,0.22)' : 'rgba(34,211,238,0.1)', filter: 'blur(12px)', pointerEvents: 'none', transition: 'background 0.4s ease' }} />
+          <div
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            style={{
+              width: 480, borderRadius: 16, position: 'relative',
+              border: hovered ? '1px solid rgba(34,211,238,0.5)' : '1px solid rgba(34,211,238,0.25)',
+              background: hovered ? 'rgba(0,25,38,0.35)' : 'rgba(0,20,30,0.25)',
+              backdropFilter: 'blur(8px)',
+              boxShadow: hovered ? '0 0 80px -20px rgba(34,211,238,0.35), 0 20px 60px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(34,211,238,0.2)' : '0 0 60px -20px rgba(34,211,238,0.2), 0 20px 60px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(34,211,238,0.12)',
+              transition: 'all 0.4s ease',
+            }}>
+            <div style={{ position: 'absolute', top: 0, left: '8%', right: '8%', height: 1, zIndex: 5, background: 'linear-gradient(90deg, transparent, rgba(34,211,238,0.4), transparent)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', inset: 4, borderRadius: 13, pointerEvents: 'none', zIndex: 4, border: '1.5px solid rgba(34,211,238,0.8)', boxShadow: '0 0 20px -4px rgba(34,211,238,0.6), 0 0 40px -10px rgba(34,211,238,0.3), inset 0 0 24px -10px rgba(34,211,238,0.4)' }} />
+            <div style={{ position: 'absolute', inset: 8, borderRadius: 11, pointerEvents: 'none', zIndex: 4, border: '1px solid rgba(34,211,238,0.45)', boxShadow: '0 0 10px -2px rgba(34,211,238,0.3)' }} />
+            <div style={{
+              position: 'relative', zIndex: 3, margin: 10, borderRadius: 10,
+              background: 'rgba(0,20,28,0.75)', border: '1px solid rgba(34,211,238,0.2)',
+              boxShadow: 'inset 0 0 50px -25px rgba(34,211,238,0.1)',
+              padding: 24, display: 'flex', flexDirection: 'column', gap: 18,
+            }}>
+              {/* 标题栏 */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+                <div style={{ fontSize: 20, color: 'rgba(34,211,238,0.7)', letterSpacing: '0.1em', fontWeight: 600 }}>航道关键点</div>
+                <span style={{ fontSize: 14, color: 'rgba(200,220,240,0.4)', letterSpacing: '0.04em' }}>— {wptName}</span>
+                <div style={{ flex: 1 }} />
+                <button onClick={onClose} style={{ padding: '8px 18px', borderRadius: 6, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>关闭</button>
+              </div>
+
+              {/* 基本信息 */}
+              <div style={{ padding: 16, borderRadius: 10, border: '1px solid rgba(34,211,238,0.15)', background: 'rgba(34,211,238,0.04)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.08em', color: 'rgba(34,211,238,0.55)', paddingBottom: 8, borderBottom: '1px solid rgba(34,211,238,0.1)' }}>坐标信息</div>
+                <div style={{ display: 'flex', gap: 24 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontSize: 11, color: 'rgba(34,211,238,0.3)', letterSpacing: '0.06em' }}>X</span>
+                    <span style={{ fontSize: 15, color: 'rgba(220,240,255,0.7)', fontFamily: 'Consolas, monospace' }}>{pos[0].toFixed(2)}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontSize: 11, color: 'rgba(34,211,238,0.3)', letterSpacing: '0.06em' }}>Z</span>
+                    <span style={{ fontSize: 15, color: 'rgba(220,240,255,0.7)', fontFamily: 'Consolas, monospace' }}>{pos[1].toFixed(2)}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontSize: 11, color: 'rgba(34,211,238,0.3)', letterSpacing: '0.06em' }}>序号</span>
+                    <span style={{ fontSize: 15, color: 'rgba(220,240,255,0.7)', fontFamily: 'Consolas, monospace' }}>#{idx + 1} / 所属 {routeName}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 编辑内容 —— 待定 */}
+              <div style={{
+                padding: 32, borderRadius: 10,
+                border: '1px dashed rgba(34,211,238,0.12)',
+                background: 'rgba(34,211,238,0.02)',
+                textAlign: 'center',
+                color: 'rgba(34,211,238,0.2)', fontSize: 14,
+                letterSpacing: '0.06em', fontStyle: 'italic',
+              }}>
+                编辑内容待定...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function RouteLeftPopup({ nations, routeNationId, routeRegionList, routeRegionId, setRouteNationId, setRouteRegionId, setSelectedRouteIdx }: any) {
   const B = 'rgba(34,211,238,0.15)'
   return (
@@ -958,7 +1069,7 @@ function RouteLeftPopup({ nations, routeNationId, routeRegionList, routeRegionId
   )
 }
 
-function RouteRightPanel({ routeRegionId, routeList, selectedRouteIdx, setSelectedRouteIdx, collapsedRoutes, toggleRouteCard, handleNewRoute, handleUndoRoute, handleDeleteRoute }: any) {
+function RouteRightPanel({ routeRegionId: _routeRegionId, routeList, selectedRouteIdx, setSelectedRouteIdx, collapsedRoutes, toggleRouteCard, handleNewRoute, handleUndoRoute, handleDeleteRoute, onEditWaypoint }: any) {
   const B = 'rgba(180,210,240,0.12)'
   const selBorder = 'rgba(34,211,238,0.3)'
   return (
@@ -972,6 +1083,7 @@ function RouteRightPanel({ routeRegionId, routeList, selectedRouteIdx, setSelect
         {routeList.map((sr: SubRegion, i: number) => {
           const collapsed = collapsedRoutes.has(sr.name)
           const sel = selectedRouteIdx === i
+          const waypoints: [number, number][] = sr.vertices || []
           return (
             <div key={sr.name}
               onMouseEnter={e => { if (sel) return; const t = e.currentTarget as HTMLElement; t.style.borderColor = 'rgba(34,211,238,0.4)'; t.style.background = 'rgba(34,211,238,0.05)'; t.style.boxShadow = '0 0 16px rgba(34,211,238,0.18), inset 0 0 12px rgba(34,211,238,0.04)' }}
@@ -984,9 +1096,32 @@ function RouteRightPanel({ routeRegionId, routeList, selectedRouteIdx, setSelect
                 >▶</span>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: sel ? 'rgba(34,211,238,0.5)' : 'rgba(34,211,238,0.18)', flexShrink: 0, transition: 'all 0.2s', boxShadow: sel ? '0 0 6px rgba(103,232,249,0.3)' : 'none' }} />
                 <span onClick={() => setSelectedRouteIdx(sel ? null : i)} style={{ fontSize: 13, cursor: 'pointer', flex: 1, fontWeight: sel ? 600 : 400, color: sel ? 'rgba(220,235,250,0.8)' : 'rgba(180,210,240,0.45)', letterSpacing: '0.04em', transition: 'color 0.2s' }}>{sr.name}</span>
-                <span style={{ fontSize: 10, color: 'rgba(34,211,238,0.18)', fontFamily: 'Consolas, monospace', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)', padding: '2px 6px', borderRadius: 3 }}>{sr.vertices.length}</span>
+                <span style={{ fontSize: 10, color: 'rgba(34,211,238,0.18)', fontFamily: 'Consolas, monospace', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)', padding: '2px 6px', borderRadius: 3 }}>{waypoints.length}</span>
                 {sel && <span style={{ fontSize: 9, color: 'rgba(34,211,238,0.5)', letterSpacing: '0.08em' }}>● 绘制中</span>}
               </div>
+              {!collapsed && (
+                <div style={{ padding: '2px 12px 12px 32px', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <div style={{ width: '100%', height: 1, background: 'rgba(180,210,240,0.04)', marginBottom: 2 }} />
+                  {waypoints.length === 0 ? (
+                    <div style={{ padding: '8px 0', textAlign: 'center', fontSize: 11, color: 'rgba(34,211,238,0.1)', letterSpacing: '0.04em', fontStyle: 'italic' }}>暂无关键点，请先在星图上绘制</div>
+                  ) : (
+                    waypoints.map((wp, wi) => (
+                      <div key={wi} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '4px 8px', borderRadius: 5, background: 'rgba(255,255,255,0.012)', transition: 'background 0.15s', cursor: 'pointer' }}
+                        onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(34,211,238,0.04)'}
+                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.012)'}
+                        onClick={() => onEditWaypoint(sr.name, wi, wp)}
+                      >
+                        <span style={{ fontSize: 9, color: 'rgba(34,211,238,0.25)', flexShrink: 0, fontFamily: 'Consolas, monospace' }}>{wi + 1}</span>
+                        <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'rgba(34,211,238,0.3)', flexShrink: 0 }} />
+                        <span style={{ flex: 1, fontSize: 11, color: 'rgba(180,210,240,0.45)', letterSpacing: '0.03em', fontFamily: 'Consolas, monospace' }}>
+                          [{wp[0].toFixed(2)}, {wp[1].toFixed(2)}]
+                        </span>
+                        <span style={{ fontSize: 8, color: 'rgba(34,211,238,0.12)', letterSpacing: '0.04em' }}>关键点</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
           )
         })}
