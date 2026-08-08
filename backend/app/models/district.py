@@ -20,16 +20,55 @@ def district_get_all():
         result.setdefault(d['region_id'], []).append(d)
     return result
 
-def district_save(region_id: str, name: str, drawn: bool, vertices: list):
+def district_save(region_id: str, name: str, drawn: bool, vertices: list,
+                  capital: str = None, inner_worlds: str = None,
+                  outer_worlds: str = None, inhabited_worlds: str = None,
+                  other_worlds: str = None, population: str = None):
     """创建或更新航区"""
     db = get_db()
     v = json.dumps(vertices, ensure_ascii=False)
-    db.execute("""INSERT INTO district (region_id, name, drawn, vertices)
-                  VALUES (?,?,?,?)
+
+    # 构建动态 SET 子句
+    sets = ["drawn=excluded.drawn", "vertices=excluded.vertices", "updated_at=datetime('now')"]
+    params: list = [region_id, name, int(drawn), v]
+
+    extra_cols = ""
+    extra_vals = ""
+    if capital is not None:
+        extra_cols += ", capital"
+        extra_vals += ", ?"
+        sets.append("capital=excluded.capital")
+        params.append(capital)
+    if inner_worlds is not None:
+        extra_cols += ", inner_worlds"
+        extra_vals += ", ?"
+        sets.append("inner_worlds=excluded.inner_worlds")
+        params.append(inner_worlds)
+    if outer_worlds is not None:
+        extra_cols += ", outer_worlds"
+        extra_vals += ", ?"
+        sets.append("outer_worlds=excluded.outer_worlds")
+        params.append(outer_worlds)
+    if inhabited_worlds is not None:
+        extra_cols += ", inhabited_worlds"
+        extra_vals += ", ?"
+        sets.append("inhabited_worlds=excluded.inhabited_worlds")
+        params.append(inhabited_worlds)
+    if other_worlds is not None:
+        extra_cols += ", other_worlds"
+        extra_vals += ", ?"
+        sets.append("other_worlds=excluded.other_worlds")
+        params.append(other_worlds)
+    if population is not None:
+        extra_cols += ", population"
+        extra_vals += ", ?"
+        sets.append("population=excluded.population")
+        params.append(population)
+
+    db.execute(f"""INSERT INTO district (region_id, name, drawn, vertices{extra_cols})
+                  VALUES (?,?,?,?{extra_vals})
                   ON CONFLICT(region_id, name) DO UPDATE SET
-                  drawn=excluded.drawn, vertices=excluded.vertices,
-                  updated_at=datetime('now')""",
-               (region_id, name, int(drawn), v))
+                  {', '.join(sets)}""", params)
     db.commit()
 
 def district_delete(region_id: str, name: str):

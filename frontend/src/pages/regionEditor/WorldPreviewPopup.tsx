@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState, useCallback } from 'react'
 import type { World, WorldStar, Planet, Satellite } from './types'
 
 interface Props { world: World; onClose: () => void }
@@ -6,11 +6,17 @@ interface Props { world: World; onClose: () => void }
 const CANVAS = 480
 
 // 恒星系预览图 —— Canvas 绘制
-function draw(canvas: HTMLCanvasElement, world: World) {
+function draw(canvas: HTMLCanvasElement, world: World, zoom: number, ox: number, oy: number) {
   const ctx = canvas.getContext('2d')!
   const cx = CANVAS / 2
   const cy = CANVAS / 2
   ctx.clearRect(0, 0, CANVAS, CANVAS)
+
+  ctx.save()
+  // 平移 + 以画布中心为原点缩放
+  ctx.translate(cx + ox, cy + oy)
+  ctx.scale(zoom, zoom)
+  ctx.translate(-cx, -cy)
 
   const stars = world.stars?.length ? world.stars : [{ name: '', type: 'G', color: '#ffcc44' }]
   const planets = world.planets || []
@@ -23,23 +29,21 @@ function draw(canvas: HTMLCanvasElement, world: World) {
   })
 
   // ── 行星 + 卫星 ──
-  const orbitBase = 58  // 最内圈轨道半径
-  const orbitStep = 48  // 每圈间隔
+  const orbitBase = 58
+  const orbitStep = 30
 
   planets.forEach((p, pi) => {
     const r = orbitBase + pi * orbitStep
     drawOrbit(ctx, cx, cy, r)
-    // 均匀分布在轨道上，起始角度偏移
     const angle = (pi * Math.PI / 3) - Math.PI / 2
     const px = cx + Math.cos(angle) * r
     const py = cy + Math.sin(angle) * r
     drawPlanet(ctx, px, py, 8, p)
 
-    // 卫星
     const sats = p.satellites || []
-    const satOrbitBase = 18
+    const satOrbitBase = 14
     sats.forEach((sat, si) => {
-      const sr = satOrbitBase + si * 10
+      const sr = satOrbitBase + si * 8
       drawOrbit(ctx, px, py, sr)
       const sa = (si * Math.PI / 2) + angle
       const sx = px + Math.cos(sa) * sr
@@ -47,6 +51,8 @@ function draw(canvas: HTMLCanvasElement, world: World) {
       drawPlanet(ctx, sx, sy, 4, sat)
     })
   })
+
+  ctx.restore()
 }
 
 function layoutStars(count: number, cx: number, cy: number, spread: number): { x: number; y: number }[] {
@@ -107,10 +113,37 @@ function drawPlanet(ctx: CanvasRenderingContext2D, x: number, y: number, radius:
 
 export default function WorldPreviewPopup({ world, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [zoom, setZoom] = useState(1)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const dragging = useRef(false)
+  const lastMouse = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
-    if (canvasRef.current) draw(canvasRef.current, world)
-  }, [world])
+    if (canvasRef.current) draw(canvasRef.current, world, zoom, offset.x, offset.y)
+  }, [world, zoom, offset])
+
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault()
+    const delta = e.deltaY > 0 ? -0.1 : 0.1
+    setZoom(z => Math.min(3, Math.max(0.3, z + delta)))
+  }, [])
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    dragging.current = true
+    lastMouse.current = { x: e.clientX, y: e.clientY }
+  }, [])
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!dragging.current) return
+    const dx = e.clientX - lastMouse.current.x
+    const dy = e.clientY - lastMouse.current.y
+    lastMouse.current = { x: e.clientX, y: e.clientY }
+    setOffset(prev => ({ x: prev.x + dx, y: prev.y + dy }))
+  }, [])
+
+  const handleMouseUp = useCallback(() => {
+    dragging.current = false
+  }, [])
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)' }}
@@ -150,11 +183,21 @@ export default function WorldPreviewPopup({ world, onClose }: Props) {
               boxShadow: 'inset 0 0 50px -25px rgba(6,182,212,0.1)',
               padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
             }}>
-              <div style={{ fontSize: 18, color: 'rgba(6,182,212,0.6)', letterSpacing: '0.08em', fontWeight: 600 }}>
-                {world.name || '恒星系预览'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
+                <div style={{ fontSize: 18, color: 'rgba(6,182,212,0.6)', letterSpacing: '0.08em', fontWeight: 600 }}>
+                  {world.name || '恒星系预览'}
+                </div>
+                <span style={{ fontSize: 11, color: 'rgba(6,182,212,0.3)', letterSpacing: '0.04em' }}>
+                  {Math.round(zoom * 100)}%
+                </span>
               </div>
               <canvas ref={canvasRef} width={CANVAS} height={CANVAS}
-                style={{ width: CANVAS, height: CANVAS, borderRadius: 8 }} />
+                onWheel={handleWheel}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+                style={{ width: CANVAS, height: CANVAS, borderRadius: 8, cursor: 'grab' }} />
               <button onClick={onClose} style={{
                 padding: '6px 20px', borderRadius: 6, cursor: 'pointer',
                 border: '1px solid rgba(6,182,212,0.3)', background: 'rgba(6,182,212,0.08)',

@@ -23,14 +23,14 @@ def world_save(data: dict):
     aff = data.get('affiliation', '')
     desc = data.get('description', '')
 
-    # upsert world
+    # upsert world —— 以 id 为主键定位，允许改名和迁移航区
     existing = db.execute(
         "SELECT id FROM world WHERE region_id=? AND owner_name=? AND name=?",
         (rid, dname, name)).fetchone()
     if existing:
         wid = existing['id']
-        db.execute("UPDATE world SET position=?, affiliation=?, description=?, updated_at=datetime('now') WHERE id=?",
-                   (pos, aff, desc, wid))
+        db.execute("UPDATE world SET owner_name=?, name=?, position=?, affiliation=?, description=?, updated_at=datetime('now') WHERE id=?",
+                   (dname, name, pos, aff, desc, wid))
     else:
         cur = db.execute(
             "INSERT INTO world (region_id, owner_name, name, position, affiliation, description) VALUES (?,?,?,?,?,?)",
@@ -120,7 +120,7 @@ def _save_satellites(db, planet_id: int, satellites: list):
         cur = db.execute(
             """INSERT INTO satellite (planet_id, name, satellite_type, diameter, temp_range, habitability,
                magic_density, magic_attribute, species, population, city_type, affiliation, description)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (planet_id, sat.get('name', ''), sat.get('type', '岩石'), sat.get('diameter', ''),
              sat.get('tempRange', ''), sat.get('habitability', ''),
              sat.get('magicDensity', ''), sat.get('magicAttribute', ''),

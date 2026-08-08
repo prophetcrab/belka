@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { signedArea, dotTex32Soft } from './utils'
+import { signedArea } from './utils'
 import { STAR_REGIONS, type StarRegion } from '../data/starRegions'
 import type { ThreeEvent } from '@react-three/fiber'
 

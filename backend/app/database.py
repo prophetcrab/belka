@@ -256,4 +256,12 @@ MIGRATIONS = [
         ALTER TABLE world ADD COLUMN owner_type TEXT NOT NULL DEFAULT 'district';
         ALTER TABLE world RENAME COLUMN district_name TO owner_name;
     """),
+    (19, """
+        ALTER TABLE district ADD COLUMN capital TEXT NOT NULL DEFAULT '';
+        ALTER TABLE district ADD COLUMN inner_worlds TEXT NOT NULL DEFAULT '';
+        ALTER TABLE district ADD COLUMN outer_worlds TEXT NOT NULL DEFAULT '';
+        ALTER TABLE district ADD COLUMN inhabited_worlds TEXT NOT NULL DEFAULT '';
+        ALTER TABLE district ADD COLUMN other_worlds TEXT NOT NULL DEFAULT '';
+        ALTER TABLE district ADD COLUMN population TEXT NOT NULL DEFAULT '';
+    """),
 ]

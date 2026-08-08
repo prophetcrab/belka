@@ -77,7 +77,13 @@ def save_district(region_id: str):
     name = body.get('name', '').strip()
     if not name: return error('名称不能为空', 400)
     geo_district.district_save(region_id, name,
-                      body.get('drawn', False), body.get('vertices', []))
+                      body.get('drawn', False), body.get('vertices', []),
+                      capital=body.get('capital'),
+                      inner_worlds=body.get('inner_worlds'),
+                      outer_worlds=body.get('outer_worlds'),
+                      inhabited_worlds=body.get('inhabited_worlds'),
+                      other_worlds=body.get('other_worlds'),
+                      population=body.get('population'))
     return success(None, '保存成功')
 
 @geo_bp.route('/regions/<region_id>/districts/<name>', methods=['DELETE'])
@@ -124,16 +130,21 @@ def list_worlds():
 
 @geo_bp.route('/worlds', methods=['PUT'])
 def save_world():
-    body = request.get_json(silent=True) or {}
-    # 向后兼容：如果提供 district_name 但没有 owner_name
-    if 'district_name' in body and 'owner_name' not in body:
-        body['owner_name'] = body['district_name']
-    required = ['region_id', 'owner_name', 'name']
-    for k in required:
-        if not body.get(k, '').strip():
-            return error(f'{k} 不能为空', 400)
-    geo_world.world_save(body)
-    return success(None, '保存成功')
+    try:
+        body = request.get_json(silent=True) or {}
+        # 向后兼容：如果提供 district_name 但没有 owner_name
+        if 'district_name' in body and 'owner_name' not in body:
+            body['owner_name'] = body['district_name']
+        required = ['region_id', 'owner_name', 'name']
+        for k in required:
+            if not body.get(k, '').strip():
+                return error(f'{k} 不能为空', 400)
+        geo_world.world_save(body)
+        return success(None, '保存成功')
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return error(str(e), 500)
 
 @geo_bp.route('/worlds/<region_id>/<owner_name>/<name>', methods=['DELETE'])
 def delete_world(region_id: str, owner_name: str, name: str):
