@@ -153,7 +153,7 @@ function StatCell({ label, value, active, onClick }: { label: string; value: str
         transition: 'all 0.3s ease',
       }}
     >
-      <div style={{ fontSize: 13, color: 'rgba(6,182,212,0.5)', letterSpacing: '0.06em', marginBottom: 3 }}>
+      <div style={{ fontSize: 13, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', marginBottom: 3 }}>
         {label}
       </div>
       <div style={{
@@ -201,7 +201,7 @@ function KnightRow({ name, note }: { name: string; note?: string }) {
       {note && (
         <span style={{
           fontSize: 12, letterSpacing: '0.03em',
-          color: 'rgba(6,182,212,0.4)',
+          color: 'rgba(6, 182, 212, 0.66)',
         }}>
           {note}
         </span>
@@ -226,7 +226,7 @@ function PopSubCell({ label, value }: { label: string; value: string }) {
         transition: 'all 0.3s ease',
       }}
     >
-      <div style={{ fontSize: 12, color: 'rgba(103,232,249,0.45)', letterSpacing: '0.04em', marginBottom: 4 }}>
+      <div style={{ fontSize: 12, color: 'rgba(103, 232, 249, 0.66)', letterSpacing: '0.04em', marginBottom: 4 }}>
         {label}
       </div>
       <div style={{ fontSize: 17, fontWeight: 500, color: 'rgba(200,245,255,0.9)', letterSpacing: '0.03em' }}>
@@ -270,7 +270,7 @@ function SectionCard({ title, body, items }: { title: string; body: string; item
           {items.map((item, i) => (
             <div key={i} style={{
               fontSize: 15, lineHeight: 1.7, letterSpacing: '0.03em',
-              color: 'rgba(190,215,235,0.72)',
+              color: 'rgba(190, 215, 235, 0.88)',
               paddingLeft: 8,
             }}>
               {item}
@@ -281,7 +281,7 @@ function SectionCard({ title, body, items }: { title: string; body: string; item
       {body ? (
         <div style={{
           fontSize: 15, lineHeight: 1.9, letterSpacing: '0.03em',
-          color: 'rgba(190,215,235,0.72)',
+          color: 'rgba(190, 215, 235, 0.88)',
           whiteSpace: 'pre-line',
           paddingLeft: 8,
         }}>
@@ -314,7 +314,7 @@ function HangquItem({ name, note }: { name: string; note: string }) {
       }}>
         {name}
       </div>
-      <div style={{ fontSize: 12, letterSpacing: '0.03em', color: 'rgba(6,182,212,0.4)' }}>
+      <div style={{ fontSize: 12, letterSpacing: '0.03em', color: 'rgba(6, 182, 212, 0.66)' }}>
         {note}
       </div>
     </div>
@@ -417,7 +417,7 @@ function HangquSidebar({ title, onClose }: { title: string; onClose: () => void 
             className="absolute top-3 right-4 z-20 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all"
             style={{
               background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.2)',
-              color: 'rgba(6,182,212,0.5)', fontSize: 14,
+              color: 'rgba(6, 182, 212, 0.76)', fontSize: 14,
             }}
           >
             ✕
@@ -548,7 +548,7 @@ function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistr
           padding: open && showDistricts ? 6 : 0, minWidth: 150,
         }}>
           <div style={{
-            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(234,179,8,0.5)',
+            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(234, 179, 8, 0.76)',
             padding: '4px 10px 6px',
           }}>
             航区图层
@@ -583,7 +583,7 @@ function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistr
           padding: open && showRoutes ? 6 : 0, minWidth: 150,
         }}>
           <div style={{
-            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(34,211,238,0.5)',
+            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(34, 211, 238, 0.76)',
             padding: '4px 10px 6px',
           }}>
             航道图层
@@ -746,7 +746,7 @@ function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedSt
               className="absolute top-3 right-4 z-20 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all"
               style={{
                 background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.2)',
-                color: 'rgba(6,182,212,0.5)', fontSize: 14,
+                color: 'rgba(6, 182, 212, 0.76)', fontSize: 14,
               }}
             >
               ✕
@@ -772,7 +772,7 @@ function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedSt
                   </h2>
                 </div>
                 {region.subtitle && (
-                  <div style={{ fontSize: 15, letterSpacing: '0.06em', color: 'rgba(6,182,212,0.55)', marginLeft: 20 }}>
+                  <div style={{ fontSize: 15, letterSpacing: '0.06em', color: 'rgba(6, 182, 212, 0.76)', marginLeft: 20 }}>
                     {region.subtitle}
                   </div>
                 )}
@@ -809,7 +809,7 @@ function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedSt
                   border: '1px solid rgba(6,182,212,0.18)',
                   animation: 'regionPanelIn 0.25s ease both',
                 }}>
-                  <div style={{ fontSize: 13, color: 'rgba(6,182,212,0.5)', letterSpacing: '0.06em', marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', marginBottom: 10 }}>
                     驻防骑士团
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -834,7 +834,7 @@ function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedSt
                   border: '1px solid rgba(6,182,212,0.18)',
                   animation: 'regionPanelIn 0.25s ease both',
                 }}>
-                  <div style={{ fontSize: 13, color: 'rgba(6,182,212,0.5)', letterSpacing: '0.06em', marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', marginBottom: 10 }}>
                     世界构成
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
@@ -857,7 +857,7 @@ function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedSt
                   border: '1px solid rgba(103,232,249,0.18)',
                   animation: 'regionPanelIn 0.25s ease both',
                 }}>
-                  <div style={{ fontSize: 13, color: 'rgba(103,232,249,0.5)', letterSpacing: '0.06em', marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, color: 'rgba(103, 232, 249, 0.76)', letterSpacing: '0.06em', marginBottom: 10 }}>
                     星区人口构成
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>

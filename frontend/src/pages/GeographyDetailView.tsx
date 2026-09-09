@@ -140,7 +140,7 @@ export default function GeographyDetailView({ data, onClose }: {
               className="absolute top-3 right-4 z-20 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all"
               style={{
                 background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.2)',
-                color: 'rgba(6,182,212,0.5)', fontSize: 14,
+                color: 'rgba(6, 182, 212, 0.76)', fontSize: 14,
               }}
             >
               ✕
@@ -168,7 +168,7 @@ export default function GeographyDetailView({ data, onClose }: {
                   <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
                     <span style={{
                       fontSize: 12, letterSpacing: '0.06em',
-                      color: 'rgba(6,182,212,0.65)',
+                      color: 'rgba(6, 182, 212, 0.88)',
                     }}>
                       {data.subtitle}
                     </span>
@@ -178,7 +178,7 @@ export default function GeographyDetailView({ data, onClose }: {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
                     {data.stats.map((s) => (
                       <HoverCell key={s.label}>
-                        <div style={{ fontSize: 14, color: 'rgba(6,182,212,0.5)', letterSpacing: '0.06em', marginBottom: 2 }}>
+                        <div style={{ fontSize: 14, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', marginBottom: 2 }}>
                           {s.label}
                         </div>
                         <div style={{ fontSize: 16, color: 'rgba(220,240,255,0.9)', letterSpacing: '0.04em' }}>

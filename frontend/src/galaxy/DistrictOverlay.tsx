@@ -32,7 +32,6 @@ function DistrictMesh({ name, vertices, fillGeo, booting, wakeTime, isEarlyBird,
   const colors = useMemo(() => hashColor(name), [name])
   const tex = useMemo(() => dotTex16(), [])
   const fillRef = useRef<THREE.MeshBasicMaterial>(null)
-  const edgeRef = useRef<any>(null)
 
   // 启动动画进度
   const [bootOpacity, setBootOpacity] = useState(0)

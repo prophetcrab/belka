@@ -90,6 +90,12 @@ function RegionMesh({
   visible: boolean
 }) {
   const geo = useMemo(() => buildRegionGeometry(region), [region])
+  // 顶点更新后释放旧几何体，避免 GPU 泄漏
+  useEffect(() => () => {
+    geo.fillGeo.dispose()
+    geo.tubeGeo.dispose()
+    geo.glowGeo.dispose()
+  }, [geo])
   const tex = useMemo(() => dotTexture(), [])
   const groupRef = useRef<THREE.Group>(null)
 
@@ -213,9 +219,43 @@ export default function StarRegions({ visible, selectedRegionId, onRegionClick, 
 }) {
   const ref = useRef<THREE.Group>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
+  // 星区几何以数据库为准：静态表作为初始值与兜底，挂载后用 API 顶点覆盖
+  const [regions, setRegions] = useState<StarRegion[]>(STAR_REGIONS)
   // 追踪开机状态
   const [booting, setBooting] = useState(visible)
   const prevVisible = useRef(false)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/regions').then(r => r.json()).then(j => {
+      if (cancelled || j.code !== 200 || !Array.isArray(j.data)) return
+      setRegions(prev => {
+        const byId = new Map(prev.map(r => [r.id, r]))
+        for (const d of j.data) {
+          const verts = (d.vertices || []) as [number, number][]
+          const base = byId.get(d.region_id)
+          if (base) {
+            // 已知星区：仅当数据库顶点可构成多边形时覆盖
+            if (verts.length >= 3) byId.set(d.region_id, { ...base, controlPoints: verts })
+          } else if (verts.length >= 3) {
+            // 编辑器新建、静态表里没有的星区
+            byId.set(d.region_id, {
+              id: d.region_id,
+              name: d.name,
+              subtitle: d.subtitle || '',
+              description: d.description || '',
+              controlPoints: verts,
+              color: d.color || '#06b6d4',
+              edgeColor: d.color || '#22d3ee',
+              opacity: 0.16,
+            })
+          }
+        }
+        return Array.from(byId.values())
+      })
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (visible && !prevVisible.current) {
@@ -229,22 +269,24 @@ export default function StarRegions({ visible, selectedRegionId, onRegionClick, 
     prevVisible.current = visible
   }, [visible])
 
-  // 每个星区的唤醒参数（稳定不变）
+  // 每个星区的唤醒参数（按 id 集合缓存，顶点更新不触发重算）
+  const regionIdsKey = regions.map(r => r.id).join(',')
   const bootParams = useMemo(() => {
-    const indices = STAR_REGIONS.map((_, i) => i)
+    const indices = regions.map((_, i) => i)
     for (let i = indices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [indices[i], indices[j]] = [indices[j], indices[i]]
     }
     const earlyBirds = new Set(indices.slice(0, 3))
 
-    return STAR_REGIONS.map((_, i) => ({
+    return regions.map((_, i) => ({
       wakeTime: earlyBirds.has(i)
         ? 0.05 + Array.from(earlyBirds).indexOf(i) * 0.08
         : 0.3 + Math.random() * 0.3,
       isEarlyBird: earlyBirds.has(i),
     }))
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [regionIdsKey])
 
   useFrame(() => {
     if (ref.current) ref.current.rotation.y += 0.00035
@@ -258,7 +300,7 @@ export default function StarRegions({ visible, selectedRegionId, onRegionClick, 
 
   return (
     <group ref={ref}>
-      {STAR_REGIONS.map((region, i) => {
+      {regions.map((region, i) => {
         const bp = bootParams[i]
         const h = makeHandlers(region.id)
         return (

@@ -140,11 +140,11 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
               <div className="h-full overflow-y-auto overflow-x-hidden pr-1" style={{ paddingBottom: 20 }}>
                 {selected ? (
                   <div key={contentKey} className="leading-[2.2] tracking-wider whitespace-pre-line"
-                    style={{ fontSize: 19, color: 'rgba(195,218,240,0.68)', wordBreak: 'break-word', animation: 'textIn 0.35s ease both' }}>
+                    style={{ fontSize: 19, color: 'rgba(195, 218, 240, 0.88)', wordBreak: 'break-word', animation: 'textIn 0.35s ease both' }}>
                     {selected.content}
                   </div>
                 ) : (
-                  <div className="mt-24 text-center" style={{ fontSize: 16, color: 'rgba(255,255,255,0.1)' }}>暂无数据</div>
+                  <div className="mt-24 text-center" style={{ fontSize: 16, color: 'rgba(255, 255, 255, 0.35)' }}>暂无数据</div>
                 )}
               </div>
             </div>

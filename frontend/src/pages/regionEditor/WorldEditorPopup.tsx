@@ -84,7 +84,7 @@ export default function WorldEditorPopup({ world, onSave, onClose }: Props) {
               maxHeight: 'calc(88vh - 20px)', overflow: 'auto',
             }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ fontSize: 20, color: 'rgba(6,182,212,0.7)', letterSpacing: '0.1em', fontWeight: 600 }}>编辑世界</div>
+          <div style={{ fontSize: 20, color: 'rgba(6, 182, 212, 0.88)', letterSpacing: '0.1em', fontWeight: 600 }}>编辑世界</div>
           <button
             onClick={() => setShowPreview(true)}
             onMouseEnter={() => setBtnHovered(true)}
@@ -130,7 +130,7 @@ export default function WorldEditorPopup({ world, onSave, onClose }: Props) {
           </div>
           {stars.length < 4 && (
             <button onClick={() => setStars([...stars, { name: '', type: 'G', color: '#ffcc44' }])}
-              style={{ marginTop: 6, fontSize: 13, color: 'rgba(6,182,212,0.6)', background: 'none', border: '1px dashed rgba(6,182,212,0.2)', borderRadius: 4, padding: '5px 14px', cursor: 'pointer', letterSpacing: '0.04em' }}>+ 添加恒星</button>
+              style={{ marginTop: 6, fontSize: 13, color: 'rgba(6, 182, 212, 0.76)', background: 'none', border: '1px dashed rgba(6,182,212,0.2)', borderRadius: 4, padding: '5px 14px', cursor: 'pointer', letterSpacing: '0.04em' }}>+ 添加恒星</button>
           )}
         </div>
 
@@ -143,11 +143,11 @@ export default function WorldEditorPopup({ world, onSave, onClose }: Props) {
             ))}
           </div>
           <button onClick={() => setPlanets([...planets, emptyPlanet()])}
-            style={{ marginTop: 6, fontSize: 13, color: 'rgba(6,182,212,0.6)', background: 'none', border: '1px dashed rgba(6,182,212,0.2)', borderRadius: 4, padding: '5px 14px', cursor: 'pointer', letterSpacing: '0.04em' }}>+ 添加行星</button>
+            style={{ marginTop: 6, fontSize: 13, color: 'rgba(6, 182, 212, 0.76)', background: 'none', border: '1px dashed rgba(6,182,212,0.2)', borderRadius: 4, padding: '5px 14px', cursor: 'pointer', letterSpacing: '0.04em' }}>+ 添加行星</button>
         </div>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 4 }}>
-          <button onClick={onClose} style={{ padding: '8px 18px', borderRadius: 6, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>取消</button>
+          <button onClick={onClose} style={{ padding: '8px 18px', borderRadius: 6, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', color: 'rgba(255, 255, 255, 0.66)', fontSize: 14 }}>取消</button>
           <button onClick={handleSave} style={{ padding: '8px 24px', borderRadius: 6, cursor: 'pointer', border: '1px solid rgba(6,182,212,0.3)', background: 'rgba(6,182,212,0.12)', color: 'rgba(6,182,212,0.8)', fontSize: 14, fontWeight: 500 }}>保存</button>
         </div>
             </div>
@@ -180,10 +180,10 @@ function PlanetCard({ planet, onChange, onDelete }: { planet: Planet; onChange: 
   return (
     <div style={{ border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, overflow: 'hidden', background: 'rgba(255,255,255,0.015)' }}>
       <div onClick={() => setExp(!exp)} style={{ padding: '8px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, userSelect: 'none' }}>
-        <span style={{ fontSize: 11, color: 'rgba(6,182,212,0.6)', transition: 'transform 0.2s', transform: exp ? 'rotate(0deg)' : 'rotate(-90deg)' }}>▼</span>
+        <span style={{ fontSize: 11, color: 'rgba(6, 182, 212, 0.76)', transition: 'transform 0.2s', transform: exp ? 'rotate(0deg)' : 'rotate(-90deg)' }}>▼</span>
         <span style={{ flex: 1, fontSize: 14, color: p.name ? 'rgba(200,240,255,0.6)' : 'rgba(255,255,255,0.2)', letterSpacing: '0.03em' }}>{p.name || '(未命名行星)'}</span>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)' }}>{p.type}</span>
-        <button onClick={e => { e.stopPropagation(); onDelete() }} style={{ color: 'rgba(248,113,113,0.35)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 14 }}>✕</button>
+        <span style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.55)' }}>{p.type}</span>
+        <button onClick={e => { e.stopPropagation(); onDelete() }} style={{ color: 'rgba(248, 113, 113, 0.66)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 14 }}>✕</button>
       </div>
       {exp && (
         <div style={{ padding: '4px 10px 12px 28px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -198,7 +198,7 @@ function PlanetCard({ planet, onChange, onDelete }: { planet: Planet; onChange: 
           <F label="温度范围（°C）">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input value={p.tempRange ? p.tempRange.split('~')[0]?.trim() || '' : ''} onChange={e => onChange({ ...p, tempRange: e.target.value + ' ~ ' + (p.tempRange ? p.tempRange.split('~')[1]?.trim() || '' : '') })} placeholder="最低" style={inS} />
-              <span style={{ color: 'rgba(255,255,255,0.2)', flexShrink: 0 }}>~</span>
+              <span style={{ color: 'rgba(255, 255, 255, 0.55)', flexShrink: 0 }}>~</span>
               <input value={p.tempRange ? p.tempRange.split('~')[1]?.trim() || '' : ''} onChange={e => onChange({ ...p, tempRange: (p.tempRange ? p.tempRange.split('~')[0]?.trim() || '' : '') + ' ~ ' + e.target.value })} placeholder="最高" style={inS} />
             </div>
           </F>
@@ -232,7 +232,7 @@ function PlanetCard({ planet, onChange, onDelete }: { planet: Planet; onChange: 
             <CityRow key={ci} city={c} onChange={v => { const cs = [...(p.cities || [])]; cs[ci] = v; onChange({ ...p, cities: cs }) }} onDelete={() => onChange({ ...p, cities: (p.cities || []).filter((_, j) => j !== ci) })} />
           ))}
           <button onClick={() => onChange({ ...p, cities: [...(p.cities || []), { name: '', population: '', affiliation: '', description: '' }] })}
-            style={{ fontSize: 12, color: 'rgba(6,182,212,0.6)', background: 'none', border: '1px dashed rgba(6,182,212,0.15)', borderRadius: 3, padding: '3px 10px', cursor: 'pointer' }}>+ 城市</button>
+            style={{ fontSize: 12, color: 'rgba(6, 182, 212, 0.76)', background: 'none', border: '1px dashed rgba(6,182,212,0.15)', borderRadius: 3, padding: '3px 10px', cursor: 'pointer' }}>+ 城市</button>
 
           {/* 卫星 */}
           <SubLabel color="rgba(6,182,212,0.5)">卫星</SubLabel>
@@ -240,7 +240,7 @@ function PlanetCard({ planet, onChange, onDelete }: { planet: Planet; onChange: 
             <SatCard key={si} sat={sat} onChange={v => onChange({ ...p, satellites: (p.satellites || []).map((x, j) => j === si ? v : x) })} onDelete={() => onChange({ ...p, satellites: (p.satellites || []).filter((_, j) => j !== si) })} />
           ))}
           <button onClick={() => onChange({ ...p, satellites: [...(p.satellites || []), emptySatellite()] })}
-            style={{ marginTop: 4, fontSize: 12, color: 'rgba(6,182,212,0.6)', background: 'none', border: '1px dashed rgba(6,182,212,0.15)', borderRadius: 3, padding: '3px 10px', cursor: 'pointer' }}>+ 卫星</button>
+            style={{ marginTop: 4, fontSize: 12, color: 'rgba(6, 182, 212, 0.76)', background: 'none', border: '1px dashed rgba(6,182,212,0.15)', borderRadius: 3, padding: '3px 10px', cursor: 'pointer' }}>+ 卫星</button>
         </div>
       )}
     </div>
@@ -254,10 +254,10 @@ function SatCard({ sat, onChange, onDelete }: { sat: Satellite; onChange: (s: Sa
   return (
     <div style={{ border: '1px solid rgba(6,182,212,0.12)', borderRadius: 6, overflow: 'hidden', background: 'rgba(6,182,212,0.03)', marginBottom: 3 }}>
       <div onClick={() => setExp(!exp)} style={{ padding: '6px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, userSelect: 'none' }}>
-        <span style={{ fontSize: 10, color: 'rgba(6,182,212,0.5)', transition: 'transform 0.2s', transform: exp ? 'rotate(0deg)' : 'rotate(-90deg)' }}>▼</span>
+        <span style={{ fontSize: 10, color: 'rgba(6, 182, 212, 0.76)', transition: 'transform 0.2s', transform: exp ? 'rotate(0deg)' : 'rotate(-90deg)' }}>▼</span>
         <span style={{ flex: 1, fontSize: 13, color: s.name ? 'rgba(180,220,240,0.5)' : 'rgba(255,255,255,0.18)' }}>{s.name || '(未命名)'}</span>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.18)' }}>{s.type}</span>
-        <button onClick={e => { e.stopPropagation(); onDelete() }} style={{ color: 'rgba(248,113,113,0.3)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}>✕</button>
+        <span style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.55)' }}>{s.type}</span>
+        <button onClick={e => { e.stopPropagation(); onDelete() }} style={{ color: 'rgba(248, 113, 113, 0.66)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}>✕</button>
       </div>
       {exp && (
         <div style={{ padding: '4px 8px 10px 22px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -272,7 +272,7 @@ function SatCard({ sat, onChange, onDelete }: { sat: Satellite; onChange: (s: Sa
           <F label="温度范围（°C）">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input value={s.tempRange ? s.tempRange.split('~')[0]?.trim() || '' : ''} onChange={e => onChange({ ...s, tempRange: e.target.value + ' ~ ' + (s.tempRange ? s.tempRange.split('~')[1]?.trim() || '' : '') })} placeholder="最低" style={inS} />
-              <span style={{ color: 'rgba(255,255,255,0.2)', flexShrink: 0 }}>~</span>
+              <span style={{ color: 'rgba(255, 255, 255, 0.55)', flexShrink: 0 }}>~</span>
               <input value={s.tempRange ? s.tempRange.split('~')[1]?.trim() || '' : ''} onChange={e => onChange({ ...s, tempRange: (s.tempRange ? s.tempRange.split('~')[0]?.trim() || '' : '') + ' ~ ' + e.target.value })} placeholder="最高" style={inS} />
             </div>
           </F>
@@ -304,7 +304,7 @@ function SatCard({ sat, onChange, onDelete }: { sat: Satellite; onChange: (s: Sa
             <CityRow key={ci} city={c} onChange={v => { const cs = [...(s.cities || [])]; cs[ci] = v; onChange({ ...s, cities: cs }) }} onDelete={() => onChange({ ...s, cities: (s.cities || []).filter((_, j) => j !== ci) })} />
           ))}
           <button onClick={() => onChange({ ...s, cities: [...(s.cities || []), { name: '', population: '', affiliation: '', description: '' }] })}
-            style={{ fontSize: 11, color: 'rgba(6,182,212,0.6)', background: 'none', border: '1px dashed rgba(6,182,212,0.12)', borderRadius: 3, padding: '2px 8px', cursor: 'pointer' }}>+ 城市</button>
+            style={{ fontSize: 11, color: 'rgba(6, 182, 212, 0.76)', background: 'none', border: '1px dashed rgba(6,182,212,0.12)', borderRadius: 3, padding: '2px 8px', cursor: 'pointer' }}>+ 城市</button>
         </div>
       )}
     </div>
@@ -317,10 +317,10 @@ function CityRow({ city, onChange, onDelete }: { city: City; onChange: (c: City)
   return (
     <div style={{ borderRadius: 5, border: '1px solid rgba(6,182,212,0.08)', background: 'rgba(6,182,212,0.015)', marginBottom: 3, overflow: 'hidden' }}>
       <div onClick={() => setExp(!exp)} style={{ padding: '5px 8px', cursor: 'pointer', display: 'flex', gap: 6, alignItems: 'center', userSelect: 'none' }}>
-        <span style={{ fontSize: 9, color: 'rgba(6,182,212,0.4)', transition: 'transform 0.2s', transform: exp ? 'rotate(0deg)' : 'rotate(-90deg)' }}>▼</span>
+        <span style={{ fontSize: 9, color: 'rgba(6, 182, 212, 0.66)', transition: 'transform 0.2s', transform: exp ? 'rotate(0deg)' : 'rotate(-90deg)' }}>▼</span>
         <input value={city.name} onChange={e => { e.stopPropagation(); onChange({ ...city, name: e.target.value }) }} placeholder="名称" style={{ ...inS, flex: 3, fontSize: 12 }} onClick={e => e.stopPropagation()} />
         <input value={city.population} onChange={e => { e.stopPropagation(); onChange({ ...city, population: e.target.value }) }} placeholder="人口" style={{ ...inS, flex: 2, fontSize: 12 }} onClick={e => e.stopPropagation()} />
-        <button onClick={e => { e.stopPropagation(); onDelete() }} style={{ color: 'rgba(248,113,113,0.3)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}>✕</button>
+        <button onClick={e => { e.stopPropagation(); onDelete() }} style={{ color: 'rgba(248, 113, 113, 0.66)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}>✕</button>
       </div>
       {exp && (
         <div style={{ padding: '4px 8px 8px 24px', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -335,7 +335,7 @@ function CityRow({ city, onChange, onDelete }: { city: City; onChange: (c: City)
 function emptyPlanet(): Planet { return { name: '', type: '岩石', diameter: '', tempRange: '', habitability: '', magicDensity: '', magicAttribute: '', species: [], population: '', cityType: '', cities: [], affiliation: '', description: '', satellites: [] } }
 function emptySatellite(): Satellite { return { name: '', type: '岩石', diameter: '', tempRange: '', habitability: '', magicDensity: '', magicAttribute: '', species: [], population: '', cityType: '', cities: [], affiliation: '', description: '' } }
 
-function Label({ children }: { children: React.ReactNode }) { return <div style={{ fontSize: 12, color: 'rgba(6,182,212,0.45)', letterSpacing: '0.08em', marginBottom: 4, fontWeight: 600 }}>{children}</div> }
-function SectionHeader({ label, color }: { label: string; color: string }) { return <div style={{ fontSize: 20, color: 'rgba(6,182,212,0.7)', letterSpacing: '0.1em', fontWeight: 600, paddingBottom: 6, borderBottom: `1px solid ${color}25` }}>{label}</div> }
+function Label({ children }: { children: React.ReactNode }) { return <div style={{ fontSize: 12, color: 'rgba(6, 182, 212, 0.66)', letterSpacing: '0.08em', marginBottom: 4, fontWeight: 600 }}>{children}</div> }
+function SectionHeader({ label, color }: { label: string; color: string }) { return <div style={{ fontSize: 20, color: 'rgba(6, 182, 212, 0.88)', letterSpacing: '0.1em', fontWeight: 600, paddingBottom: 6, borderBottom: `1px solid ${color}25` }}>{label}</div> }
 function SubLabel({ color, children }: { color: string; children: React.ReactNode }) { return <div style={{ fontSize: 11, color, letterSpacing: '0.06em', fontWeight: 600, marginBottom: 3, marginTop: 2 }}>{children}</div> }
-function F({ label, children, flex }: { label: string; children: React.ReactNode; flex?: number }) { return <div style={{ flex, display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', letterSpacing: '0.04em' }}>{label}</span>{children}</div> }
+function F({ label, children, flex }: { label: string; children: React.ReactNode; flex?: number }) { return <div style={{ flex, display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.55)', letterSpacing: '0.04em' }}>{label}</span>{children}</div> }

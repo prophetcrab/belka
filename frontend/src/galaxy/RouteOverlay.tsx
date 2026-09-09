@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import * as THREE from 'three'
-import { SUBREGION_COLORS, type SubRegion } from '../pages/regionEditor/types'
+import type { SubRegion } from '../pages/regionEditor/types'
 import { signedArea, dotTex16 } from './utils'
 
 const Y_PLANE = 0.38

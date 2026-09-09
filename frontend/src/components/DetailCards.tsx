@@ -37,7 +37,7 @@ export function CardTitle({ children }: { children: React.ReactNode }) {
   return (
     <h3 style={{
       fontSize: 16, fontWeight: 600, letterSpacing: '0.1em',
-      color: 'rgba(6,182,212,0.7)',
+      color: 'rgba(6, 182, 212, 0.88)',
       marginBottom: 8,
     }}>
       {children}

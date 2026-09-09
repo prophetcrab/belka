@@ -173,11 +173,11 @@ function PreviewCanvas({ world }: { world: World }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
         <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgba(6,182,212,0.5)', flexShrink: 0 }} />
-        <span style={{ fontSize: 13, color: 'rgba(6,182,212,0.55)', letterSpacing: '0.08em', fontWeight: 600 }}>
+        <span style={{ fontSize: 13, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.08em', fontWeight: 600 }}>
           {world.name || '恒星系预览'}
         </span>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 10, color: 'rgba(6,182,212,0.25)', fontFamily: 'Consolas, monospace' }}>
+        <span style={{ fontSize: 10, color: 'rgba(6, 182, 212, 0.55)', fontFamily: 'Consolas, monospace' }}>
           {Math.round(zoom * 100)}%
         </span>
       </div>
@@ -217,7 +217,7 @@ function WorldInfoPanel({ world }: { world: World }) {
         </h2>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
           {world.affiliation && (
-            <span style={{ fontSize: 13, color: 'rgba(6,182,212,0.6)', letterSpacing: '0.06em', fontWeight: 500 }}>
+            <span style={{ fontSize: 13, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', fontWeight: 500 }}>
               势力: {world.affiliation}
             </span>
           )}
@@ -238,7 +238,7 @@ function WorldInfoPanel({ world }: { world: World }) {
       {world.description && (
         <Card>
           <CardTitle>简介</CardTitle>
-          <p style={{ margin: 0, lineHeight: 2, fontSize: 14, letterSpacing: '0.04em', color: 'rgba(190,215,230,0.72)' }}>
+          <p style={{ margin: 0, lineHeight: 2, fontSize: 14, letterSpacing: '0.04em', color: 'rgba(190, 215, 230, 0.88)' }}>
             {world.description}
           </p>
         </Card>
@@ -271,7 +271,7 @@ function WorldInfoPanel({ world }: { world: World }) {
       <Card>
         <CardTitle>{`行星 · ${planets.length}`}</CardTitle>
         {planets.length === 0 ? (
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.2)', fontStyle: 'italic', letterSpacing: '0.03em', textAlign: 'center', padding: '20px 0' }}>
+          <div style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.55)', fontStyle: 'italic', letterSpacing: '0.03em', textAlign: 'center', padding: '20px 0' }}>
             此恒星系暂无行星数据
           </div>
         ) : (
@@ -313,10 +313,10 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
         onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
       >
         <span style={{
-          fontSize: 10, color: 'rgba(6,182,212,0.4)',
+          fontSize: 10, color: 'rgba(6, 182, 212, 0.66)',
           transition: 'transform 0.25s', transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
         }}>▶</span>
-        <span style={{ fontSize: 11, fontFamily: 'Consolas, monospace', color: 'rgba(6,182,212,0.35)' }}>
+        <span style={{ fontSize: 11, fontFamily: 'Consolas, monospace', color: 'rgba(6, 182, 212, 0.66)' }}>
           #{index + 1}
         </span>
         <span style={{
@@ -329,7 +329,7 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
           color: typeColor, letterSpacing: '0.06em',
         }}>{p.type}</span>
         {detailCount > 0 && (
-          <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.15)', marginLeft: 'auto' }}>
+          <span style={{ fontSize: 10, color: 'rgba(255, 255, 255, 0.55)', marginLeft: 'auto' }}>
             {detailCount > 0 ? `+${detailCount}` : ''}
           </span>
         )}
@@ -357,13 +357,13 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
           {/* 适应物种 */}
           {(p.species || []).length > 0 && (
             <div>
-              <div style={{ fontSize: 10, color: 'rgba(6,182,212,0.35)', letterSpacing: '0.06em', marginBottom: 4 }}>适应物种</div>
+              <div style={{ fontSize: 10, color: 'rgba(6, 182, 212, 0.66)', letterSpacing: '0.06em', marginBottom: 4 }}>适应物种</div>
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                 {p.species!.map(sp => (
                   <span key={sp} style={{
                     fontSize: 11, padding: '2px 8px', borderRadius: 4,
                     background: 'rgba(6,182,212,0.1)', border: '1px solid rgba(6,182,212,0.2)',
-                    color: 'rgba(180,210,230,0.5)', letterSpacing: '0.04em',
+                    color: 'rgba(180, 210, 230, 0.76)', letterSpacing: '0.04em',
                   }}>{sp}</span>
                 ))}
               </div>
@@ -372,14 +372,14 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
 
           {/* 简介 */}
           {p.description && (
-            <div style={{ fontSize: 13, lineHeight: 1.8, color: 'rgba(160,190,210,0.5)', letterSpacing: '0.03em', paddingLeft: 10, borderLeft: '2px solid rgba(6,182,212,0.18)' }}>
+            <div style={{ fontSize: 13, lineHeight: 1.8, color: 'rgba(160, 190, 210, 0.76)', letterSpacing: '0.03em', paddingLeft: 10, borderLeft: '2px solid rgba(6,182,212,0.18)' }}>
               {p.description}
             </div>
           )}
 
           {/* 势力 */}
           {p.affiliation && (
-            <div style={{ fontSize: 12, color: 'rgba(6,182,212,0.45)', letterSpacing: '0.04em' }}>
+            <div style={{ fontSize: 12, color: 'rgba(6, 182, 212, 0.66)', letterSpacing: '0.04em' }}>
               势力: {p.affiliation}
             </div>
           )}
@@ -387,7 +387,7 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
           {/* 城市 */}
           {(p.cities || []).length > 0 && (
             <div>
-              <div style={{ fontSize: 10, color: 'rgba(6,182,212,0.3)', letterSpacing: '0.06em', marginBottom: 4 }}>城市</div>
+              <div style={{ fontSize: 10, color: 'rgba(6, 182, 212, 0.66)', letterSpacing: '0.06em', marginBottom: 4 }}>城市</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {p.cities!.map((c, ci) => (
                   <CityItem key={ci} city={c} />
@@ -399,7 +399,7 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
           {/* 卫星 */}
           {(p.satellites || []).length > 0 && (
             <div>
-              <div style={{ fontSize: 10, color: 'rgba(6,182,212,0.3)', letterSpacing: '0.06em', marginBottom: 4 }}>卫星</div>
+              <div style={{ fontSize: 10, color: 'rgba(6, 182, 212, 0.66)', letterSpacing: '0.06em', marginBottom: 4 }}>卫星</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {p.satellites!.map((sat, si) => (
                   <SatelliteDetail key={si} sat={sat} />
@@ -430,7 +430,7 @@ function SatelliteDetail({ sat }: { sat: Satellite }) {
           cursor: hasDetails ? 'pointer' : 'default', userSelect: 'none',
         }}>
         <span style={{
-          fontSize: 8, color: 'rgba(6,182,212,0.3)',
+          fontSize: 8, color: 'rgba(6, 182, 212, 0.66)',
           transition: 'transform 0.25s',
           transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
           opacity: hasDetails ? 1 : 0,
@@ -457,12 +457,12 @@ function SatelliteDetail({ sat }: { sat: Satellite }) {
           {(sat.species || []).length > 0 && (
             <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
               {sat.species!.map(sp => (
-                <span key={sp} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 3, background: 'rgba(6,182,212,0.08)', color: 'rgba(160,200,220,0.4)' }}>{sp}</span>
+                <span key={sp} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 3, background: 'rgba(6,182,212,0.08)', color: 'rgba(160, 200, 220, 0.66)' }}>{sp}</span>
               ))}
             </div>
           )}
-          {sat.affiliation && <div style={{ fontSize: 11, color: 'rgba(6,182,212,0.35)' }}>势力: {sat.affiliation}</div>}
-          {sat.description && <div style={{ fontSize: 11, lineHeight: 1.6, color: 'rgba(140,170,190,0.4)' }}>{sat.description}</div>}
+          {sat.affiliation && <div style={{ fontSize: 11, color: 'rgba(6, 182, 212, 0.66)' }}>势力: {sat.affiliation}</div>}
+          {sat.description && <div style={{ fontSize: 11, lineHeight: 1.6, color: 'rgba(140, 170, 190, 0.66)' }}>{sat.description}</div>}
           {(sat.cities || []).map((c, ci) => <CityItem key={ci} city={c} compact />)}
         </div>
       )}
@@ -479,11 +479,11 @@ function CityItem({ city, compact }: { city: City; compact?: boolean }) {
       display: 'flex', gap: 6, alignItems: 'center',
       padding: compact ? '2px 6px' : '3px 8px',
       borderRadius: 4, background: 'rgba(6,182,212,0.03)',
-      fontSize: 11, color: 'rgba(160,200,220,0.35)',
+      fontSize: 11, color: 'rgba(160, 200, 220, 0.66)',
     }}>
       <span style={{ width: 3, height: 3, borderRadius: '50%', background: 'rgba(6,182,212,0.3)', flexShrink: 0 }} />
       <span>{city.name || '(未命名)'}</span>
-      {city.population && <span style={{ color: 'rgba(255,255,255,0.15)' }}>{city.population}</span>}
+      {city.population && <span style={{ color: 'rgba(255, 255, 255, 0.55)' }}>{city.population}</span>}
     </div>
   )
 }
@@ -509,7 +509,7 @@ function StatBadge({ label, value }: { label: string; value: number }) {
       <div style={{ fontSize: 22, fontWeight: 700, color: 'rgba(220,240,255,0.85)', letterSpacing: '0.04em', marginBottom: 2 }}>
         {value}
       </div>
-      <div style={{ fontSize: 11, color: 'rgba(6,182,212,0.4)', letterSpacing: '0.08em', fontWeight: 600 }}>
+      <div style={{ fontSize: 11, color: 'rgba(6, 182, 212, 0.66)', letterSpacing: '0.08em', fontWeight: 600 }}>
         {label}
       </div>
     </div>
@@ -522,8 +522,8 @@ function StatBadge({ label, value }: { label: string; value: number }) {
 function StatCell({ label, value, compact }: { label: string; value: string; compact?: boolean }) {
   return (
     <HoverCell compact={compact}>
-      <div style={{ fontSize: compact ? 9 : 10, color: 'rgba(6,182,212,0.35)', letterSpacing: '0.05em', marginBottom: 1 }}>{label}</div>
-      <div style={{ fontSize: compact ? 11 : 12, color: 'rgba(200,220,240,0.7)', letterSpacing: '0.03em' }}>{value}</div>
+      <div style={{ fontSize: compact ? 9 : 10, color: 'rgba(6, 182, 212, 0.66)', letterSpacing: '0.05em', marginBottom: 1 }}>{label}</div>
+      <div style={{ fontSize: compact ? 11 : 12, color: 'rgba(200, 220, 240, 0.88)', letterSpacing: '0.03em' }}>{value}</div>
     </HoverCell>
   )
 }

@@ -42,7 +42,7 @@ function MemberCard({ member, onClick }: { member: StarRangerMember; onClick: ()
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <span style={{
-              fontSize: 40, color: 'rgba(6,182,212,0.2)', fontWeight: 300,
+              fontSize: 40, color: 'rgba(6, 182, 212, 0.55)', fontWeight: 300,
             }}>{member.name[0]}</span>
           </div>
         )}
@@ -88,7 +88,7 @@ function EmptySlot() {
     }}>
       <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(6,182,212,0.1)',
         border: '1px solid rgba(6,182,212,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 20, color: 'rgba(6,182,212,0.3)' }}>?</div>
+        fontSize: 20, color: 'rgba(6, 182, 212, 0.66)' }}>?</div>
     </div>
   )
 }
@@ -101,7 +101,7 @@ function rightPanelContent(selectedSub: string, knightId: string, onSelectMember
   if (HUNTER_TEAMS.includes(selectedSub)) {
     const members = getTeamMembers(selectedSub).filter(Boolean) as StarRangerMember[]
     if (members.length === 0) return (
-      <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
+      <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
         暂无数据
       </div>
     )
@@ -117,7 +117,7 @@ function rightPanelContent(selectedSub: string, knightId: string, onSelectMember
   // 骑士团本部 —— 4 格（不死勇士除外）
   if (selectedSub === '骑士团本部') {
     if (knightId === 'k_busi') return (
-      <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
+      <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
         暂无数据
       </div>
     )
@@ -138,7 +138,7 @@ function rightPanelContent(selectedSub: string, knightId: string, onSelectMember
   // 领主骑士 —— 18 格占位（不死勇士除外）
   if (selectedSub === '领主骑士') {
     if (knightId === 'k_busi') return (
-      <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
+      <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
         暂无数据
       </div>
     )
@@ -166,7 +166,7 @@ function rightPanelContent(selectedSub: string, knightId: string, onSelectMember
 
   // ---- 未配置的选项：置空 ----
   return (
-    <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
+    <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
       暂无数据
     </div>
   )
@@ -181,14 +181,13 @@ function CharacterDetailPanel({ memberId }: { memberId: string }) {
     }).catch(e => console.error('Character API:', e))
   }, [memberId])
   if (!charDetail) return (
-    <div style={{ color: 'rgba(255,255,255,0.08)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>加载中...</div>
+    <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>加载中...</div>
   )
   return <CharacterDetailView data={charDetail} />
 }
 
 export default function DetailPanel({
   knightId,
-  panelLabel,
   onClose,
 }: {
   knightId: string
@@ -386,7 +385,7 @@ export default function DetailPanel({
               className="absolute top-3 right-4 z-20 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all"
               style={{
                 background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.2)',
-                color: 'rgba(6,182,212,0.5)', fontSize: 14,
+                color: 'rgba(6, 182, 212, 0.76)', fontSize: 14,
               }}
             >
               ✕
@@ -539,7 +538,7 @@ export default function DetailPanel({
                           onClick={() => setSelectedMember(null)}
                           style={{
                             background: 'none', border: 'none', cursor: 'pointer',
-                            color: 'rgba(6,182,212,0.45)', fontSize: 15,
+                            color: 'rgba(6, 182, 212, 0.66)', fontSize: 15,
                             letterSpacing: '0.06em',
                             padding: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: 4,
                           }}
@@ -554,13 +553,13 @@ export default function DetailPanel({
                           <h3 style={{ fontSize: 24, fontWeight: 600, letterSpacing: '0.06em', color: '#e8f4ff', marginBottom: 16, textShadow: '0 0 16px rgba(6,182,212,0.25)' }}>
                             {faction?.name}
                           </h3>
-                          <div style={{ fontSize: 16, lineHeight: 2.2, letterSpacing: '0.04em', color: 'rgba(195,218,240,0.68)', whiteSpace: 'pre-line' }}>
+                          <div style={{ fontSize: 16, lineHeight: 2.2, letterSpacing: '0.04em', color: 'rgba(195, 218, 240, 0.88)', whiteSpace: 'pre-line' }}>
                             {faction?.description}
                           </div>
                         </div>
                       ) : rightPanelContent(selectedSub, knightId, setSelectedMember)
                     ) : (
-                      <div style={{ color: 'rgba(255,255,255,0.1)', fontSize: 14, textAlign: 'center', marginTop: 60 }}>
+                      <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 14, textAlign: 'center', marginTop: 60 }}>
                         选择左侧项目查看详情
                       </div>
                     )}
@@ -569,7 +568,7 @@ export default function DetailPanel({
                 </div>
               </div>
             ) : (
-              <div className="relative z-10 h-full flex items-center justify-center" style={{ color: 'rgba(255,255,255,0.12)', fontSize: 14 }}>
+              <div className="relative z-10 h-full flex items-center justify-center" style={{ color: 'rgba(255, 255, 255, 0.55)', fontSize: 14 }}>
                 暂无数据
               </div>
             )}

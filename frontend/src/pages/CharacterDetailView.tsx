@@ -75,7 +75,7 @@ function PortraitCard({ portraits }: { portraits: CharacterDetail['portraits'] }
           background: 'rgba(6,182,212,0.03)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          <span style={{ fontSize: 14, color: 'rgba(6,182,212,0.2)', letterSpacing: '0.08em' }}>
+          <span style={{ fontSize: 14, color: 'rgba(6, 182, 212, 0.55)', letterSpacing: '0.08em' }}>
             暂无立绘
           </span>
         </div>
@@ -110,7 +110,7 @@ function PortraitCard({ portraits }: { portraits: CharacterDetail['portraits'] }
                 position: 'absolute', left: 6, top: '50%', transform: 'translateY(-50%)',
                 width: 28, height: 28, borderRadius: '50%',
                 background: 'rgba(2,10,18,0.55)', border: '1px solid rgba(6,182,212,0.2)',
-                color: 'rgba(6,182,212,0.5)', fontSize: 14, cursor: 'pointer',
+                color: 'rgba(6, 182, 212, 0.76)', fontSize: 14, cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}
             >
@@ -122,7 +122,7 @@ function PortraitCard({ portraits }: { portraits: CharacterDetail['portraits'] }
                 position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
                 width: 28, height: 28, borderRadius: '50%',
                 background: 'rgba(2,10,18,0.55)', border: '1px solid rgba(6,182,212,0.2)',
-                color: 'rgba(6,182,212,0.5)', fontSize: 14, cursor: 'pointer',
+                color: 'rgba(6, 182, 212, 0.76)', fontSize: 14, cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}
             >
@@ -175,7 +175,7 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
         {basic.titles.map((t) => (
           <span key={t} style={{
             fontSize: 12, letterSpacing: '0.06em',
-            color: 'rgba(6,182,212,0.65)',
+            color: 'rgba(6, 182, 212, 0.88)',
           }}>
             {t}
           </span>
@@ -186,7 +186,7 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
         {basic.attrs.map((a) => (
           <HoverCell key={a.label}>
-            <div style={{ fontSize: 14, color: 'rgba(6,182,212,0.5)', letterSpacing: '0.06em', marginBottom: 2 }}>
+            <div style={{ fontSize: 14, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', marginBottom: 2 }}>
               {a.label}
             </div>
             <div style={{ fontSize: 16, color: 'rgba(220,240,255,0.9)', letterSpacing: '0.04em' }}>
@@ -202,7 +202,7 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
       }}>
         {basic.certs.map((c) => (
           <HoverCell key={c.label} compact>
-            <span style={{ color: 'rgba(6,182,212,0.55)', fontSize: 13 }}>{c.label} </span>
+            <span style={{ color: 'rgba(6, 182, 212, 0.76)', fontSize: 13 }}>{c.label} </span>
             <span style={{ fontWeight: 500, fontSize: 13, color: 'rgba(220,240,255,0.85)' }}>{c.value}</span>
           </HoverCell>
         ))}
@@ -255,7 +255,7 @@ function EquipmentCard({ data }: { data: CharacterDetail }) {
       <CardTitle>{eq.title}</CardTitle>
       {eq.subtitle && (
         <div style={{
-          fontSize: 16, letterSpacing: '0.06em', color: 'rgba(6,182,212,0.55)', marginBottom: 8,
+          fontSize: 16, letterSpacing: '0.06em', color: 'rgba(6, 182, 212, 0.76)', marginBottom: 8,
         }}>
           {eq.subtitle}
         </div>
@@ -263,7 +263,7 @@ function EquipmentCard({ data }: { data: CharacterDetail }) {
       {eq.intro && (
         <div style={{
           fontSize: 16, lineHeight: 1.9, letterSpacing: '0.04em',
-          color: 'rgba(190,215,230,0.72)',
+          color: 'rgba(190, 215, 230, 0.88)',
           whiteSpace: 'pre-line', marginBottom: 10,
         }}>
           {eq.intro}
@@ -285,7 +285,7 @@ function EquipmentCard({ data }: { data: CharacterDetail }) {
             {item.code && (
               <span style={{
                 fontSize: 14, letterSpacing: '0.08em',
-                color: 'rgba(6,182,212,0.5)',
+                color: 'rgba(6, 182, 212, 0.76)',
               }}>
                 {item.code}
               </span>
@@ -293,7 +293,7 @@ function EquipmentCard({ data }: { data: CharacterDetail }) {
           </div>
           <div style={{
             fontSize: 15, lineHeight: 1.7, letterSpacing: '0.03em',
-            color: 'rgba(180,215,230,0.68)',
+            color: 'rgba(180, 215, 230, 0.88)',
           }}>
             {item.desc}
           </div>
@@ -328,14 +328,14 @@ function TimelineCard({ events }: { events: CharacterDetail['timeline'] }) {
             }} />
             <div style={{
               fontSize: 12, letterSpacing: '0.06em',
-              color: 'rgba(6,182,212,0.35)',
+              color: 'rgba(6, 182, 212, 0.66)',
               marginBottom: 1,
             }}>
               王庭历{ev.year}年 · {ev.age}岁
             </div>
             <div style={{
               fontSize: 15, lineHeight: 1.7, letterSpacing: '0.03em',
-              color: 'rgba(200,225,240,0.72)',
+              color: 'rgba(200, 225, 240, 0.88)',
             }}>
               {ev.event}
             </div>
@@ -361,7 +361,7 @@ function QuotesCard({ quotes }: { quotes: CharacterDetail['quotes'] }) {
           }}>
             <div style={{
               fontSize: 15, lineHeight: 1.8, letterSpacing: '0.03em',
-              color: 'rgba(215,235,248,0.72)',
+              color: 'rgba(215, 235, 248, 0.88)',
               fontStyle: 'italic',
             }}>
               {q.text}
@@ -369,7 +369,7 @@ function QuotesCard({ quotes }: { quotes: CharacterDetail['quotes'] }) {
             {q.context && (
               <div style={{
                 fontSize: 12, letterSpacing: '0.04em',
-                color: 'rgba(6,182,212,0.45)',
+                color: 'rgba(6, 182, 212, 0.66)',
                 marginTop: 3,
               }}>
                 {q.context}

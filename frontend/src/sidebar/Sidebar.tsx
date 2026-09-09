@@ -150,7 +150,7 @@ export default function Sidebar({ onOpenOverview, onOpenDetail, topDown, onEnter
                     style={{
                       gridColumn: '1 / -1',
                       background: 'none', border: 'none',
-                      color: 'rgba(6,182,212,0.5)', fontSize: 13,
+                      color: 'rgba(6, 182, 212, 0.76)', fontSize: 13,
                       padding: '0 0 4px 0',
                     }}
                   >
