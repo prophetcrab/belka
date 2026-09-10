@@ -1,7 +1,7 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { rand, stellarColor, spriteTex32 } from './utils'
+import { rand, stellarColor, spriteTex32, glowTex128 } from './utils'
 
 const W = 1024
 const H = 512
@@ -69,15 +69,50 @@ function generateBgTexture(): THREE.Texture {
   return tex
 }
 
-/** 天空球 —— 纯色彩渐变背景 */
+/** 天空球 —— 纯色彩渐变背景 + 伴星系 */
 export default function SkySphere() {
   const texture = useMemo(() => generateBgTexture(), [])
 
   return (
-    <mesh>
-      <sphereGeometry args={[45, 64, 32]} />
-      <meshBasicMaterial map={texture} side={THREE.BackSide} />
-    </mesh>
+    <>
+      <mesh>
+        <sphereGeometry args={[45, 64, 32]} />
+        <meshBasicMaterial map={texture} side={THREE.BackSide} />
+      </mesh>
+      <CompanionGalaxies />
+    </>
+  )
+}
+
+// ============================================================
+// 伴星系 —— 设定"五伴星"：帝国夜空肉眼可见的大/中/小麦哲伦云级伴星系，
+// 国徽"五伴星"图案的出处
+// ============================================================
+const COMPANIONS: { pos: [number, number, number]; scale: [number, number]; rot: number; color: string; opacity: number }[] = [
+  { pos: [-22, 17, -22], scale: [7, 2.6], rot: 0.5, color: '#c9d6ff', opacity: 0.32 },   // 大麦哲伦云级（高处，旋转视角可见）
+  { pos: [30, 6, -18], scale: [4.5, 1.9], rot: -0.4, color: '#d8e2ff', opacity: 0.26 },  // 低仰角，默认视角画面右上可瞥见
+  { pos: [6, 22, -29], scale: [3, 1.4], rot: 0.9, color: '#e0d4ff', opacity: 0.2 },      // 小
+]
+
+export function CompanionGalaxies() {
+  const tex = useMemo(() => glowTex128(), [])
+  const mats = useMemo(() => COMPANIONS.map(c => ({
+    body: new THREE.SpriteMaterial({ map: tex, color: c.color, transparent: true, opacity: c.opacity, depthWrite: false, blending: THREE.AdditiveBlending, rotation: c.rot }),
+    core: new THREE.SpriteMaterial({ map: tex, color: '#ffffff', transparent: true, opacity: Math.min(c.opacity * 1.8, 0.6), depthWrite: false, blending: THREE.AdditiveBlending }),
+  })), [tex])
+  useEffect(() => () => { mats.forEach(m => { m.body.dispose(); m.core.dispose() }) }, [mats])
+
+  return (
+    <group>
+      {COMPANIONS.map((c, i) => (
+        <group key={i} position={c.pos}>
+          {/* 倾斜的椭圆星系盘 */}
+          <sprite scale={[c.scale[0], c.scale[1], 1]} material={mats[i].body} />
+          {/* 明亮核球 */}
+          <sprite scale={[0.55, 0.4, 1]} material={mats[i].core} />
+        </group>
+      ))}
+    </group>
   )
 }
 

@@ -1,37 +1,33 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
-import * as THREE from 'three'
 import type { SubRegion } from '../pages/regionEditor/types'
-import { signedArea, dotTex16 } from './utils'
+import { dotTex16 } from './utils'
 
 const Y_PLANE = 0.38
 const BOOT_DURATION = 1.0
 
 // ── 基于名称的确定性彩色 ──
-function hashColor(name: string): { fill: string; edge: string } {
+function hashColor(name: string): string {
   let h = 0
   for (let i = 0; i < name.length; i++) h = ((h << 5) - h + name.charCodeAt(i)) | 0
   const hue = ((h % 360) + 360) % 360
-  return {
-    fill: `hsl(${hue}, 60%, 50%)`,
-    edge: `hsl(${hue}, 70%, 65%)`,
-  }
+  return `hsl(${hue}, 75%, 68%)`
 }
 
-// ── 单个航道 Mesh（含启动动画） ──
-function RouteMesh({ name, vertices, fillGeo, booting, wakeTime, isEarlyBird, visible }: {
+// ── 单个航道：开放折线 + 双层流动虚线（含启动动画） ──
+function RouteMesh({ name, vertices, booting, wakeTime, isEarlyBird, visible }: {
   name: string
   vertices: [number, number][]
-  fillGeo: THREE.ShapeGeometry
   booting: boolean
   wakeTime: number
   isEarlyBird: boolean
   visible: boolean
 }) {
-  const colors = useMemo(() => hashColor(name), [name])
+  const color = useMemo(() => hashColor(name), [name])
   const tex = useMemo(() => dotTex16(), [])
-  const fillRef = useRef<THREE.MeshBasicMaterial>(null)
+  const coreRef = useRef<any>(null)
+  const glowRef = useRef<any>(null)
 
   const [bootOpacity, setBootOpacity] = useState(0)
   const startRef = useRef(0)
@@ -78,26 +74,29 @@ function RouteMesh({ name, vertices, fillGeo, booting, wakeTime, isEarlyBird, vi
     setBootOpacity(op)
   })
 
-  useFrame(() => {
-    if (fillRef.current) fillRef.current.opacity = 0.12 * bootOpacity
+  // 流动虚线：亮芯层快、辉光层慢，叠出闪烁感；透明度乘启动进度
+  useFrame((_, delta) => {
+    if (coreRef.current?.material) {
+      coreRef.current.material.dashOffset -= delta * 0.35
+      coreRef.current.material.opacity = 0.95 * bootOpacity
+    }
+    if (glowRef.current?.material) {
+      glowRef.current.material.dashOffset -= delta * 0.2
+      glowRef.current.material.opacity = 0.22 * bootOpacity
+    }
   })
+
+  const points = vertices.map(([x, z]) => [x, Y_PLANE + 0.02, z] as [number, number, number])
 
   return (
     <group>
-      <mesh geometry={fillGeo}>
-        <meshBasicMaterial ref={fillRef} color={colors.fill} transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-      <Line
-        points={[...vertices, vertices[0]].map(([x, z]) => [x, Y_PLANE + 0.02, z] as [number, number, number])}
-        color={colors.edge}
-        lineWidth={2}
-        transparent
-        opacity={0.7 * bootOpacity}
-        depthTest
-      />
+      <Line ref={glowRef} points={points} color={color} lineWidth={5}
+        dashed dashSize={0.26} gapSize={0.16} transparent opacity={0} depthTest />
+      <Line ref={coreRef} points={points} color={color} lineWidth={1.8}
+        dashed dashSize={0.18} gapSize={0.12} transparent opacity={0} depthTest />
       {vertices.map(([x, z], j) => (
-        <sprite key={j} position={[x, Y_PLANE + 0.008, z]} scale={[0.07, 0.07, 1]}>
-          <spriteMaterial map={tex} color={colors.edge} transparent opacity={0.6 * bootOpacity} depthTest={true} depthWrite={false} />
+        <sprite key={j} position={[x, Y_PLANE + 0.008, z]} scale={[0.05, 0.05, 1]}>
+          <spriteMaterial map={tex} color={color} transparent opacity={0.7 * bootOpacity} depthTest={true} depthWrite={false} />
         </sprite>
       ))}
     </group>
@@ -128,23 +127,14 @@ export default function RouteOverlay({ visible, filterRegions }: { visible: bool
   }, [visible])
 
   const shapes = useMemo(() => {
-    const result: { id: string; name: string; vertices: [number, number][]; fillGeo: THREE.ShapeGeometry }[] = []
+    const result: { id: string; name: string; vertices: [number, number][] }[] = []
     if (!rawData) return result
     for (const [regionId, list] of Object.entries(rawData)) {
       if (filterRegions.length > 0 && !filterRegions.includes(regionId)) continue
       for (const sr of list) {
         const isDrawn = sr.drawn ?? (sr.vertices && sr.vertices.length > 0)
-        if (!isDrawn || sr.vertices.length < 3) continue
-        let pts = [...sr.vertices]
-        if (signedArea(pts) < 0) pts = pts.reverse()
-        const shape = new THREE.Shape()
-        shape.moveTo(pts[0][0], pts[0][1])
-        for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1])
-        shape.closePath()
-        const fillGeo = new THREE.ShapeGeometry(shape)
-        fillGeo.rotateX(Math.PI / 2)
-        fillGeo.translate(0, Y_PLANE, 0)
-        result.push({ id: `${regionId}_${sr.name}`, name: sr.name, vertices: pts, fillGeo })
+        if (!isDrawn || sr.vertices.length < 2) continue
+        result.push({ id: `${regionId}_${sr.name}`, name: sr.name, vertices: sr.vertices })
       }
     }
     return result
@@ -176,7 +166,6 @@ export default function RouteOverlay({ visible, filterRegions }: { visible: bool
             key={item.id}
             name={item.name}
             vertices={item.vertices}
-            fillGeo={item.fillGeo}
             booting={booting}
             wakeTime={bp.wakeTime}
             isEarlyBird={bp.isEarlyBird}

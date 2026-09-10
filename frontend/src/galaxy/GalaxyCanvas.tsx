@@ -983,11 +983,11 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
           {/* 摄像头过渡 */}
           <CameraController topDown={topDown} />
 
-          {/* 后处理辉光 */}
+          {/* 后处理辉光（阈值调高，避免银心糊成一片） */}
           <EffectComposer>
             <Bloom
-              intensity={2.5}
-              luminanceThreshold={0.05}
+              intensity={1.6}
+              luminanceThreshold={0.22}
               luminanceSmoothing={0.8}
               mipmapBlur
               radius={0.7}

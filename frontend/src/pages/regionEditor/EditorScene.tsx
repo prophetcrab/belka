@@ -125,7 +125,7 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
       <GalaxyCore rotate={false} />
       <SpiralArms rotate={false} />
       <EffectComposer>
-        <Bloom intensity={2.5} luminanceThreshold={0.05} luminanceSmoothing={0.8} mipmapBlur radius={0.7} />
+        <Bloom intensity={1.6} luminanceThreshold={0.22} luminanceSmoothing={0.8} mipmapBlur radius={0.7} />
       </EffectComposer>
 
       {/* 国家 — 已保存的 */}
