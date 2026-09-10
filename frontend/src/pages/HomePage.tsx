@@ -6,13 +6,11 @@ export default function HomePage({
   onOpenOverview,
   onOpenDetail,
   topDown,
-  onEnterTopDown,
   onExitTopDown,
 }: {
   onOpenOverview: () => void
   onOpenDetail: (item: ModuleConfig) => void
   topDown: boolean
-  onEnterTopDown: () => void
   onExitTopDown: () => void
 }) {
   return (
@@ -21,7 +19,6 @@ export default function HomePage({
         onOpenOverview={onOpenOverview}
         onOpenDetail={onOpenDetail}
         topDown={topDown}
-        onEnterTopDown={onEnterTopDown}
       />
       <GalaxyCanvas topDown={topDown} onExitTopDown={onExitTopDown} />
     </div>

@@ -62,6 +62,7 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
     }
   }
 
+  /** rotY 恒定不变（悬停只缩放），避免悬停时旋转角变化导致面板边缘在光标下振荡、点击/滚轮落空 */
   const panelStyle = (hovered: boolean, rotY: number): React.CSSProperties => ({
     width: '100%', height: '100%', borderRadius: 14, position: 'relative',
     display: 'flex', flexDirection: 'column', overflow: 'hidden',
@@ -72,7 +73,7 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
       ? '0 0 70px -20px rgba(6,182,212,0.3), 0 20px 60px -20px rgba(0,0,0,0.6)'
       : '0 0 50px -20px rgba(6,182,212,0.15), 0 20px 60px -20px rgba(0,0,0,0.6)',
     transition: 'all 0.5s ease',
-    transform: hovered ? `rotateY(${rotY > 0 ? rotY - 4 : rotY + 4}deg) scale(1.01)` : `rotateY(${rotY}deg) scale(1)`,
+    transform: `rotateY(${rotY}deg) scale(${hovered ? 1.01 : 1})`,
   })
 
   return (
@@ -104,8 +105,10 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
         }
       `}</style>
       {/* ====== 左侧目录 ====== */}
-      <div style={{ width: 300, height: '64%', maxHeight: 560, perspective: '1400px', perspectiveOrigin: 'right center', animation: closing ? 'modalUp 0.35s ease forwards' : 'modalDown 0.45s ease both' }}>
-        <div style={{ width: '100%', height: '100%', transformStyle: 'preserve-3d', transition: 'transform 0.5s ease' }}>
+      {/* 层级说明：动画层与透视层分开；perspective 必须是倾斜面板的直接父级。
+          不要加 transformStyle: preserve-3d —— 它会让 Chromium 对 3D 后代的命中测试错位，产生点击/滚轮盲区 */}
+      <div style={{ width: 300, height: '64%', maxHeight: 560, animation: closing ? 'modalUp 0.35s ease forwards' : 'modalDown 0.45s ease both' }}>
+        <div style={{ width: '100%', height: '100%', perspective: '1400px', perspectiveOrigin: 'right center' }}>
           <div style={{ position: 'absolute', inset: -5, borderRadius: 20, background: leftHovered ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.04)', filter: 'blur(14px)', pointerEvents: 'none', transition: 'all 0.5s ease' }} />
           <div onMouseEnter={() => setLeftHovered(true)} onMouseLeave={() => setLeftHovered(false)}
             style={panelStyle(leftHovered, 10)}>
@@ -126,8 +129,8 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* ====== 右侧正文 ====== */}
-      <div style={{ width: 520, height: '64%', maxHeight: 560, perspective: '1400px', perspectiveOrigin: 'left center', animation: closing ? 'modalUp 0.35s ease forwards' : 'modalDown 0.45s 0.12s ease both' }}>
-        <div style={{ width: '100%', height: '100%', transformStyle: 'preserve-3d', transition: 'transform 0.5s ease' }}>
+      <div style={{ width: 520, height: '64%', maxHeight: 560, animation: closing ? 'modalUp 0.35s ease forwards' : 'modalDown 0.45s 0.12s ease both' }}>
+        <div style={{ width: '100%', height: '100%', perspective: '1400px', perspectiveOrigin: 'left center' }}>
           <div style={{ position: 'absolute', inset: -5, borderRadius: 20, background: rightHovered ? 'rgba(6,182,212,0.1)' : 'rgba(6,182,212,0.04)', filter: 'blur(14px)', pointerEvents: 'none', transition: 'all 0.5s ease' }} />
           <div onMouseEnter={() => setRightHovered(true)} onMouseLeave={() => setRightHovered(false)}
             style={panelStyle(rightHovered, -10)}>
@@ -137,7 +140,7 @@ export default function OverviewModal({ onClose }: { onClose: () => void }) {
 
             {/* 内容 */}
             <div className="relative z-10 flex-1" style={{ padding: 20, paddingTop: 22, overflow: 'hidden' }}>
-              <div className="h-full overflow-y-auto overflow-x-hidden pr-1" style={{ paddingBottom: 20 }}>
+              <div key={selected?.id ?? 'empty'} className="h-full overflow-y-auto overflow-x-hidden pr-1" style={{ paddingBottom: 20 }}>
                 {selected ? (
                   <div key={contentKey} className="leading-[2.2] tracking-wider whitespace-pre-line"
                     style={{ fontSize: 19, color: 'rgba(195, 218, 240, 0.88)', wordBreak: 'break-word', animation: 'textIn 0.35s ease both' }}>

@@ -31,12 +31,9 @@ export default function App() {
             onOpenOverview={() => setOverviewOpen(true)}
             onOpenDetail={(item) => setPanelItem(item)}
             topDown={topDown}
-            onEnterTopDown={() => setTopDown(true)}
             onExitTopDown={() => setTopDown(false)}
           />
         } />
-        <Route path="/factions" element={<Placeholder title="势力" />} />
-        <Route path="/characters" element={<Placeholder title="角色" />} />
         <Route path="/mapdraw" element={<RegionEditorPage />} />
         <Route path="*" element={<Placeholder title="未知页面" />} />
       </Routes>
