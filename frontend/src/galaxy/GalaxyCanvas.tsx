@@ -986,11 +986,11 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
           {/* 后处理辉光（阈值调高，避免银心糊成一片） */}
           <EffectComposer>
             <Bloom
-              intensity={1.6}
-              luminanceThreshold={0.22}
-              luminanceSmoothing={0.8}
+              intensity={0.9}
+              luminanceThreshold={0.3}
+              luminanceSmoothing={0.6}
               mipmapBlur
-              radius={0.7}
+              radius={0.5}
             />
           </EffectComposer>
 

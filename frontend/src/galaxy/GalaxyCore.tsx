@@ -109,19 +109,19 @@ export default function GalaxyCore({ rotate = true }: { rotate?: boolean }) {
       <sprite scale={[0.9, 0.9, 1]}>
         <spriteMaterial map={gTex} color="#e8f0ff" transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      <sprite scale={[1.6, 1.6, 1]}>
-        <spriteMaterial map={gTex} color="#ffffff" transparent opacity={0.5} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <sprite scale={[1.5, 1.5, 1]}>
+        <spriteMaterial map={gTex} color="#ffffff" transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      {/* 中距离过渡光晕 */}
-      <sprite scale={[3.0, 3.0, 1]}>
-        <spriteMaterial map={gTex} color="#ffe8cc" transparent opacity={0.22} depthWrite={false} blending={THREE.AdditiveBlending} />
+      {/* 中距离过渡光晕（收紧，避免银心糊成一片） */}
+      <sprite scale={[2.4, 2.4, 1]}>
+        <spriteMaterial map={gTex} color="#ffe8cc" transparent opacity={0.12} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      <sprite scale={[5.5, 5.5, 1]}>
-        <spriteMaterial map={gTex} color="#ffcc80" transparent opacity={0.1} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <sprite scale={[4.0, 4.0, 1]}>
+        <spriteMaterial map={gTex} color="#ffcc80" transparent opacity={0.05} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       {/* 外层弥散光晕 */}
-      <sprite scale={[8.5, 8.5, 1]}>
-        <spriteMaterial map={gTex} color="#ffb74d" transparent opacity={0.035} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <sprite scale={[6.5, 6.5, 1]}>
+        <spriteMaterial map={gTex} color="#ffb74d" transparent opacity={0.018} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
 
       {/* ====== 第三层：核球粒子群 ====== */}

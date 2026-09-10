@@ -1,84 +1,43 @@
-import { useMemo, useRef, useEffect } from 'react'
+import { useMemo, useRef, useEffect, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { rand, stellarColor, spriteTex32, glowTex128 } from './utils'
 
-const W = 1024
-const H = 512
-const BASE = '#061024'
-
-/**
- * 生成纯色彩渐变纹理（不含星星）。
- * 星星拆到 StarField 组件用 3D 粒子渲染，避免等距矩形投影拉伸。
- */
-function generateBgTexture(): THREE.Texture {
-  const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
-  const ctx = canvas.getContext('2d')!
-
-  ctx.fillStyle = BASE
-  ctx.fillRect(0, 0, W, H)
-
-  // 暗紫区
-  const g1 = ctx.createRadialGradient(W * 0.22, H * 0.32, 0, W * 0.28, H * 0.36, W * 0.5)
-  g1.addColorStop(0, 'rgba(50, 24, 85, 0.78)')
-  g1.addColorStop(0.3, 'rgba(28, 12, 52, 0.45)')
-  g1.addColorStop(0.6, 'rgba(10, 5, 20, 0.14)')
-  g1.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  ctx.fillStyle = g1
-  ctx.fillRect(0, 0, W, H)
-
-  // 暗蓝区
-  const g2 = ctx.createRadialGradient(W * 0.74, H * 0.55, 0, W * 0.62, H * 0.48, W * 0.48)
-  g2.addColorStop(0, 'rgba(12, 30, 72, 0.72)')
-  g2.addColorStop(0.3, 'rgba(6, 16, 42, 0.38)')
-  g2.addColorStop(0.6, 'rgba(3, 6, 16, 0.11)')
-  g2.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  ctx.fillStyle = g2
-  ctx.fillRect(0, 0, W, H)
-
-  // 暗青区
-  const g3 = ctx.createRadialGradient(W * 0.5, H * 0.74, 0, W * 0.5, H * 0.58, W * 0.44)
-  g3.addColorStop(0, 'rgba(6, 36, 52, 0.55)')
-  g3.addColorStop(0.45, 'rgba(3, 18, 28, 0.24)')
-  g3.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  ctx.fillStyle = g3
-  ctx.fillRect(0, 0, W, H)
-
-  // 暖色带
-  const g4 = ctx.createRadialGradient(W * 0.46, H * 0.2, 0, W * 0.48, H * 0.26, W * 0.4)
-  g4.addColorStop(0, 'rgba(35, 20, 10, 0.52)')
-  g4.addColorStop(0.45, 'rgba(16, 9, 4, 0.22)')
-  g4.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  ctx.fillStyle = g4
-  ctx.fillRect(0, 0, W, H)
-
-  // 边缘纯色条（消除接缝）
-  ctx.fillStyle = BASE
-  ctx.fillRect(0, 0, 4, H)
-  ctx.fillRect(W - 4, 0, 4, H)
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.minFilter = THREE.LinearFilter
-  tex.magFilter = THREE.LinearFilter
-  tex.wrapS = THREE.RepeatWrapping
-  tex.wrapT = THREE.ClampToEdgeWrapping
-  tex.needsUpdate = true
-  return tex
-}
-
-/** 天空球 —— 纯色彩渐变背景 + 伴星系 */
+/** 天空球 —— 真实银河全景图（等距圆柱投影）+ 伴星系。
+ *  纹理来源: Solar System Scope, CC BY 4.0, https://www.solarsystemscope.com/textures/
+ *  color 做轻微冷色压暗，防止银河带过度吃 Bloom。
+ *  注意：必须等纹理就绪后再挂载 mesh——若先以无 map 材质渲染、再补挂 map，
+ *  材质着色程序不会重编译，只会渲染出 tint 纯色（灰底 bug） */
 export default function SkySphere() {
-  const texture = useMemo(() => generateBgTexture(), [])
+  const [texture, setTexture] = useState<THREE.Texture | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    new THREE.TextureLoader().load(
+      '/textures/milkyway.jpg',
+      (t) => {
+        t.colorSpace = THREE.SRGBColorSpace
+        t.wrapS = THREE.RepeatWrapping
+        setTexture(t)
+      },
+      undefined,
+      () => { setFailed(true); console.error('银河全景图加载失败，退回纯色天空球') },
+    )
+  }, [])
 
   return (
     <>
-      <mesh>
-        <sphereGeometry args={[45, 64, 32]} />
-        <meshBasicMaterial map={texture} side={THREE.BackSide} />
-      </mesh>
+      {texture ? (
+        <mesh>
+          <sphereGeometry args={[45, 64, 32]} />
+          <meshBasicMaterial map={texture} color="#626d82" side={THREE.BackSide} />
+        </mesh>
+      ) : failed ? (
+        <mesh>
+          <sphereGeometry args={[45, 64, 32]} />
+          <meshBasicMaterial color="#061024" side={THREE.BackSide} />
+        </mesh>
+      ) : null}
       <CompanionGalaxies />
     </>
   )

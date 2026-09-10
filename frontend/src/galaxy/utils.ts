@@ -140,6 +140,47 @@ export function glowTex128(): THREE.Texture {
   ])
 }
 
+/** 128px 十字衍射光芒纹理（盘面英雄亮星用）：中心光点 + 十字光芒 */
+export function spikeTex128(): THREE.Texture {
+  const cached = _texCache.get('spike128')
+  if (cached) return cached
+
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')!
+  const half = size / 2
+
+  // 中心光点
+  const g = ctx.createRadialGradient(half, half, 0, half, half, half * 0.4)
+  g.addColorStop(0, 'rgba(255,255,255,1)')
+  g.addColorStop(0.3, 'rgba(255,255,255,0.5)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+
+  // 十字光芒（水平 + 垂直细条）
+  ctx.globalCompositeOperation = 'lighter'
+  const spike = (rotate: number) => {
+    ctx.save()
+    ctx.translate(half, half)
+    ctx.rotate(rotate)
+    const lg = ctx.createLinearGradient(-half, 0, half, 0)
+    lg.addColorStop(0, 'rgba(255,255,255,0)')
+    lg.addColorStop(0.5, 'rgba(255,255,255,0.85)')
+    lg.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = lg
+    ctx.fillRect(-half, -1.5, size, 3)
+    ctx.restore()
+  }
+  spike(0)
+  spike(Math.PI / 2)
+
+  const tex = new THREE.CanvasTexture(c)
+  _texCache.set('spike128', tex)
+  return tex
+}
+
 /** 星空精灵纹理 */
 export function spriteTex32(): THREE.Texture {
   return createGlowTexture('sprite32', 32, [
