@@ -41,6 +41,24 @@ const fragTex = /* glsl */ `
   }
 `
 
+// 盘面雾盘：径向衰减的柔光平面，暖芯冷缘
+const hazeVert = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+const hazeFrag = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    float d = length(vUv - 0.5) * 2.0;
+    float alpha = pow(max(1.0 - d, 0.0), 2.6);
+    vec3 col = mix(vec3(1.0, 0.9, 0.78), vec3(0.6, 0.7, 0.92), smoothstep(0.12, 0.95, d));
+    gl_FragColor = vec4(col, alpha * 0.12);
+  }
+`
+
 // ============================================================
 // 参数
 // ============================================================
@@ -148,7 +166,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
           pos[idx * 3 + 2] = Math.sin(finalAngle) * finalR
 
           const c = gradientColor(t)
-          const bv = 0.25 + Math.random() * 0.75
+          const bv = 0.45 + Math.random() * 0.85
           col[idx * 3] = c.r * bv
           col[idx * 3 + 1] = c.g * bv
           col[idx * 3 + 2] = c.b * bv
@@ -182,7 +200,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
       const t = Math.min(r / MAX_R, 1)
       const c = gradientColor(t)
       // 盘星略暗于臂星
-      const bv = 0.15 + Math.random() * 0.55
+      const bv = 0.32 + Math.random() * 0.72
       col[i * 3] = c.r * bv
       col[i * 3 + 1] = c.g * bv
       col[i * 3 + 2] = c.b * bv
@@ -267,6 +285,18 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
 
   return (
     <group>
+      {/* 盘面雾盘：暖芯冷缘的柔和辉光，把旋臂粘合成乳白色星盘 */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} renderOrder={2}>
+        <circleGeometry args={[8.4, 64]} />
+        <shaderMaterial
+          vertexShader={hazeVert}
+          fragmentShader={hazeFrag}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+
       {/* 旋臂粒子 */}
       <points ref={armsRef}>
         <bufferGeometry>
@@ -335,3 +365,4 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
     </group>
   )
 }
+

@@ -28,10 +28,27 @@ export default function SkySphere() {
   return (
     <>
       {texture ? (
-        <mesh>
-          <sphereGeometry args={[45, 64, 32]} />
-          <meshBasicMaterial map={texture} color="#626d82" side={THREE.BackSide} />
-        </mesh>
+        // 天空球初始旋转：把全景图的银河亮带转入默认相机视野（相机固定，只有这里能决定背景构图）
+        <group rotation={[0.45, 5.0, 0]}>
+          {/* 基础层：冷色压暗的银河全景 */}
+          <mesh>
+            <sphereGeometry args={[45, 64, 32]} />
+            <meshBasicMaterial map={texture} color="#76829c" side={THREE.BackSide} />
+          </mesh>
+          {/* 尘埃云增亮层：加法混合只提亮云气亮部，黑底保持深空感（须等纹理就绪，否则平铺灰底） */}
+          <mesh>
+            <sphereGeometry args={[44.5, 64, 32]} />
+            <meshBasicMaterial
+              map={texture}
+              color="#8496c0"
+              transparent
+              opacity={0.7}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              side={THREE.BackSide}
+            />
+          </mesh>
+        </group>
       ) : failed ? (
         <mesh>
           <sphereGeometry args={[45, 64, 32]} />

@@ -185,17 +185,17 @@ function RegionMesh({
 
   return (
     <group ref={groupRef}>
-      <mesh geometry={geo.glowGeo}>
+      <mesh geometry={geo.glowGeo} renderOrder={8}>
         <meshBasicMaterial ref={glowMatRef} color={region.color || '#06b6d4'} transparent opacity={GLOW_OPACITY} depthTest={true} depthWrite={false} />
       </mesh>
-      <mesh geometry={geo.fillGeo} onPointerOver={onHover} onPointerOut={onLeave} onClick={onClick}>
+      <mesh geometry={geo.fillGeo} renderOrder={8} onPointerOver={onHover} onPointerOut={onLeave} onClick={onClick}>
         <meshBasicMaterial ref={fillMatRef} color={region.color || '#06b6d4'} transparent opacity={FILL_OPACITY} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      <mesh geometry={geo.tubeGeo}>
+      <mesh geometry={geo.tubeGeo} renderOrder={8}>
         <meshBasicMaterial ref={edgeMatRef} color={region.edgeColor || '#67e8f9'} transparent opacity={EDGE_OPACITY} depthTest={true} depthWrite={false} />
       </mesh>
       {geo.markers.map((p, i) => (
-        <sprite key={i} position={[p.x, Y_PLANE + 0.008, p.z]} scale={[0.1, 0.1, 1]}>
+        <sprite key={i} position={[p.x, Y_PLANE + 0.008, p.z]} scale={[0.1, 0.1, 1]} renderOrder={8}>
           <spriteMaterial ref={i === 0 ? markerMatRef : undefined} map={tex} color={region.edgeColor || '#67e8f9'} transparent opacity={0.75} depthTest={true} depthWrite={false} />
         </sprite>
       ))}
