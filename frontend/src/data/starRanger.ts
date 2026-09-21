@@ -17,6 +17,7 @@ const MEMBERS: (StarRangerMember | undefined)[] = [
   {
     id: 'talyana',
     name: '塔莉雅娜·维斯塔梅拉',
+    avatar: '/Character/StarRanger/taliana_head.png',
   },
   {
     id: 'karol',

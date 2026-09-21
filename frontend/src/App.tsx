@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useNavigate } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import RegionEditorPage from './pages/regionEditor/RegionEditorPage'
+import LibraryPage from './pages/LibraryPage'
 import OverviewModal from './pages/OverviewModal'
+import SpeciesPanel from './pages/SpeciesPanel'
 import DetailPanel from './pages/DetailPanel'
+import TransitionOverlay from './components/TransitionOverlay'
 import type { ModuleConfig } from './types'
 
 function Placeholder({ title }: { title: string }) {
@@ -20,8 +23,19 @@ function Placeholder({ title }: { title: string }) {
 
 export default function App() {
   const [overviewOpen, setOverviewOpen] = useState(false)
+  const [speciesCategory, setSpeciesCategory] = useState<string | null>(null)
   const [panelItem, setPanelItem] = useState<ModuleConfig | null>(null)
   const [topDown, setTopDown] = useState(false)
+  const [transitionActive, setTransitionActive] = useState(false)
+  const navigate = useNavigate()
+
+  /** 复合转场：覆盖层播完扫屏后跳转，随后覆盖层淡出露出新页面 */
+  const runPageTransition = (to: string) => {
+    if (transitionActive) return
+    setTransitionActive(true)
+    setTimeout(() => navigate(to), 700)
+    setTimeout(() => setTransitionActive(false), 1500)
+  }
 
   return (
     <>
@@ -29,12 +43,15 @@ export default function App() {
         <Route path="/" element={
           <HomePage
             onOpenOverview={() => setOverviewOpen(true)}
+            onOpenSpecies={(category) => setSpeciesCategory(category)}
             onOpenDetail={(item) => setPanelItem(item)}
+            onOpenLibrary={() => runPageTransition('/library')}
             topDown={topDown}
             onExitTopDown={() => setTopDown(false)}
           />
         } />
         <Route path="/mapdraw" element={<RegionEditorPage />} />
+        <Route path="/library" element={<LibraryPage onExit={() => runPageTransition('/')} />} />
         <Route path="*" element={<Placeholder title="未知页面" />} />
       </Routes>
 
@@ -45,8 +62,16 @@ export default function App() {
         pointerEvents: topDown ? 'none' : 'auto',
       }}>
         {overviewOpen && <OverviewModal onClose={() => setOverviewOpen(false)} />}
+        {speciesCategory !== null && (
+          <SpeciesPanel
+            category={speciesCategory}
+            onClose={() => setSpeciesCategory(null)}
+          />
+        )}
         {panelItem && <DetailPanel knightId={panelItem.id} panelLabel={panelItem.label} onClose={() => setPanelItem(null)} />}
       </div>
+
+      <TransitionOverlay active={transitionActive} />
     </>
   )
 }

@@ -16,8 +16,16 @@ export const KNIGHTS_ITEMS: ModuleConfig[] = [
   { id: 'k_scream',   label: '尖啸女妖',         route: '/knights/scream',  geometry: 'octahedron',  color: '#ec4899', accentColor: '#f472b6' },
 ]
 
+// ---- 物种库子菜单 ----
+export const SPECIES_ITEMS: ModuleConfig[] = [
+  { id: 's_smart',   label: '智慧物种', route: '', geometry: 'icosahedron', color: '#22d3ee', accentColor: '#67e8f9' },
+  { id: 's_wild',    label: '野生物种', route: '', geometry: 'octahedron',  color: '#84cc16', accentColor: '#a3e635' },
+  { id: 's_hostile', label: '敌对物种', route: '', geometry: 'torusKnot',   color: '#ef4444', accentColor: '#f87171' },
+]
+
 /** 子菜单 key → 条目映射表。
  *  key 规则：顶级用模块 id（knights），下级用路径拼接 */
 export const SUB_MENUS: Record<string, ModuleConfig[]> = {
   knights: KNIGHTS_ITEMS,
+  species: SPECIES_ITEMS,
 }

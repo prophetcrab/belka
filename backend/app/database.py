@@ -267,4 +267,19 @@ MIGRATIONS = [
     (20, """
         ALTER TABLE district ADD COLUMN description TEXT NOT NULL DEFAULT '';
     """),
+    (21, """
+        CREATE TABLE IF NOT EXISTS species (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            title       TEXT    NOT NULL,
+            content     TEXT,
+            created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+    """),
+    (22, """
+        ALTER TABLE species ADD COLUMN category TEXT NOT NULL DEFAULT '';
+    """),
+    (23, """
+        ALTER TABLE species ADD COLUMN data TEXT;
+    """),
 ]

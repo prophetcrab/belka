@@ -17,9 +17,11 @@ const PER_PAGE = COLUMNS * ROWS
 
 import { SUB_MENUS } from '../data/navigation'
 
-export default function Sidebar({ onOpenOverview, onOpenDetail, topDown }: {
+export default function Sidebar({ onOpenOverview, onOpenSpecies, onOpenDetail, onOpenLibrary, topDown }: {
   onOpenOverview: () => void
+  onOpenSpecies: (category: string) => void
   onOpenDetail: (item: ModuleConfig) => void
+  onOpenLibrary: () => void
   topDown: boolean
 }) {
   const navigate = useNavigate()
@@ -159,6 +161,11 @@ export default function Sidebar({ onOpenOverview, onOpenDetail, topDown }: {
                     item.type === 'module' && item.config ? (
                       <ModuleIcon key={item.config.id} config={item.config}
                         onClick={() => {
+                          // 物种库子菜单：按分类打开物种图鉴
+                          if (subMenu === 'species') {
+                            onOpenSpecies(item.config!.label)
+                            return
+                          }
                           const deeperKey = `${subMenu}/${item.config!.id.replace(/^[a-z]_/, '')}`
                           if (SUB_MENUS[deeperKey]) {
                             setSubMenu(deeperKey)
@@ -179,7 +186,9 @@ export default function Sidebar({ onOpenOverview, onOpenDetail, topDown }: {
                     <ModuleIcon key={item.config.id} config={item.config}
                       onClick={() => {
                         if (item.config!.id === 'world') onOpenOverview()
+                        else if (item.config!.id === 'species') setSubMenu('species')
                         else if (item.config!.id === 'knights') setSubMenu('knights')
+                        else if (item.config!.id === 'library') onOpenLibrary()
                         else navigate(item.config!.route)
                       }} />
                   ) : (

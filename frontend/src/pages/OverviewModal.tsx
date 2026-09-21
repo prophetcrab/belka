@@ -33,18 +33,18 @@ function ListCard({ item, active, onClick }: {
   )
 }
 
-export default function OverviewModal({ onClose }: { onClose: () => void }) {
+export default function OverviewModal({ onClose, endpoint = '/api/overviews' }: { onClose: () => void; endpoint?: string }) {
   const [items, setItems] = useState<Overview[]>([])
   const [selected, setSelected] = useState<Overview | null>(null)
 
   useEffect(() => {
-    fetch('/api/overviews').then(r => r.json()).then(j => {
+    fetch(endpoint).then(r => r.json()).then(j => {
       if (j.code === 200 && j.data) {
         setItems(j.data)
         if (j.data.length > 0) setSelected(j.data[0])
       }
     }).catch(e => console.error('Overview API:', e))
-  }, [])
+  }, [endpoint])
   const [leftHovered, setLeftHovered] = useState(false)
   const [rightHovered, setRightHovered] = useState(false)
   const [closing, setClosing] = useState(false)

@@ -20,6 +20,22 @@ export const MODULES: ModuleConfig[] = [
     color: '#7c3aed',
     accentColor: '#a78bfa',
   },
+  {
+    id: 'species',
+    label: '物种库',
+    route: '',
+    geometry: 'torusKnot',
+    color: '#10b981',
+    accentColor: '#34d399',
+  },
+  {
+    id: 'library',
+    label: '大书库',
+    route: '',
+    geometry: 'icosahedron',
+    color: '#eab308',
+    accentColor: '#facc15',
+  },
 ]
 
 /** 每行图标数 */
