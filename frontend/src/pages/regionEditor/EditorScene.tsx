@@ -235,11 +235,13 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
 
       {/* 世界 */}
       {showLayers.world && Object.entries(worlds).map(([key, wList]) =>
-        wList.filter(w => w.position && (w.position[0] !== 0 || w.position[1] !== 0)).map((w, wi) => {
+        wList.map((w, wi) => {
+          if (w.position == null) return null
+          const [wx, wz] = w.position
           const stars = w.stars?.length ? w.stars : [{ name: '', type: 'G', color: '#ffcc44' }]
           const offs = STAR_OFFSETS[Math.min(stars.length, 4) - 1] || STAR_OFFSETS[0]
           return stars.slice(0, 4).map((s, si) => (
-            <sprite key={`${key}_${wi}_s${si}`} position={[w.position[0] + offs[si][0], Y_EDIT + 0.15 + si * 0.005, w.position[1] + offs[si][1]]} scale={[0.025, 0.025, 1]}>
+            <sprite key={`${key}_${wi}_s${si}`} position={[wx + offs[si][0], Y_EDIT + 0.15 + si * 0.005, wz + offs[si][1]]} scale={[0.025, 0.025, 1]}>
               <spriteMaterial map={worldHalo} color={s.color || '#ffcc44'} transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} />
             </sprite>
           ))

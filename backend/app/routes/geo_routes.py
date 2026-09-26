@@ -50,7 +50,8 @@ def get_region(region_id: str):
 @geo_bp.route('/regions/<region_id>', methods=['PUT'])
 def save_region(region_id: str):
     body = request.get_json(silent=True) or {}
-    geo_region.region_save(region_id, body.get('name', region_id), body.get('vertices', []),
+    # name / vertices 缺省时传 None，由模型层保持原值（支持仅更新部分字段）
+    geo_region.region_save(region_id, body.get('name'), body.get('vertices'),
                     nation_id=body.get('nation_id'), color=body.get('color'))
     return success(None, '保存成功')
 

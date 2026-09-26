@@ -19,15 +19,20 @@ def region_get_by_nation(nation_id: str):
     rows = db.execute("SELECT * FROM star_region WHERE nation_id = ? ORDER BY id", (nation_id,)).fetchall()
     return [row_to_dict(r) for r in rows]
 
-def region_save(region_id: str, name: str, vertices: list, subtitle: str = None,
+def region_save(region_id: str, name: str = None, vertices: list = None, subtitle: str = None,
                 description: str = None, stats: list = None, sections: list = None,
                 nation_id: str = None, color: str = None):
+    """更新或新建星区。name / vertices 等参数为 None 时表示「不修改该字段」，
+    便于前端只提交部分字段（如仅更新顶点）而不误清空其它数据。"""
     db = get_db()
     existing = db.execute("SELECT id FROM star_region WHERE region_id = ?", (region_id,)).fetchone()
-    v = json.dumps(vertices, ensure_ascii=False)
     if existing:
-        sets = ["name=?", "vertices=?", "updated_at=datetime('now')"]
-        params = [name, v]
+        sets = ["updated_at=datetime('now')"]
+        params: list = []
+        if name is not None:
+            sets.append("name=?"); params.append(name)
+        if vertices is not None:
+            sets.append("vertices=?"); params.append(json.dumps(vertices, ensure_ascii=False))
         if subtitle is not None:
             sets.append("subtitle=?"); params.append(subtitle)
         if description is not None:
@@ -46,9 +51,10 @@ def region_save(region_id: str, name: str, vertices: list, subtitle: str = None,
         db.execute("""INSERT INTO star_region
             (region_id, name, subtitle, description, stats, sections, vertices, nation_id, color)
             VALUES (?,?,?,?,?,?,?,?,?)""",
-            (region_id, name, subtitle or '', description or '',
+            (region_id, name or region_id, subtitle or '', description or '',
              json.dumps(stats or [], ensure_ascii=False),
-             json.dumps(sections or [], ensure_ascii=False), v,
+             json.dumps(sections or [], ensure_ascii=False),
+             json.dumps(vertices or [], ensure_ascii=False),
              nation_id or '', color or ''))
     db.commit()
 

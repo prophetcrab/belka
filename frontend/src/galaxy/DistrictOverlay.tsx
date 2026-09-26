@@ -153,6 +153,12 @@ export default function DistrictOverlay({ visible, filterRegions }: { visible: b
     return result
   }, [rawData, filterRegions])
 
+  // shapes 重建时释放上一批几何体，避免 GPU 显存泄漏
+  useEffect(() => {
+    const geos = shapes.map(s => s.fillGeo)
+    return () => { for (const g of geos) g.dispose() }
+  }, [shapes])
+
   // 启动参数（稳定随机 shuffle，与 StarRegions 同理）
   const bootParams = useMemo(() => {
     const indices = shapes.map((_, i) => i)

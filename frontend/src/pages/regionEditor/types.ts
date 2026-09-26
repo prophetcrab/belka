@@ -52,7 +52,8 @@ export interface WorldStar {
 
 export interface World {
   name: string
-  position: [number, number]
+  /** 摆放坐标；null 表示尚未放置（区别于合法的原点坐标 [0, 0]） */
+  position: [number, number] | null
   stars: WorldStar[]
   planetCount: number
   population: string

@@ -72,20 +72,21 @@ export default function RegionEditorPage() {
 
   const toggleLayer = (key: LayerKey) => setShowLayers(p => ({ ...p, [key]: !p[key] }))
 
-  // ── 切换工具时清空所有选中 ──
+  // ── 切换工具时清空所有选中与放置状态 ──
   const switchTool = (key: string | null) => {
     setToolMode(key)
     setSelectedNationId(null)
     setSelectedRegionId(null)
     setSelectedDistIdx(null)
     setSelectedRouteIdx(null)
+    setPlaceWorldKey(null)
   }
 
   // ── 自动保存 ──
   const regionsReady = useRef(false)
   const districtsReady = useRef(false)
   const routesReady = useRef(false)
-  useEffect(() => { const t = setTimeout(() => { if (regionsReady.current) { for (const [id, pts] of Object.entries(allVertices)) { const r = regionList.find(x => x.region_id === id); fetch(`/api/regions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: r?.name || id, vertices: pts, nation_id: r?.nation_id || '', color: r?.color || '' }) }).catch(() => {}) } } else { regionsReady.current = true } }, 600); return () => clearTimeout(t) }, [allVertices])
+  useEffect(() => { const t = setTimeout(() => { if (regionsReady.current) { for (const [id, pts] of Object.entries(allVertices)) { fetch(`/api/regions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vertices: pts }) }).catch(() => {}) } } else { regionsReady.current = true } }, 600); return () => clearTimeout(t) }, [allVertices])
   useEffect(() => { const t = setTimeout(() => { if (districtsReady.current) { for (const [rid, list] of Object.entries(districts)) { for (const s of list) { fetch(`/api/regions/${rid}/districts`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: s.name, drawn: s.drawn, vertices: s.vertices }) }).catch(() => {}) } } } else { districtsReady.current = true } }, 600); return () => clearTimeout(t) }, [districts])
   useEffect(() => { const t = setTimeout(() => { if (routesReady.current) { for (const [rid, list] of Object.entries(routes)) { for (const s of list) { fetch(`/api/regions/${rid}/routes`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: s.name, drawn: s.drawn, vertices: s.vertices }) }).catch(() => {}) } } } else { routesReady.current = true } }, 600); return () => clearTimeout(t) }, [routes])
 
@@ -94,7 +95,7 @@ export default function RegionEditorPage() {
   useEffect(() => { fetch('/api/regions').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, [number, number][]> = {}; for (const r of j.data) map[r.region_id] = r.vertices || []; for (const id of Object.keys(REGION_NAMES)) if (!map[id]) map[id] = []; setAllVertices(map) } }).catch(() => {}) }, [])
   useEffect(() => { fetch('/api/districts').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, SubRegion[]> = {}; for (const id of Object.keys(REGION_NAMES)) map[id] = []; for (const [rid, list] of Object.entries(j.data as Record<string, any[]>)) { map[rid] = list.map((s: any) => ({ name: s.name, drawn: !!s.drawn, vertices: s.vertices || [] })) }; for (const [id, defs] of Object.entries(DEFAULT_DISTRICTS)) { if (!map[id]?.length) map[id] = defs; else { for (const d of defs) { if (!map[id].find((x: SubRegion) => x.name === d.name)) map[id].push(d) } } }; setDistricts(map) } }).catch(() => {}) }, [])
   useEffect(() => { fetch('/api/routes').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, SubRegion[]> = {}; for (const [rid, list] of Object.entries(j.data as Record<string, any[]>)) { map[rid] = list.map((s: any) => ({ name: s.name, drawn: !!s.drawn, vertices: s.vertices || [] })) }; setRoutes(map) } }).catch(() => {}) }, [])
-  useEffect(() => { fetch('/api/worlds').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, World[]> = {}; for (const w of j.data) { const oname = w.owner_name || w.district_name; const key = `${w.region_id}/${oname}`; if (!map[key]) map[key] = []; map[key].push({ name: w.name, position: w.position || [0, 0], stars: w.stars || [], planetCount: 0, population: '', affiliation: w.affiliation || '', description: w.description || '', planets: w.planets || [] }) }; setWorlds(map) } }).catch(() => {}) }, [])
+  useEffect(() => { fetch('/api/worlds').then(r => r.json()).then(j => { if (j.code === 200 && j.data) { const map: Record<string, World[]> = {}; for (const w of j.data) { const oname = w.owner_name || w.district_name; const key = `${w.region_id}/${oname}`; if (!map[key]) map[key] = []; map[key].push({ name: w.name, position: w.position ?? null, stars: w.stars || [], planetCount: 0, population: '', affiliation: w.affiliation || '', description: w.description || '', planets: w.planets || [] }) }; setWorlds(map) } }).catch(() => {}) }, [])
   useEffect(() => { if (regionNationId) fetch(`/api/regions?nation=${regionNationId}`).then(r => r.json()).then(j => { if (j.code === 200 && j.data) setRegionList(j.data) }).catch(() => {}) }, [regionNationId])
   useEffect(() => { if (distNationId) fetch(`/api/regions?nation=${distNationId}`).then(r => r.json()).then(j => { if (j.code === 200 && j.data) { setDistRegionList(j.data); if (!distRegionId && j.data.length) setDistRegionId(j.data[0].region_id) } }).catch(() => {}) }, [distNationId])
   useEffect(() => { if (distRegionId) setCollapsedDists(new Set((districts[distRegionId] || []).map(s => s.name))) }, [distRegionId])
@@ -199,7 +200,7 @@ export default function RegionEditorPage() {
   const handleCreateWorld = (districtName: string) => {
     if (!distRegionId) return
     const wk = `${distRegionId}/${districtName}`
-    const w: World = { name: '', position: [0, 0], stars: [{ name: '', type: 'G', color: '#ffcc44' }], planetCount: 0, population: '', affiliation: '', description: '', planets: [] }
+    const w: World = { name: '', position: null, stars: [{ name: '', type: 'G', color: '#ffcc44' }], planetCount: 0, population: '', affiliation: '', description: '', planets: [] }
     setWorlds(prev => ({ ...prev, [wk]: [...(prev[wk] || []), w] }))
     // 进入放置模式
     setPlaceWorldKey(wk)
@@ -218,16 +219,16 @@ export default function RegionEditorPage() {
   const handleWorldPlace = useCallback((v: THREE.Vector3) => {
     if (!placeWorldKey) return
     const point: [number, number] = [parseFloat(v.x.toFixed(2)), parseFloat(v.z.toFixed(2))]
-    setWorlds(prev => {
-      const list = [...(prev[placeWorldKey] || [])]
-      const emptyIdx = list.findIndex(w => !w.position || (w.position[0] === 0 && w.position[1] === 0))
-      if (emptyIdx >= 0) list[emptyIdx] = { ...list[emptyIdx], position: point }
-      return { ...prev, [placeWorldKey]: list }
-    })
     const key = placeWorldKey
-    const idx = (worlds[placeWorldKey] || []).findIndex(w => !w.position || (w.position[0] === 0 && w.position[1] === 0))
+    const placedIdx = (worlds[key] || []).findIndex(w => w.position == null)
+    setWorlds(prev => {
+      const list = [...(prev[key] || [])]
+      const i = list.findIndex(w => w.position == null)
+      if (i >= 0) list[i] = { ...list[i], position: point }
+      return { ...prev, [key]: list }
+    })
     setPlaceWorldKey(null)
-    setEditingWorld({ key, idx: idx >= 0 ? idx : 0 })
+    setEditingWorld({ key, idx: placedIdx >= 0 ? placedIdx : 0 })
   }, [placeWorldKey, worlds])
 
   const handleEditWorld = (districtName: string, worldName: string) => {
@@ -291,7 +292,7 @@ export default function RegionEditorPage() {
     if (!distRegionId) return
     const wk = `${distRegionId}/${districtName}`
     setWorlds(prev => ({ ...prev, [wk]: (prev[wk] || []).filter(w => w.name !== worldName) }))
-    fetch(`/api/worlds/${distRegionId}/${districtName}/${encodeURIComponent(worldName)}`, { method: 'DELETE' }).catch(() => {})
+    fetch(`/api/worlds/${encodeURIComponent(distRegionId)}/${encodeURIComponent(districtName)}/${encodeURIComponent(worldName)}`, { method: 'DELETE' }).catch(() => {})
   }
 
   // ═══════════════════════════════════════════
@@ -408,7 +409,7 @@ function HelpBox() {
   return (
     <div style={{ background: 'rgba(4,14,22,0.8)', backdropFilter: 'blur(10px)', border: '1px solid rgba(180,210,240,0.1)', borderRadius: 8, padding: '8px 12px', fontSize: 11, lineHeight: 1.9, color: 'rgba(140, 190, 210, 0.66)', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
       <div style={{ fontSize: 10, color: 'rgba(60, 160, 255, 0.66)', marginBottom: 2, letterSpacing: '0.1em', fontWeight: 600 }}>绘制说明</div>
-      点击星图 → 放置顶点<br />撤销按钮 → 移除上一点<br />空格＋拖拽 → 平移<br />滚轮 → 缩放
+      点击星图 → 放置顶点<br />撤销按钮 → 移除上一点<br />左键拖拽 → 平移<br />滚轮 → 缩放
     </div>
   )
 }
@@ -445,7 +446,7 @@ function NationPopup({ nations, selectedNationId, nationColor, setSelectedNation
   )
 }
 
-function RegionPopup({ nations, regionNationId, regionList, selectedRegionId, setRegionNationId, setSelectedRegionId, handleNewRegion, handleUndoRegion, handleDeleteRegion }: any) {
+function RegionPopup({ nations, regionNationId, regionList, selectedRegionId, setRegionNationId, setSelectedRegionId, setRegionList, handleNewRegion, handleUndoRegion, handleDeleteRegion }: any) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {/* 选择国家 */}
@@ -469,7 +470,7 @@ function RegionPopup({ nations, regionNationId, regionList, selectedRegionId, se
               const sel = r.region_id === selectedRegionId
               return (
                 <div key={r.region_id} onClick={() => setSelectedRegionId(sel ? null : r.region_id)} style={{ padding: '10px 12px', borderRadius: 7, cursor: 'pointer', border: sel ? '1px solid rgba(60,160,255,0.25)' : '1px solid rgba(60,160,255,0.05)', background: sel ? 'rgba(60,160,255,0.05)' : 'rgba(255,255,255,0.015)', display: 'flex', alignItems: 'center', gap: 8, transition: 'all 0.15s', userSelect: 'none' }}>
-                  <input type="color" value={r.color || '#f87171'} onClick={e => e.stopPropagation()} onChange={e => { fetch(`/api/regions/${r.region_id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: r.name, vertices: r.vertices, nation_id: r.nation_id, color: e.target.value }) }).catch(() => {}); (r as any).color = e.target.value }} style={{ width: 18, height: 18, borderRadius: 4, border: '1px solid rgba(60,160,255,0.12)', cursor: 'pointer', padding: 0, background: 'transparent' }} />
+                  <input type="color" value={r.color || '#f87171'} onClick={e => e.stopPropagation()} onChange={e => { const color = e.target.value; fetch(`/api/regions/${r.region_id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ color }) }).catch(() => {}); setRegionList((prev: any[]) => prev.map(x => x.region_id === r.region_id ? { ...x, color } : x)) }} style={{ width: 18, height: 18, borderRadius: 4, border: '1px solid rgba(60,160,255,0.12)', cursor: 'pointer', padding: 0, background: 'transparent' }} />
                   <span style={{ fontSize: 13, color: sel ? 'rgba(210,225,240,0.8)' : 'rgba(180,200,220,0.5)', fontWeight: sel ? 600 : 400, flex: 1 }}>{r.name}</span>
                   <span style={{ fontSize: 10, color: 'rgba(60, 160, 255, 0.55)' }}>{(r.vertices || []).length}点</span>
                 </div>
@@ -663,6 +664,8 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
   const [description, setDescription] = useState('')
   const [importantWorlds, setImportantWorlds] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  // 保留已绘制的多边形顶点：本弹窗只编辑属性，保存时必须回传，否则会被覆盖为空
+  const [vertices, setVertices] = useState<[number, number][]>([])
 
   useEffect(() => {
     setLoading(true)
@@ -680,6 +683,7 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
           setOtherWorlds(d.other_worlds || '')
           setPopulation(d.population || '')
           setDescription(d.description || '')
+          setVertices(Array.isArray(d.vertices) ? d.vertices : [])
         }
       }
       if (wj.code === 200 && wj.data) {
@@ -696,8 +700,8 @@ function DistrictEditPopup({ districtName, regionId, onClose }: { districtName: 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: districtName,
-        drawn: true,
-        vertices: [],
+        drawn: vertices.length > 0,
+        vertices,
         capital,
         inner_worlds: innerWorlds,
         outer_worlds: outerWorlds,

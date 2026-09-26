@@ -2,12 +2,13 @@ import { useState, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { haloTex32, STAR_OFFSETS } from './utils'
 
-const Y_PLANE = 0.4
+// 高于航道线（0.38 + 0.02 = 0.40），避免共面导致的 z-fighting 闪烁
+const Y_PLANE = 0.42
 
 interface Planet { name: string; type: string; satellites: { name: string }[] }
 interface WorldStar { name: string; type: string; color: string }
 interface World {
-  name: string; position: [number, number]
+  name: string; position: [number, number] | null
   stars: WorldStar[]; planets: Planet[]
 }
 
@@ -19,7 +20,7 @@ export default function WorldLayer({ visible }: { visible: boolean }) {
       if (j.code === 200 && j.data) {
         const result: { world: World; id: string }[] = []
         for (const w of j.data) {
-          if (w.position && (w.position[0] !== 0 || w.position[1] !== 0)) {
+          if (w.position) {
             result.push({ world: w, id: `${w.region_id}_${w.owner_name || w.district_name}_${w.name}` })
           }
         }
@@ -38,10 +39,12 @@ export default function WorldLayer({ visible }: { visible: boolean }) {
   return (
     <>
       {items.map(({ world, id }) => {
+        if (!world.position) return null
+        const [wx, wz] = world.position
         const stars = world.stars?.length ? world.stars : [{ name: '', type: 'G', color: '#ffcc44' }]
         const offs = STAR_OFFSETS[Math.min(stars.length, 4) - 1] || STAR_OFFSETS[0]
         return stars.slice(0, 4).map((s, si) => (
-          <sprite key={`${id}_s${si}`} position={[world.position[0] + offs[si][0], Y_PLANE + si * 0.005, world.position[1] + offs[si][1]]} scale={[0.025, 0.025, 1]}>
+          <sprite key={`${id}_s${si}`} position={[wx + offs[si][0], Y_PLANE + si * 0.005, wz + offs[si][1]]} scale={[0.025, 0.025, 1]}>
             <spriteMaterial map={tex} color={s.color || '#ffcc44'} transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} />
           </sprite>
         ))
