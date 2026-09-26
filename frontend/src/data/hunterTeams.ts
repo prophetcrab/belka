@@ -71,7 +71,13 @@ const HEADQUARTERS: Record<string, (StarRangerMember | undefined)[]> = {
       name: '五月凛',
       role: '副团长',
     },
-    undefined, undefined,
+    {
+      id: 'elsia',
+      name: '艾尔希娅',
+      role: '副团长',
+      avatar: '/Character/BlazingSun/aelsia_head.png',
+    },
+    undefined,
   ],
   'k_rong/骑士团本部': [
     {
