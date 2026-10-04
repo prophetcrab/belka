@@ -29,6 +29,15 @@ function IconSvg({ config }: { config: ModuleConfig }) {
           <circle cx="24" cy="24" r="2" fill={C} stroke="none" opacity="0.55" />
         </svg>
       )
+    case 'gallery':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} fill="none" stroke={C} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="8" y="11" width="32" height="24" rx="2" opacity="0.7" />
+          <circle cx="17" cy="19" r="2.6" opacity="0.45" />
+          <path d="M10 31 L19 23 L26 29 L32 24 L38 30" opacity="0.5" />
+          <path d="M8 39 L40 39" opacity="0.25" />
+        </svg>
+      )
   }
 }
 

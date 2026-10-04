@@ -296,4 +296,35 @@ MIGRATIONS = [
         );
         CREATE INDEX IF NOT EXISTS idx_archive_keywords ON archive_doc(keywords);
     """),
+    (25, """
+        -- 画廊作品
+        CREATE TABLE IF NOT EXISTS gallery (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            title       TEXT    NOT NULL DEFAULT '',
+            image_url   TEXT    NOT NULL DEFAULT '',
+            category    TEXT    NOT NULL DEFAULT '',
+            description TEXT    NOT NULL DEFAULT '',
+            sort        INTEGER NOT NULL DEFAULT 0,
+            created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+    """),
+    (26, """
+        -- 重建 gallery：旧表为遗留结构（含 character_id 外键、sort_order），字段与现模型不符
+        DROP TABLE IF EXISTS gallery;
+        CREATE TABLE gallery (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            title       TEXT    NOT NULL DEFAULT '',
+            image_url   TEXT    NOT NULL DEFAULT '',
+            category    TEXT    NOT NULL DEFAULT '',
+            description TEXT    NOT NULL DEFAULT '',
+            sort        INTEGER NOT NULL DEFAULT 0,
+            created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+    """),
+    (27, """
+        -- 画廊缩略图：列表网格加载缩略图，大图查看器加载原图
+        ALTER TABLE gallery ADD COLUMN thumb_url TEXT NOT NULL DEFAULT '';
+    """),
 ]

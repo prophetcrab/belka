@@ -3,6 +3,7 @@ import { Routes, Route, useNavigate } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import RegionEditorPage from './pages/regionEditor/RegionEditorPage'
 import LibraryPage from './pages/LibraryPage'
+import GalleryPage from './pages/GalleryPage'
 import OverviewModal from './pages/OverviewModal'
 import SpeciesPanel from './pages/SpeciesPanel'
 import DetailPanel from './pages/DetailPanel'
@@ -46,12 +47,14 @@ export default function App() {
             onOpenSpecies={(category) => setSpeciesCategory(category)}
             onOpenDetail={(item) => setPanelItem(item)}
             onOpenLibrary={() => runPageTransition('/library')}
+            onOpenGallery={() => runPageTransition('/gallery')}
             topDown={topDown}
             onExitTopDown={() => setTopDown(false)}
           />
         } />
         <Route path="/mapdraw" element={<RegionEditorPage />} />
         <Route path="/library" element={<LibraryPage onExit={() => runPageTransition('/')} />} />
+        <Route path="/gallery" element={<GalleryPage onExit={() => runPageTransition('/')} />} />
         <Route path="*" element={<Placeholder title="未知页面" />} />
       </Routes>
 

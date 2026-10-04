@@ -8,6 +8,7 @@ export default function HomePage({
   onOpenSpecies,
   onOpenDetail,
   onOpenLibrary,
+  onOpenGallery,
   topDown,
   onExitTopDown,
 }: {
@@ -15,6 +16,7 @@ export default function HomePage({
   onOpenSpecies: (category: string) => void
   onOpenDetail: (item: ModuleConfig) => void
   onOpenLibrary: () => void
+  onOpenGallery: () => void
   topDown: boolean
   onExitTopDown: () => void
 }) {
@@ -25,6 +27,7 @@ export default function HomePage({
         onOpenSpecies={onOpenSpecies}
         onOpenDetail={onOpenDetail}
         onOpenLibrary={onOpenLibrary}
+        onOpenGallery={onOpenGallery}
         topDown={topDown}
       />
       <GalaxyCanvas topDown={topDown} onExitTopDown={onExitTopDown} />

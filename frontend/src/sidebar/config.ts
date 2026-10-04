@@ -36,6 +36,14 @@ export const MODULES: ModuleConfig[] = [
     color: '#eab308',
     accentColor: '#facc15',
   },
+  {
+    id: 'gallery',
+    label: '画廊',
+    route: '',
+    geometry: 'gallery',
+    color: '#ec4899',
+    accentColor: '#f472b6',
+  },
 ]
 
 /** 每行图标数 */
