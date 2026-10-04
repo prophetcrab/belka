@@ -1,5 +1,6 @@
 import Sidebar from '../sidebar/Sidebar'
 import GalaxyCanvas from '../galaxy/GalaxyCanvas'
+import ImperialClock from '../components/ImperialClock'
 import type { ModuleConfig } from '../types'
 
 export default function HomePage({
@@ -27,6 +28,7 @@ export default function HomePage({
         topDown={topDown}
       />
       <GalaxyCanvas topDown={topDown} onExitTopDown={onExitTopDown} />
+      <ImperialClock hidden={topDown} />
     </div>
   )
 }
