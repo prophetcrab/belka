@@ -2,5 +2,6 @@
 from . import overview, geography
 from . import nation, region, district, route, world
 from . import species
+from . import archive
 
-__all__ = ['overview', 'geography', 'nation', 'region', 'district', 'route', 'world', 'species']
+__all__ = ['overview', 'geography', 'nation', 'region', 'district', 'route', 'world', 'species', 'archive']

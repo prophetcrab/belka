@@ -282,4 +282,18 @@ MIGRATIONS = [
     (23, """
         ALTER TABLE species ADD COLUMN data TEXT;
     """),
+    (24, """
+        -- 大书库文章：以关键字组织，无分类层级
+        CREATE TABLE IF NOT EXISTS archive_doc (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            code        TEXT    NOT NULL DEFAULT '',
+            title       TEXT    NOT NULL,
+            keywords    TEXT    NOT NULL DEFAULT '[]',   -- JSON 数组
+            excerpt     TEXT    NOT NULL DEFAULT '',     -- 摘要/首段
+            content     TEXT    NOT NULL DEFAULT '',     -- 正文
+            created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_archive_keywords ON archive_doc(keywords);
+    """),
 ]
