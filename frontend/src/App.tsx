@@ -4,7 +4,6 @@ import HomePage from './pages/HomePage'
 import RegionEditorPage from './pages/regionEditor/RegionEditorPage'
 import LibraryPage from './pages/LibraryPage'
 import GalleryPage from './pages/GalleryPage'
-import OverviewModal from './pages/OverviewModal'
 import SpeciesPanel from './pages/SpeciesPanel'
 import DetailPanel from './pages/DetailPanel'
 import TransitionOverlay from './components/TransitionOverlay'
@@ -23,7 +22,6 @@ function Placeholder({ title }: { title: string }) {
 }
 
 export default function App() {
-  const [overviewOpen, setOverviewOpen] = useState(false)
   const [speciesCategory, setSpeciesCategory] = useState<string | null>(null)
   const [panelItem, setPanelItem] = useState<ModuleConfig | null>(null)
   const [topDown, setTopDown] = useState(false)
@@ -43,13 +41,13 @@ export default function App() {
       <Routes>
         <Route path="/" element={
           <HomePage
-            onOpenOverview={() => setOverviewOpen(true)}
             onOpenSpecies={(category) => setSpeciesCategory(category)}
             onOpenDetail={(item) => setPanelItem(item)}
-            onOpenLibrary={() => runPageTransition('/library')}
+            onOpenLibrary={(docCode) => runPageTransition(docCode ? `/library?doc=${encodeURIComponent(docCode)}` : '/library')}
             onOpenGallery={() => runPageTransition('/gallery')}
             topDown={topDown}
             onExitTopDown={() => setTopDown(false)}
+            panelOpen={panelItem !== null || speciesCategory !== null}
           />
         } />
         <Route path="/mapdraw" element={<RegionEditorPage />} />
@@ -64,7 +62,6 @@ export default function App() {
         transform: topDown ? 'translateX(60px)' : 'none',
         pointerEvents: topDown ? 'none' : 'auto',
       }}>
-        {overviewOpen && <OverviewModal onClose={() => setOverviewOpen(false)} />}
         {speciesCategory !== null && (
           <SpeciesPanel
             category={speciesCategory}

@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 // ══════════════════════════════════════════════════════════
 // 王庭历（Imperial Calendar）时钟
 //   历法：1 年 = 7 月 × 60 天 = 420 天；日内 24/60/60，与现实同速。
-//   锚点：王庭历 18038 年 1 月 1 日 00:00:00 ⇔ 2026-10-04 00:00:00（现实当地）
+//   锚点：王庭历 18035 年 1 月 1 日 00:00:00 ⇔ 2026-10-04 00:00:00（现实当地）
 //   换算：日期按真实「整天数」推进，时间部分直接取现实本地钟，故 1 王庭秒 = 1 现实秒。
 //   风格：极简线条 + 3D 玻璃悬板 —— 发丝边框、边缘高光、随光标微倾的立体面板。
 // ══════════════════════════════════════════════════════════
 
 /** 锚点对应的现实日期（JS 月份 0-11，9 即十月） */
 const EPOCH_REAL = { y: 2026, m: 9, d: 4 }
-const EPOCH_IMPERIAL_YEAR = 18038
+const EPOCH_IMPERIAL_YEAR = 18035
 const DAYS_PER_MONTH = 60
 const MONTHS_PER_YEAR = 7
 const DAYS_PER_YEAR = DAYS_PER_MONTH * MONTHS_PER_YEAR
@@ -45,7 +45,6 @@ function toImperialDate(now: Date): ImperialDate {
 const pad = (n: number, len = 2) => String(n).padStart(len, '0')
 
 const MONO = 'Consolas, "SF Mono", monospace'
-const SERIF = '"Noto Serif SC", "SimSun", serif'
 const CYAN = '103,232,249'
 const LINE = '214,231,243'
 
@@ -123,16 +122,12 @@ export default function ImperialClock({ hidden = false }: { hidden?: boolean }) 
         transition: 'opacity 0.55s ease, transform 0.55s ease',
       }}
     >
-      <style>{`
-        @keyframes impBlink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
-      `}</style>
-
       <div
         ref={panelRef}
         data-imp-clock
         style={{
           position: 'relative',
-          padding: '18px 26px 20px',
+          padding: '11px 17px 12px',
           transformStyle: 'preserve-3d',
           transformOrigin: '100% 50%',
           // 静态基准姿态写在 JSX 里，保证不依赖 rAF（标签页隐藏时 rAF 会被节流）；
@@ -190,75 +185,25 @@ export default function ImperialClock({ hidden = false }: { hidden?: boolean }) 
           }} />
         ))}
 
-        {/* ===== 内容（略微前浮，强化层次） ===== */}
+          {/* ===== 内容（略微前浮，强化层次） ===== */}
         <div style={{ position: 'relative', transform: 'translateZ(14px)' }}>
-          {/* 标签行 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 11 }}>
-            <span style={{
-              fontFamily: MONO, fontSize: 10, letterSpacing: '0.34em', textTransform: 'uppercase',
-              color: `rgba(${LINE},0.5)`,
-            }}>IMPERIAL TIME</span>
-            <span style={{
-              fontFamily: SERIF, fontSize: 11, letterSpacing: '0.2em',
-              color: `rgba(${LINE},0.72)`,
-            }}>王庭历</span>
-            <span style={{ flex: 1, minWidth: 18 }} />
-            <span style={{
-              width: 5, height: 5, borderRadius: '50%',
-              background: `rgb(${CYAN})`,
-              boxShadow: `0 0 7px rgba(${CYAN},0.7)`,
-              animation: 'impBlink 2s steps(1,end) infinite',
-            }} />
-          </div>
-
-          {/* 发丝分隔线 */}
+          {/* 日期 + 时间：单行，年内同重，时分随行 */}
           <div style={{
-            height: 1, marginBottom: 12,
-            background: `linear-gradient(90deg, rgba(${LINE},0.34), rgba(${LINE},0.14) 70%, transparent)`,
-          }} />
-
-          {/* 日期：主体，年·月·日同重 */}
-          <div style={{
-            display: 'flex', alignItems: 'baseline', gap: 11,
+            display: 'flex', alignItems: 'baseline', gap: 8,
             fontFamily: MONO, fontVariantNumeric: 'tabular-nums',
-            fontSize: 34, fontWeight: 300, lineHeight: 1.05, letterSpacing: '0.1em',
+            fontSize: 21, fontWeight: 300, lineHeight: 1.1, letterSpacing: '0.08em',
             color: `rgba(${LINE},0.96)`,
             textShadow: '0 1px 3px rgba(0,0,0,0.45)',
           }}>
             <span>{pad(d.year, 5)}</span>
-            <span style={{ color: `rgba(${LINE},0.3)`, fontSize: 24 }}>·</span>
+            <span style={{ color: `rgba(${LINE},0.28)`, fontSize: 15 }}>·</span>
             <span>{pad(d.month)}</span>
-            <span style={{ color: `rgba(${LINE},0.3)`, fontSize: 24 }}>·</span>
+            <span style={{ color: `rgba(${LINE},0.28)`, fontSize: 15 }}>·</span>
             <span>{pad(d.day)}</span>
-          </div>
-
-          {/* 时间：辅助级，仅秒位着青 */}
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 7 }}>
-            <span style={{
-              fontFamily: MONO, fontVariantNumeric: 'tabular-nums',
-              fontSize: 15, fontWeight: 300, letterSpacing: '0.08em',
-              color: `rgba(${LINE},0.5)`,
-            }}>
-              {hms}
-              <span style={{ color: `rgba(${CYAN},0.8)` }}>:{sec}</span>
+            <span style={{ width: 1, height: 12, background: `rgba(${LINE},0.2)`, alignSelf: 'center' }} />
+            <span style={{ fontSize: 13, fontWeight: 300, letterSpacing: '0.06em', color: `rgba(${LINE},0.5)` }}>
+              {hms}<span style={{ color: `rgba(${CYAN},0.8)` }}>:{sec}</span>
             </span>
-            <span style={{ width: 1, height: 10, background: `rgba(${LINE},0.2)` }} />
-            <span style={{
-              fontFamily: SERIF, fontSize: 11.5, letterSpacing: '0.14em',
-              color: `rgba(${LINE},0.42)`,
-            }}>{d.month} 月 {d.day} 日</span>
-          </div>
-
-          {/* 月份刻度：7 段发丝线，当前月着青 */}
-          <div style={{ display: 'flex', gap: 4, marginTop: 13 }}>
-            {Array.from({ length: MONTHS_PER_YEAR }, (_, i) => (
-              <span key={i} style={{
-                width: 16, height: 2,
-                background: i === d.month - 1
-                  ? `rgba(${CYAN},0.9)`
-                  : `rgba(${LINE},0.16)`,
-              }} />
-            ))}
           </div>
         </div>
       </div>

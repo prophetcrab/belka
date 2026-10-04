@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { fetchDocs, fetchKeywords, type ArchiveDoc, type KeywordCount } from '../library/archiveData'
 
 // ══════════════════════════════════════════════════════════
@@ -272,13 +273,24 @@ function ReaderView({ doc, onBack, onKeyword }: {
           <div style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.16em', color: `rgba(${LINE},0.3)` }}>（本文暂无正文）</div>
         ) : cards ? (
           <CardBlocks content={doc.content} />
-        ) : paras.map((p, i) => (
-          <p key={i} style={{
-            margin: i === 0 ? 0 : '1.1em 0 0',
-            fontFamily: SERIF, fontSize: 'clamp(13.5px, 0.98vw, 16.5px)', lineHeight: 2.05,
-            letterSpacing: '0.03em', color: `rgba(${LINE},0.82)`, whiteSpace: 'pre-wrap',
-          }}>{p}</p>
-        ))}
+        ) : paras.map((p, i) => {
+          // 散文正文中的 "## 标题" 行渲染为小节标题
+          const h = p.match(/^#{1,3}\s+(.+)$/)
+          if (h) return (
+            <h3 key={i} style={{
+              margin: i === 0 ? 0 : '1.9em 0 0',
+              fontFamily: SERIF, fontSize: 'clamp(16px, 1.15vw, 20px)', fontWeight: 600,
+              letterSpacing: '0.08em', lineHeight: 1.5, color: '#e6f1fa',
+            }}>{h[1]}</h3>
+          )
+          return (
+            <p key={i} style={{
+              margin: i === 0 ? 0 : '1.1em 0 0',
+              fontFamily: SERIF, fontSize: 'clamp(13.5px, 0.98vw, 16.5px)', lineHeight: 2.05,
+              letterSpacing: '0.03em', color: `rgba(${LINE},0.82)`, whiteSpace: 'pre-wrap',
+            }}>{p}</p>
+          )
+        })}
       </div>
     </div>
   )
@@ -293,12 +305,15 @@ export default function LibraryPage({ onExit }: { onExit?: () => void }) {
   const [kwIndex, setKwIndex] = useState<KeywordCount[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
   const leftXRef = useRef<HTMLDivElement>(null)
   const leftYRef = useRef<HTMLDivElement>(null)
   const rightXRef = useRef<HTMLDivElement>(null)
   const rightYRef = useRef<HTMLDivElement>(null)
   const cur = useRef({ lx: BASE.x, ly: BASE.y, rx: BASE.x, ry: -BASE.y })
   const tgt = useRef({ lx: BASE.x, ly: BASE.y, rx: BASE.x, ry: -BASE.y })
+  // 深链 ?doc=史·023 → 打开对应文章；只消费一次，避免用户返回列表后被拽回
+  const pendingDoc = useRef<string | null>(searchParams.get('doc'))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -367,6 +382,23 @@ export default function LibraryPage({ onExit }: { onExit?: () => void }) {
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
   }, [activeKeyword])
+
+  // 深链打开：文档列表就绪后，按编号打开目标文章并清除 URL 参数
+  useEffect(() => {
+    const code = pendingDoc.current
+    if (!code || docs.length === 0) return
+    const hit = docs.find(d => d.code === code)
+    if (hit) {
+      setSelectedDoc(hit.id)
+      setOpenDoc(hit)
+    }
+    pendingDoc.current = null
+    if (searchParams.has('doc')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('doc')
+      setSearchParams(next, { replace: true })
+    }
+  }, [docs, searchParams, setSearchParams])
 
   return (
     <div style={{

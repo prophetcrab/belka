@@ -4,26 +4,26 @@ import ImperialClock from '../components/ImperialClock'
 import type { ModuleConfig } from '../types'
 
 export default function HomePage({
-  onOpenOverview,
   onOpenSpecies,
   onOpenDetail,
   onOpenLibrary,
   onOpenGallery,
   topDown,
   onExitTopDown,
+  panelOpen = false,
 }: {
-  onOpenOverview: () => void
   onOpenSpecies: (category: string) => void
   onOpenDetail: (item: ModuleConfig) => void
-  onOpenLibrary: () => void
+  onOpenLibrary: (docCode?: string) => void
   onOpenGallery: () => void
   topDown: boolean
   onExitTopDown: () => void
+  /** 右侧详情/物种面板开启时，隐藏时钟 HUD，避免与面板重叠 */
+  panelOpen?: boolean
 }) {
   return (
     <div className="relative w-full h-full bg-black overflow-hidden">
       <Sidebar
-        onOpenOverview={onOpenOverview}
         onOpenSpecies={onOpenSpecies}
         onOpenDetail={onOpenDetail}
         onOpenLibrary={onOpenLibrary}
@@ -31,7 +31,7 @@ export default function HomePage({
         topDown={topDown}
       />
       <GalaxyCanvas topDown={topDown} onExitTopDown={onExitTopDown} />
-      <ImperialClock hidden={topDown} />
+      <ImperialClock hidden={topDown || panelOpen} />
     </div>
   )
 }

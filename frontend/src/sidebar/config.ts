@@ -7,10 +7,11 @@ export const MODULES: ModuleConfig[] = [
   {
     id: 'world',
     label: '帝国简史',
-    route: '/world',
+    route: '',
     geometry: 'icosahedron',
     color: '#7c3aed',
     accentColor: '#a78bfa',
+    docCode: '史·023',
   },
   {
     id: 'knights',

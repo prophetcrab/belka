@@ -17,11 +17,10 @@ const PER_PAGE = COLUMNS * ROWS
 
 import { SUB_MENUS } from '../data/navigation'
 
-export default function Sidebar({ onOpenOverview, onOpenSpecies, onOpenDetail, onOpenLibrary, onOpenGallery, topDown }: {
-  onOpenOverview: () => void
+export default function Sidebar({ onOpenSpecies, onOpenDetail, onOpenLibrary, onOpenGallery, topDown }: {
   onOpenSpecies: (category: string) => void
   onOpenDetail: (item: ModuleConfig) => void
-  onOpenLibrary: () => void
+  onOpenLibrary: (docCode?: string) => void
   onOpenGallery: () => void
   topDown: boolean
 }) {
@@ -186,7 +185,7 @@ export default function Sidebar({ onOpenOverview, onOpenSpecies, onOpenDetail, o
                   item.type === 'module' && item.config ? (
                     <ModuleIcon key={item.config.id} config={item.config}
                       onClick={() => {
-                        if (item.config!.id === 'world') onOpenOverview()
+                        if (item.config!.id === 'world') onOpenLibrary(item.config!.docCode)
                         else if (item.config!.id === 'species') setSubMenu('species')
                         else if (item.config!.id === 'knights') setSubMenu('knights')
                         else if (item.config!.id === 'library') onOpenLibrary()

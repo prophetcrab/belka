@@ -327,4 +327,8 @@ MIGRATIONS = [
         -- 画廊缩略图：列表网格加载缩略图，大图查看器加载原图
         ALTER TABLE gallery ADD COLUMN thumb_url TEXT NOT NULL DEFAULT '';
     """),
+    (28, """
+        -- 简史并入大书库（史·023），首页弹窗与其数据源废弃
+        DROP TABLE IF EXISTS overview;
+    """),
 ]
