@@ -130,12 +130,103 @@ function FileIcon({ color, size = 30 }: { color: string; size?: number }) {
   )
 }
 
+/** 结构化正文：分组的卡片式清单（编制表/规格表）
+ *  "## 分组标题" 起分组，"# 卡片标题" 起卡片，"标签：值" 作条目，"总计：X" 作徽标 */
+interface DataEntry { label: string; value: string }
+interface DataCard { title: string; badge?: string; entries: DataEntry[]; featured?: boolean }
+interface DataSection { title: string; cards: DataCard[] }
+
+/** 判断正文是否为卡片式结构（含 "# " 标题行） */
+function hasCards(content: string): boolean {
+  return /(^|\n)#\s/.test(content || '')
+}
+
+/** 解析正文为分组卡片 */
+function parseSections(content: string): { sections: DataSection[]; bare: DataCard[] } {
+  const blocks = (content || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean)
+  const sections: DataSection[] = []
+  const bare: DataCard[] = []
+  let cur: DataSection | null = null
+
+  const parseCard = (block: string, featured: boolean): DataCard => {
+    const lines = block.split('\n').map(s => s.trim()).filter(Boolean)
+    let rest = lines, title = ''
+    if (lines[0].startsWith('#') && !lines[0].startsWith('##')) { title = lines[0].replace(/^#\s*/, ''); rest = lines.slice(1) }
+    const entries: DataEntry[] = []
+    let badge: string | undefined
+    for (const ln of rest) {
+      // 编号行（注记条目）整行为正文
+      if (/^\d+[.、)]/.test(ln)) { entries.push({ label: '', value: ln }); continue }
+      const m = ln.match(/^([^：:]{1,40})[：:]\s*(.*)$/)
+      if (!m) { entries.push({ label: '', value: ln }); continue }
+      const label = m[1].trim(), value = m[2].trim()
+      if (/^(总计|合计)$/.test(label)) { badge = value; continue }
+      // 过长的「标签」实为整句，整行显示
+      if (label.length > 16) { entries.push({ label: '', value: ln }); continue }
+      entries.push({ label, value })
+    }
+    return { title, badge, entries, featured }
+  }
+
+  for (const block of blocks) {
+    if (block.startsWith('##')) {
+      cur = { title: block.replace(/^##\s*/, ''), cards: [] }
+      sections.push(cur)
+      continue
+    }
+    const head = block.split('\n')[0].replace(/^#\s*/, '').trim()
+    const card = parseCard(block, /总部$/.test(head) || /^注\s*\d/.test(head))
+    if (cur) cur.cards.push(card); else bare.push(card)
+  }
+  return { sections, bare }
+}
+
+/** 分组卡片渲染 */
+function CardBlocks({ content }: { content: string }) {
+  const { sections, bare } = parseSections(content)
+
+  const renderCard = (c: DataCard, i: number) => (
+    <section key={i} className={`data-card${c.featured ? ' data-card--wide' : ''}`}>
+      <header className="data-card-head">
+        <span className="data-card-title">{c.title}</span>
+        {c.badge && <span className="data-card-badge">{c.badge}</span>}
+      </header>
+      <div className="data-card-body">
+        {c.entries.map((e, j) => (
+          e.label
+            ? <div key={j} className="data-row">
+                <span className="data-k">{e.label}</span>
+                <span className="data-v">{e.value || '—'}</span>
+              </div>
+            : <div key={j} className="data-full">{e.value}</div>
+        ))}
+      </div>
+    </section>
+  )
+
+  return (
+    <>
+      {sections.map((sec, si) => {
+        const hasFeatured = sec.cards.some(c => c.featured)
+        return (
+          <div key={si} className="data-section">
+            <div className="data-section-head">{sec.title}</div>
+            <div className={`data-grid${hasFeatured ? ' data-grid--command' : ''}`}>{sec.cards.map(renderCard)}</div>
+          </div>
+        )
+      })}
+      {bare.length > 0 && <div className="data-grid">{bare.map(renderCard)}</div>}
+    </>
+  )
+}
+
 /** 阅读页：占据右侧主面板的内容区（非浮层），顶部带返回 */
 function ReaderView({ doc, onBack, onKeyword }: {
   doc: ArchiveDoc; onBack: () => void; onKeyword: (k: string) => void
 }) {
-  // 正文按空行切段渲染
+  // 正文按空行切段渲染；含 "# " 标题时走卡片式渲染
   const paras = (doc.content || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean)
+  const cards = hasCards(doc.content || '')
 
   return (
     <div
@@ -179,6 +270,8 @@ function ReaderView({ doc, onBack, onKeyword }: {
 
         {paras.length === 0 ? (
           <div style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.16em', color: `rgba(${LINE},0.3)` }}>（本文暂无正文）</div>
+        ) : cards ? (
+          <CardBlocks content={doc.content} />
         ) : paras.map((p, i) => (
           <p key={i} style={{
             margin: i === 0 ? 0 : '1.1em 0 0',
@@ -318,6 +411,72 @@ export default function LibraryPage({ onExit }: { onExit?: () => void }) {
         .lib-kwrow { display: flex; align-items: baseline; justify-content: space-between; padding: clamp(7px, 0.6vh, 10px) 0; cursor: pointer; border-bottom: 1px solid rgba(${LINE},0.08); }
         .lib-kwrow-name { font-size: clamp(12.5px, 0.9vw, 15.5px); letter-spacing: 0.06em; }
         .lib-kwrow-count { font-family: ${MONO}; font-size: clamp(9.5px, 0.68vw, 12px); }
+        /* 卡片式数据版面（编制表 / 规格表） */
+        .data-section + .data-section { margin-top: clamp(22px, 2.2vw, 34px); }
+        .data-section-head {
+          display: flex; align-items: center; gap: 12px;
+          font-family: ${MONO}; font-size: clamp(10.5px, 0.76vw, 13px);
+          letter-spacing: 0.24em; color: rgba(${CYAN},0.8);
+          margin-bottom: clamp(10px, 1vw, 16px);
+        }
+        .data-section-head::after {
+          content: ''; flex: 1; height: 1px;
+          background: linear-gradient(90deg, rgba(${CYAN},0.35), rgba(${LINE},0.04));
+        }
+        .data-grid {
+          display: grid; gap: clamp(10px, 1vw, 16px);
+          grid-template-columns: repeat(auto-fill, minmax(clamp(260px, 22vw, 340px), 1fr));
+          align-items: start;
+        }
+        .data-card {
+          border: 1px solid rgba(${LINE},0.14); border-radius: 10px;
+          background: linear-gradient(158deg, rgba(${LINE},0.045), rgba(${LINE},0.015));
+          overflow: hidden;
+        }
+        /* 三级指挥机关：更宽的三列，带青色强调线 */
+        .data-grid--command { grid-template-columns: repeat(auto-fit, minmax(clamp(340px, 30vw, 460px), 1fr)); }
+        .data-card--wide {
+          border-color: rgba(${CYAN},0.3);
+          box-shadow: 0 0 30px -18px rgba(${CYAN},0.5);
+        }
+        .data-card--wide .data-card-head { background: rgba(${CYAN},0.09); }
+        .data-card-head {
+          display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+          padding: 11px 15px; border-bottom: 1px solid rgba(${LINE},0.12);
+          background: rgba(${CYAN},0.05);
+        }
+        .data-card-title {
+          font-family: ${SERIF}; font-size: clamp(14px, 0.98vw, 16.5px); font-weight: 600;
+          letter-spacing: 0.06em; color: #eef6fc;
+        }
+        .data-card-badge {
+          flex-shrink: 0; font-family: ${MONO}; font-size: clamp(10px, 0.72vw, 12.5px);
+          letter-spacing: 0.04em; color: rgba(${CYAN},0.95);
+          border: 1px solid rgba(${CYAN},0.3); border-radius: 999px; padding: 2px 9px;
+          white-space: nowrap;
+        }
+        .data-card-body { padding: 8px 15px 12px; }
+        .data-row {
+          display: flex; gap: 14px; align-items: baseline;
+          padding: 5px 0; border-bottom: 1px dashed rgba(${LINE},0.06);
+        }
+        .data-row:last-child { border-bottom: none; }
+        .data-k {
+          flex: 0 0 auto; width: 10em; box-sizing: border-box;
+          font-family: ${SERIF}; font-size: clamp(12px, 0.84vw, 14px);
+          letter-spacing: 0.02em; color: rgba(${LINE},0.52);
+        }
+        .data-v {
+          flex: 1; min-width: 0; word-break: break-word;
+          font-family: ${MONO}; font-size: clamp(11.5px, 0.8vw, 13px);
+          letter-spacing: 0.01em; color: rgba(${LINE},0.9);
+        }
+        .data-full {
+          padding: 5px 0; border-bottom: 1px dashed rgba(${LINE},0.06);
+          font-family: ${SERIF}; font-size: clamp(12px, 0.84vw, 14px); line-height: 1.85;
+          letter-spacing: 0.02em; color: rgba(${LINE},0.72);
+        }
+        .data-full:last-child { border-bottom: none; }
         /* 行的负边距会让内容略宽于容器，禁止横向滚动以免出现横向滚动条 */
         .lib-feed { overflow-x: hidden; }
         .lib-feed::-webkit-scrollbar { width: 6px; }
@@ -365,10 +524,6 @@ export default function LibraryPage({ onExit }: { onExit?: () => void }) {
               style={{ fontFamily: MONO, fontSize: 'clamp(10px, 0.7vw, 12.5px)', letterSpacing: '0.18em', color: `rgba(${LINE},0.45)`, cursor: 'pointer' }}>清除</span>
           </span>
         )}
-
-        <span style={{ fontFamily: MONO, fontSize: 'clamp(10px, 0.7vw, 12.5px)', letterSpacing: '0.2em', color: `rgba(${LINE},0.58)` }}>
-          {totalDocs} 篇 · {kwIndex.length} 关键词
-        </span>
       </div>
 
       {/* ── 两块 3D 悬板 ── */}
