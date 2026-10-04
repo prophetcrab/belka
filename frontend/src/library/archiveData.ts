@@ -1,53 +1,67 @@
 /**
- * 大书库档案数据 —— 一级主词条（分类）与二级条目
+ * 大书库 —— 前端 API 层
  *
- * 【当前状态】刻意留空。
- *   分类与词条由使用者自行编入；填入后页面会自动恢复一级文件夹墙
- *   与二级条目索引，无需改动 LibraryPage.tsx。
- *
- * 【如何填】按 ArchiveCategory 结构往 CATEGORIES 里补充即可：
- *
- *   {
- *     id: 'world',            // 唯一标识（用于展开状态与“其他分类”跳转）
- *     code: '01',             // 顶签上的总目编号
- *     char: '理',             // 二级条目编号前缀（理·001）
- *     name: '世界之理',        // 卷宗名
- *     en: 'MAGIC & ORDER',    // 副题（顶栏与二级标题右侧小字）
- *     groups: [
- *       {
- *         id: 'magic',
- *         name: '魔法体系',
- *         entries: [{ title: '银河魔法流派' }, { title: '贝尔卡魔法' }],
- *       },
- *     ],
- *   }
+ * 文章存于后端 archive_doc 表（以关键字组织，无分类层级）。
+ * 数据用 seed 脚本或 POST /api/archive-docs 灌入，此处只负责读写。
  */
 
-export interface ArchiveEntry {
+export interface ArchiveDoc {
+  id: number
+  code: string          // 编号，如 理·001（可留空）
   title: string
-  note?: string
+  keywords: string[]
+  excerpt: string       // 摘要/首段，用于列表展示
+  content: string       // 正文
+  created_at?: string
+  updated_at?: string
 }
 
-export interface ArchiveGroup {
-  id: string
+/** 新建/更新时提交的字段（id 由后端分配） */
+export type ArchiveDocInput = Partial<Omit<ArchiveDoc, 'id' | 'created_at' | 'updated_at'>>
+
+export interface KeywordCount {
   name: string
-  entries: ArchiveEntry[]
+  count: number
 }
 
-export interface ArchiveCategory {
-  id: string
-  code: string      // 总目编号 01-07
-  char: string      // 卷宗字号（史·001）
-  name: string
-  en: string
-  groups: ArchiveGroup[]
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init)
+  const json = await res.json()
+  if (json.code !== 200) throw new Error(json.message || '请求失败')
+  return json.data as T
 }
 
-/** 一级主词条。留空时页面显示「库中暂无卷宗」空态。 */
-export const CATEGORIES: ArchiveCategory[] = []
-
-export function categoryVolumes(c: ArchiveCategory): number {
-  return c.groups.reduce((a, g) => a + g.entries.length, 0)
+/** 文章列表，可按关键字过滤 */
+export function fetchDocs(keyword?: string): Promise<ArchiveDoc[]> {
+  const q = keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''
+  return request<ArchiveDoc[]>(`/api/archive-docs${q}`)
 }
 
-export const TOTAL_VOLUMES = CATEGORIES.reduce((a, c) => a + categoryVolumes(c), 0)
+/** 关键字索引（含出现次数） */
+export function fetchKeywords(): Promise<KeywordCount[]> {
+  return request<KeywordCount[]>('/api/archive-keywords')
+}
+
+export function fetchDoc(id: number): Promise<ArchiveDoc> {
+  return request<ArchiveDoc>(`/api/archive-docs/${id}`)
+}
+
+export function createDoc(body: ArchiveDocInput): Promise<{ id: number }> {
+  return request<{ id: number }>('/api/archive-docs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function updateDoc(id: number, body: ArchiveDocInput): Promise<null> {
+  return request<null>(`/api/archive-docs/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteDoc(id: number): Promise<null> {
+  return request<null>(`/api/archive-docs/${id}`, { method: 'DELETE' })
+}
