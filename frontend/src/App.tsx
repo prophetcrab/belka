@@ -43,7 +43,7 @@ export default function App() {
           <HomePage
             onOpenSpecies={(category) => setSpeciesCategory(category)}
             onOpenDetail={(item) => setPanelItem(item)}
-            onOpenLibrary={(docCode) => runPageTransition(docCode ? `/library?doc=${encodeURIComponent(docCode)}` : '/library')}
+            onOpenLibrary={() => runPageTransition('/library')}
             onOpenGallery={() => runPageTransition('/gallery')}
             topDown={topDown}
             onExitTopDown={() => setTopDown(false)}

@@ -20,7 +20,7 @@ import { SUB_MENUS } from '../data/navigation'
 export default function Sidebar({ onOpenSpecies, onOpenDetail, onOpenLibrary, onOpenGallery, topDown }: {
   onOpenSpecies: (category: string) => void
   onOpenDetail: (item: ModuleConfig) => void
-  onOpenLibrary: (docCode?: string) => void
+  onOpenLibrary: () => void
   onOpenGallery: () => void
   topDown: boolean
 }) {
@@ -185,8 +185,7 @@ export default function Sidebar({ onOpenSpecies, onOpenDetail, onOpenLibrary, on
                   item.type === 'module' && item.config ? (
                     <ModuleIcon key={item.config.id} config={item.config}
                       onClick={() => {
-                        if (item.config!.id === 'world') onOpenLibrary(item.config!.docCode)
-                        else if (item.config!.id === 'species') setSubMenu('species')
+                        if (item.config!.id === 'species') setSubMenu('species')
                         else if (item.config!.id === 'knights') setSubMenu('knights')
                         else if (item.config!.id === 'library') onOpenLibrary()
                         else if (item.config!.id === 'gallery') onOpenGallery()

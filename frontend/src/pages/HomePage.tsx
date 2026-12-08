@@ -14,7 +14,7 @@ export default function HomePage({
 }: {
   onOpenSpecies: (category: string) => void
   onOpenDetail: (item: ModuleConfig) => void
-  onOpenLibrary: (docCode?: string) => void
+  onOpenLibrary: () => void
   onOpenGallery: () => void
   topDown: boolean
   onExitTopDown: () => void
