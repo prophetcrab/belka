@@ -66,7 +66,7 @@ const hazeFrag = /* glsl */ `
 const ARM_COUNT = 4
 const STRANDS_PER_ARM = 6 // 每臂多条子束 → 不规则边缘 + 加粗
 const PARTICLES_PER_STRAND = 350 // 每束粒子数（总臂粒子数不变）
-const DISK_PARTICLES = 42000 // 臂间盘面（外圈加量）
+const DISK_PARTICLES = 150000 // 臂间盘面（提高密度换更细的颗粒；单颗亮度同比压暗）
 const CORE_R = 0.6 // 旋臂起始半径
 const MAX_R = 7.5 // 旋臂末端半径
 const WINDING = 0.55 // 缠绕紧密度（越大臂越紧）
@@ -201,7 +201,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
       const t = Math.min(r / MAX_R, 1)
       const c = gradientColor(t)
       // 盘星略暗于臂星
-      const bv = 0.32 + Math.random() * 0.72
+      const bv = (0.32 + Math.random() * 0.72) * 0.26
       col[i * 3] = c.r * bv
       col[i * 3 + 1] = c.g * bv
       col[i * 3 + 2] = c.b * bv

@@ -33,8 +33,8 @@ const bulgeFrag = /* glsl */ `
 // ============================================================
 // 参数
 // ============================================================
-const BULGE = 5000 // 核球粒子（减少）
-const HALO = 1500 // 外层过渡粒子
+const BULGE = 1200 // 核球粒子（降低核心密度，避免亮成一团）
+const HALO = 400 // 外层过渡粒子
 const FLAT = 0.2 // Y 轴压扁比
 
 // 指数衰减椭球分布
@@ -100,24 +100,24 @@ export default function GalaxyCore({ rotate = true }: { rotate?: boolean }) {
     <group>
       {/* ====== 第一层：中心黑洞/吸积盘亮点（加大） ====== */}
       <mesh ref={coreRef}>
-        <sphereGeometry args={[0.18, 32, 32]} />
+        <sphereGeometry args={[0.08, 32, 32]} />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
 
       {/* ====== 第二层：弥散辉光晕（Sprite 叠加） ====== */}
       {/* 紧致内光晕 —— 包裹黑洞区域的强光 */}
       <sprite scale={[0.9, 0.9, 1]}>
-        <spriteMaterial map={gTex} color="#e8f0ff" transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <spriteMaterial map={gTex} color="#e8f0ff" transparent opacity={0.30} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       <sprite scale={[1.5, 1.5, 1]}>
-        <spriteMaterial map={gTex} color="#ffffff" transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <spriteMaterial map={gTex} color="#ffffff" transparent opacity={0.18} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       {/* 中距离过渡光晕（收紧，避免银心糊成一片） */}
       <sprite scale={[2.4, 2.4, 1]}>
-        <spriteMaterial map={gTex} color="#ffe8cc" transparent opacity={0.12} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <spriteMaterial map={gTex} color="#ffe8cc" transparent opacity={0.08} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       <sprite scale={[4.0, 4.0, 1]}>
-        <spriteMaterial map={gTex} color="#ffcc80" transparent opacity={0.05} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <spriteMaterial map={gTex} color="#ffcc80" transparent opacity={0.03} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       {/* 外层弥散光晕 */}
       <sprite scale={[6.5, 6.5, 1]}>
