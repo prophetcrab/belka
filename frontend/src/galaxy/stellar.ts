@@ -39,10 +39,10 @@ export const STAR_CLASSES: StarClass[] = [
   { id: 'A', label: 'A 型白星', tempK: [7500, 10000], fraction: 0.006, lum: 40, size: [2.6, 4.2] },
   { id: 'F', label: 'F 型黄白星', tempK: [6000, 7500], fraction: 0.03, lum: 2.5, size: [2.0, 3.2] },
   { id: 'G', label: 'G 型黄星（类太阳）', tempK: [5200, 6000], fraction: 0.076, lum: 1.0, size: [1.6, 2.5] },
-  { id: 'K', label: 'K 型橙星', tempK: [3700, 5200], fraction: 0.12, lum: 0.3, size: [1.2, 1.9] },
-  { id: 'M', label: 'M 型红矮星', tempK: [2400, 3700], fraction: 0.765, lum: 0.03, size: [0.8, 1.4] },
+  { id: 'K', label: 'K 型橙星', tempK: [3700, 5200], fraction: 0.12, lum: 0.3, size: [1.65, 2.4] },
+  { id: 'M', label: 'M 型红矮星', tempK: [2400, 3700], fraction: 0.765, lum: 0.03, size: [1.45, 2.2] },
   // 演化阶段：数量少，但各自有辨识度
-  { id: 'WD', label: '白矮星', tempK: [9000, 30000], fraction: 0.006, lum: 0.001, size: [0.6, 1.0] },
+  { id: 'WD', label: '白矮星', tempK: [9000, 30000], fraction: 0.006, lum: 0.001, size: [1.15, 1.7] },
   { id: 'RG', label: '红巨星', tempK: [3000, 4500], fraction: 0.01, lum: 120, size: [3.4, 5.6], glow: 1.4 },
   { id: 'BSG', label: '蓝超巨星', tempK: [15000, 35000], fraction: 0.0001, lum: 3e5, size: [7.0, 10.5], spikes: true },
 ]
@@ -102,7 +102,7 @@ function colorOf(cls: StarClass): [number, number, number] {
 
 /** 点径整体缩放：表里是「相对大小」，实际像素还取决于盘面密度。
  *  15 万颗粒子的密度下，0.55 倍才能既保留 O/B 与 M 的尺寸层级、又不糊成 bokeh。 */
-const SIZE_SCALE = 0.42
+const SIZE_SCALE = 0.46
 
 /** 按星族权重抽一颗星 */
 export function sampleStar(pop: Population): { size: number; r: number; g: number; b: number; spikes: boolean; id: string } {

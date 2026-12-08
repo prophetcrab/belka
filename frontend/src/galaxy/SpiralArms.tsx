@@ -148,7 +148,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
 
           // 按星族抽样：旋臂是年轻星族（O/B/A 多），用光谱型决定颜色和点径
           const st = sampleStar('arms')
-          const bv = 2.0 * (0.88 + Math.random() * 0.24)
+          const bv = 1.85 * (0.88 + Math.random() * 0.24)
           col[idx * 3] = st.r * bv
           col[idx * 3 + 1] = st.g * bv
           col[idx * 3 + 2] = st.b * bv
@@ -181,7 +181,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
 
       // 臂间盘面是老星族（K/M 与红巨星为主）—— 数量和颜色都按真实统计抽样
       const st = sampleStar('disk')
-      const bv = 1.1 * (0.88 + Math.random() * 0.24)
+      const bv = 0.93 * (0.88 + Math.random() * 0.24)
       col[i * 3] = st.r * bv
       col[i * 3 + 1] = st.g * bv
       col[i * 3 + 2] = st.b * bv
