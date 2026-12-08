@@ -86,12 +86,14 @@ function spiralAngle(armBase: number, r: number): number {
   return armBase + Math.log(Math.max(r, 0.01) / CORE_R) / WINDING
 }
 
-/** 粒子大小：幂律分布 —— 大量微星 + 少量亮星 + 极少数英雄星 */
+/** 粒子大小：幂律分布 —— 大量微星 + 少量亮星 + 极少数英雄星。
+ *  粒径比原来大 ~1.35 倍：盘粒子数 ×3.6 之后单颗亮度被压到 26%，
+ *  而软边精灵的「可见半径」随亮度一起缩，必须靠粒径补回来。 */
 function particleSize(): number {
   const s = Math.random()
-  if (s < 0.985) return 0.7 + Math.random() * 0.9
-  if (s < 0.999) return 1.8 + Math.random() * 1.4
-  return 3.5 + Math.random() * 1.5
+  if (s < 0.985) return 0.95 + Math.random() * 1.2
+  if (s < 0.999) return 2.4 + Math.random() * 1.8
+  return 4.6 + Math.random() * 2.0
 }
 
 // ============================================================
