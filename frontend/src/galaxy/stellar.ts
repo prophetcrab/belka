@@ -52,12 +52,14 @@ export const STAR_CLASSES: StarClass[] = [
  *  注意：这里用的是「渲染粒子」的配比，不是恒星个数占比。
  *  一颗渲染粒子代表上亿颗恒星，若照真实个数占比（M 型 76%），画面会变成
  *  满屏暗红小点、没有任何亮星；反过来若照真实光度占比，O/B 又会铺满屏。
- *  所以取一个折中：大多数粒子是小而暗的 K/M，少量 G/F，极少数 A/B/O 负责亮点。
- *  真实占比仍然写在 STAR_CLASSES.fraction 里，供文档与后续校准。 */
+ *
+ *  这里刻意把巨型星（O/B/蓝超巨星/红巨星）压到千分之几 —— 真实星空中
+ *  几十万颗星里才有一颗亮星，之前给到 5% 会让画面全是"大光斑"。
+ */
 const POPULATION_WEIGHTS: Record<Population, Record<string, number>> = {
-  arms: { O: 2, B: 12, A: 40, F: 120, G: 220, K: 280, M: 320, WD: 3, RG: 3, BSG: 0.5 },
-  disk: { O: 0, B: 2, A: 15, F: 70, G: 200, K: 300, M: 400, WD: 10, RG: 20, BSG: 0 },
-  bulge: { O: 0, B: 0, A: 5, F: 25, G: 90, K: 240, M: 540, WD: 15, RG: 80, BSG: 0 },
+  arms: { O: 0.5, B: 9, A: 70, F: 200, G: 320, K: 190, M: 180, WD: 2, RG: 1, BSG: 0.05 },
+  disk: { O: 0, B: 1, A: 8, F: 50, G: 180, K: 320, M: 460, WD: 12, RG: 12, BSG: 0 },
+  bulge: { O: 0, B: 0, A: 3, F: 20, G: 80, K: 250, M: 560, WD: 18, RG: 60, BSG: 0 },
 }
 
 const BY_ID = new Map(STAR_CLASSES.map(c => [c.id, c]))
