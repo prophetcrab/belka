@@ -11,6 +11,9 @@ const CYAN = '103,232,249'
 const MONO = 'Consolas, "SF Mono", monospace'
 const SERIF = '"Noto Serif SC", "SimSun", serif'
 
+/** 缩放倍率限制在 20%–800% */
+const clampZoom = (v: number) => Math.min(8, Math.max(0.2, v))
+
 interface Artwork {
   id: number
   title: string
@@ -35,8 +38,8 @@ function Lightbox({ item, index, total, onClose, onPrev, onNext }: {
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null)
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight })
   const dragRef = useRef<{ sx: number; sy: number; px: number; py: number } | null>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
 
-  const clampZoom = (v: number) => Math.min(8, Math.max(0.2, v))
   const reset = () => { setZoom(1); setRot(0); setFlipH(false); setFlipV(false); setPos({ x: 0, y: 0 }) }
 
   // 切换图片时复位
@@ -67,12 +70,18 @@ function Lightbox({ item, index, total, onClose, onPrev, onNext }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose, onPrev, onNext])
 
-  // 滚轮缩放（以光标为中心平移适配）
-  const onWheel = (e: React.WheelEvent) => {
-    e.preventDefault()
-    const next = clampZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))
-    setZoom(next)
-  }
+  // 滚轮缩放。必须用非被动（passive: false）的原生监听——React 的 onWheel 是被动监听，
+  // 在里面 preventDefault 会被浏览器忽略并告警。
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setZoom(z => clampZoom(z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
 
   // 拖拽平移
   const onDown = (e: React.MouseEvent) => {
@@ -110,9 +119,9 @@ function Lightbox({ item, index, total, onClose, onPrev, onNext }: {
         style={{ position: 'absolute', top: 16, right: 'clamp(20px,3vw,44px)', zIndex: 4, background: 'rgba(6,16,26,0.5)' }}>✕</button>
 
       {/* 舞台：拖拽平移、滚轮缩放 */}
-      <div className={`lb-stage${dragging ? ' dragging' : ''}`}
+      <div ref={stageRef} className={`lb-stage${dragging ? ' dragging' : ''}`}
         onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onUp}
-        onWheel={onWheel} onDoubleClick={reset}>
+        onDoubleClick={reset}>
         <img className="lb-img" src={item.image_url} alt={item.title} draggable={false}
           onLoad={e => { const el = e.currentTarget; if (el.naturalWidth) setNat({ w: el.naturalWidth, h: el.naturalHeight }) }}
           style={imgStyle} />
@@ -143,6 +152,7 @@ export default function GalleryPage({ onExit }: { onExit?: () => void }) {
   const [view, setView] = useState<Artwork | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let alive = true
@@ -165,20 +175,22 @@ export default function GalleryPage({ onExit }: { onExit?: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [view, onExit])
 
-  // 图片保护：屏蔽右键菜单 / 拖拽另存为
+  // 图片保护：屏蔽右键菜单 / 拖拽另存为（只作用于本页容器，不接管整个 document）
   useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
     const noCtx = (e: MouseEvent) => e.preventDefault()
     const noDrag = (e: DragEvent) => e.preventDefault()
-    document.addEventListener('contextmenu', noCtx)
-    document.addEventListener('dragstart', noDrag)
+    root.addEventListener('contextmenu', noCtx)
+    root.addEventListener('dragstart', noDrag)
     return () => {
-      document.removeEventListener('contextmenu', noCtx)
-      document.removeEventListener('dragstart', noDrag)
+      root.removeEventListener('contextmenu', noCtx)
+      root.removeEventListener('dragstart', noDrag)
     }
   }, [])
 
   return (
-    <div style={{
+    <div ref={rootRef} style={{
       position: 'fixed', inset: 0, overflow: 'hidden',
       ['--bar-h' as string]: 'clamp(58px, 4.4vh, 78px)',
       background: 'radial-gradient(ellipse at 50% -10%, #14212e 0%, #0b1520 52%, #060c14 100%)',

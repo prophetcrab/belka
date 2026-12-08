@@ -12,7 +12,8 @@ const vert = /* glsl */ `
   varying vec3 vColor;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aSize * (35.0 / -mv.z);
+    // 上限钳制：镜头贴近时单点会膨胀到十几像素，数万颗叠加会拖垮填充率
+    gl_PointSize = clamp(aSize * (35.0 / -mv.z), 1.0, 12.0);
     gl_Position = projectionMatrix * mv;
     vColor = aColor;
   }

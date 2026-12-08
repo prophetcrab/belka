@@ -156,10 +156,19 @@ function PreviewCanvas({ world }: { world: World }) {
     if (canvasRef.current) draw(canvasRef.current, world, zoom, offset.x, offset.y)
   }, [world, zoom, offset])
 
-  const handleWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault()
-    setZoom(z => Math.min(3, Math.max(0.3, z + (e.deltaY > 0 ? -0.1 : 0.1))))
+  // 滚轮缩放：React 的 onWheel 是被动监听，里面 preventDefault 会被忽略；
+  // 改成挂在 canvas 上的原生非被动监听
+  useEffect(() => {
+    const el = canvasRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setZoom(z => Math.min(3, Math.max(0.3, z + (e.deltaY > 0 ? -0.1 : 0.1))))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
   }, [])
+
   const handleMouseDown = useCallback((e: React.MouseEvent) => { dragging.current = true; lastMouse.current = { x: e.clientX, y: e.clientY } }, [])
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (!dragging.current) return
@@ -182,7 +191,7 @@ function PreviewCanvas({ world }: { world: World }) {
         </span>
       </div>
       <canvas ref={canvasRef} width={CANVAS} height={CANVAS}
-        onWheel={handleWheel} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove}
+        onMouseDown={handleMouseDown} onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
         style={{ width: CANVAS, height: CANVAS, borderRadius: 8, cursor: 'grab' }} />
     </div>

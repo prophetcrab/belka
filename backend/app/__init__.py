@@ -10,6 +10,9 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config.from_object(Config)
 
+    # 中文直接输出，不转义成 \uXXXX（Flask 2.3+ 的正确开关；旧配置项 JSON_AS_ASCII 已无效）
+    app.json.ensure_ascii = False
+
     # 跨域支持（前端开发时不同端口）
     CORS(app)
 
