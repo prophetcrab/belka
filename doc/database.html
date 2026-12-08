@@ -8,154 +8,357 @@
   body { background: #0a1622; color: #c0d8e8; font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; padding: 40px; }
   h1 { color: #e8f4ff; font-size: 28px; letter-spacing: 0.08em; margin-bottom: 8px; }
   .sub { color: rgba(6,182,212,0.5); font-size: 13px; margin-bottom: 30px; letter-spacing: 0.06em; }
+  .sub code { color: rgba(103,232,249,0.8); }
   .table-card { background: rgba(6,182,212,0.04); border: 1px solid rgba(6,182,212,0.15); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
-  .table-card h2 { color: #67e8f9; font-size: 18px; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .table-card h2 { color: #67e8f9; font-size: 18px; letter-spacing: 0.06em; margin-bottom: 4px; display: flex; align-items: baseline; gap: 10px; }
   .table-card .rows { color: rgba(6,182,212,0.4); font-size: 11px; margin-bottom: 14px; }
-  .cols { display: grid; grid-template-columns: auto 1fr 80px; gap: 4px 20px; font-size: 13px; }
+  .badge { font-size: 10px; letter-spacing: 0.08em; color: #fbbf24; border: 1px solid rgba(251,191,36,0.35); border-radius: 999px; padding: 1px 8px; }
+  .cols { display: grid; grid-template-columns: auto 1fr 120px; gap: 4px 20px; font-size: 13px; }
   .cols .head { color: rgba(6,182,212,0.35); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding-bottom: 6px; border-bottom: 1px solid rgba(6,182,212,0.1); }
   .cols .col-name { color: #e0eef8; font-family: 'Consolas', monospace; letter-spacing: 0.03em; }
   .cols .col-type { color: rgba(180,210,230,0.5); font-family: 'Consolas', monospace; }
   .cols .col-pk { color: #fbbf24; font-size: 10px; letter-spacing: 0.06em; }
   .api { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(6,182,212,0.08); }
   .api .ep { display: inline-flex; gap: 6px; margin: 3px 12px 3px 0; font-size: 12px; font-family: 'Consolas', monospace; }
-  .api .method { color: #67e8f9; font-weight: 600; min-width: 36px; }
+  .api .method { color: #67e8f9; font-weight: 600; min-width: 44px; }
   .api .path { color: rgba(200,225,240,0.55); }
   .note { font-size: 11px; color: rgba(6,182,212,0.35); margin-top: 8px; line-height: 1.6; }
+  .legacy { border-color: rgba(251,191,36,0.18); background: rgba(251,191,36,0.03); }
+  .legacy h2 { color: rgba(251,191,36,0.8); }
 </style>
 </head>
 <body>
 
 <h1>Belka Database Schema</h1>
-<div class="sub">SQLite &middot; backend/data/belka.db &middot; WAL mode</div>
+<div class="sub">SQLite &middot; <code>backend/data/belka.db</code> &middot; WAL &middot; 迁移至 v28
+ &middot; 由 <code>backend/scripts/gen_db_docs.py</code> 生成，勿手改</div>
 
-<!-- OVERVIEW -->
-<div class="table-card">
-  <h2>overview</h2>
-  <div class="rows">综览条目</div>
-  <div class="cols">
-    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
-    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
-    <div class="col-name">title</div><div class="col-type">TEXT</div><div class="col-pk"></div>
-    <div class="col-name">content</div><div class="col-type">TEXT</div><div class="col-pk"></div>
-    <div class="col-name">created_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
-    <div class="col-name">updated_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
-  </div>
-  <div class="api">
-    <span class="ep"><span class="method">GET</span><span class="path">/api/overviews</span></span>
-    <span class="ep"><span class="method">POST</span><span class="path">/api/overviews</span></span>
-    <span class="ep"><span class="method">PUT</span><span class="path">/api/overviews/:id</span></span>
-    <span class="ep"><span class="method">DELETE</span><span class="path">/api/overviews/:id</span></span>
-  </div>
-</div>
-
-<!-- STAR REGION -->
 <div class="table-card">
   <h2>star_region</h2>
-  <div class="rows">星区 —— 多边形顶点 + 结构化介绍数据</div>
+  <div class="rows">星区 —— 多边形顶点 + 结构化介绍 &middot; 8 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
-    <div class="col-name">region_id</div><div class="col-type">TEXT UNIQUE</div><div class="col-pk"></div>
+    <div class="col-name">region_id</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">subtitle</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">description</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">stats</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
     <div class="col-name">sections</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
     <div class="col-name">vertices</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
-    <div class="col-name">created_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
-    <div class="col-name">updated_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">nation_id</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">color</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
   </div>
-  <div class="note">
-    stats: [{ label, value, detail? }] &mdash; 数据卡片<br>
-    sections: [{ title, body, items? }] &mdash; 详情分区<br>
-    vertices: [[x, z], ...] &mdash; 多边形控制点
-  </div>
-  <div class="api">
-    <span class="ep"><span class="method">GET</span><span class="path">/api/regions</span></span>
-    <span class="ep"><span class="method">GET</span><span class="path">/api/regions/:id</span></span>
-    <span class="ep"><span class="method">PUT</span><span class="path">/api/regions/:id</span></span>
-    <span class="ep"><span class="method">DELETE</span><span class="path">/api/regions/:id</span></span>
-  </div>
+  <div class="note">vertices / stats / sections 均为 JSON 文本</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/regions</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/regions/:id</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/regions/:id</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/regions/:id</span></span></div>
 </div>
-
-<!-- DISTRICT -->
 <div class="table-card">
   <h2>district</h2>
-  <div class="rows">航区 / 航道 —— 归属于星区</div>
+  <div class="rows">航区 —— 归属于星区，可绘制多边形 &middot; 25 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
-    <div class="col-name">region_id</div><div class="col-type">TEXT</div><div class="col-pk">FK &rarr; star_region</div>
+    <div class="col-name">region_id</div><div class="col-type">TEXT</div><div class="col-pk">FK → star_region.region_id</div>
     <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
-    <div class="col-name">kind</div><div class="col-type">TEXT</div><div class="col-pk"></div>
-    <div class="col-name">drawn</div><div class="col-type">INTEGER</div><div class="col-pk"></div>
+    <div class="col-name">drawn</div><div class="col-type">INTEGER default 0</div><div class="col-pk"></div>
     <div class="col-name">vertices</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
-    <div class="col-name">created_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
-    <div class="col-name">updated_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">capital</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">inner_worlds</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">outer_worlds</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">inhabited_worlds</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">other_worlds</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">population</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
   </div>
-  <div class="note">
-    kind: 'district' | 'route'<br>
-    drawn: 0/1 是否已绘制<br>
-    vertices: [[x, z], ...]
-  </div>
-  <div class="api">
-    <span class="ep"><span class="method">GET</span><span class="path">/api/districts</span></span>
-    <span class="ep"><span class="method">GET</span><span class="path">/api/regions/:id/districts</span></span>
-    <span class="ep"><span class="method">PUT</span><span class="path">/api/regions/:id/districts</span></span>
-    <span class="ep"><span class="method">DELETE</span><span class="path">/api/regions/:id/districts/:name</span></span>
-  </div>
+  <div class="note">drawn: 0/1 是否已绘制；capital 等字段为区域概况文本</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/districts</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/regions/:id/districts</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/regions/:id/districts</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/regions/:id/districts/:name</span></span></div>
 </div>
-
-<!-- WORLD -->
+<div class="table-card">
+  <h2>route</h2>
+  <div class="rows">航道 —— 归属于星区，开放折线 &middot; 1 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">region_id</div><div class="col-type">TEXT</div><div class="col-pk">FK → star_region.region_id</div>
+    <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">drawn</div><div class="col-type">INTEGER default 0</div><div class="col-pk"></div>
+    <div class="col-name">vertices</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+  </div>
+  <div class="note">v18 从 district 表拆出，与航区结构相同但无多边形填充</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/routes</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/regions/:id/routes</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/regions/:id/routes</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/regions/:id/routes/:name</span></span></div>
+</div>
 <div class="table-card">
   <h2>world</h2>
-  <div class="rows">世界（恒星系） —— 归属于航区</div>
+  <div class="rows">世界（恒星系）—— 归属于航区，带摆放坐标 &middot; 1 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
-    <div class="col-name">region_id</div><div class="col-type">TEXT</div><div class="col-pk">FK &rarr; star_region</div>
-    <div class="col-name">district_name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">region_id</div><div class="col-type">TEXT</div><div class="col-pk">FK → star_region.region_id</div>
+    <div class="col-name">owner_name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">position</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
-    <div class="col-name">stars</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
-    <div class="col-name">planets</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
+    <div class="col-name">stars</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">planets</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">affiliation</div><div class="col-type">TEXT</div><div class="col-pk"></div>
     <div class="col-name">description</div><div class="col-type">TEXT</div><div class="col-pk"></div>
-    <div class="col-name">created_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
-    <div class="col-name">updated_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">owner_type</div><div class="col-type">TEXT default &#x27;district&#x27;</div><div class="col-pk"></div>
   </div>
-  <div class="note">
-    position: [x, z]<br>
-    stars: [{ name, type, color }]<br>
-    planets: [{ name, type, diameter, tempRange, habitability, species[], population, cityType, cities[], affiliation, description, satellites[] }]
-  </div>
-  <div class="api">
-    <span class="ep"><span class="method">GET</span><span class="path">/api/worlds</span></span>
-    <span class="ep"><span class="method">PUT</span><span class="path">/api/worlds</span></span>
-    <span class="ep"><span class="method">DELETE</span><span class="path">/api/worlds/:region/:district/:name</span></span>
-  </div>
+  <div class="note">position: [x, z]，null 表示尚未放置；恒星/行星在子表中</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/worlds</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/worlds</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/worlds/:region/:owner/:name</span></span></div>
 </div>
-
-<!-- CHARACTER -->
 <div class="table-card">
-  <h2>character_profile</h2>
-  <div class="rows">角色 —— 完整 CharacterDetail JSON</div>
+  <h2>star</h2>
+  <div class="rows">恒星 —— 世界子表 &middot; 1 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
-    <div class="col-name">char_id</div><div class="col-type">TEXT UNIQUE</div><div class="col-pk"></div>
+    <div class="col-name">world_id</div><div class="col-type">INTEGER</div><div class="col-pk">FK → world.id</div>
+    <div class="col-name">name</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">star_type</div><div class="col-type">TEXT default &#x27;G&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">color</div><div class="col-type">TEXT default &#x27;#ffcc44&#x27;</div><div class="col-pk"></div>
+  </div>
+  <div class="note">star_type: O/B/A/F/G/K/M/WD/NS/BH</div>
+</div>
+<div class="table-card">
+  <h2>planet</h2>
+  <div class="rows">行星 —— 世界子表 &middot; 5 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">world_id</div><div class="col-type">INTEGER</div><div class="col-pk">FK → world.id</div>
+    <div class="col-name">name</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">planet_type</div><div class="col-type">TEXT default &#x27;岩石&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">diameter</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">temp_range</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">habitability</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">species</div><div class="col-type">TEXT (JSON) default &#x27;[]&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">population</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">city_type</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">affiliation</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">magic_density</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">magic_attribute</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+  </div>
+  <div class="note">species 为 JSON 数组；随 world 保存时整体重建</div>
+</div>
+<div class="table-card">
+  <h2>satellite</h2>
+  <div class="rows">卫星 —— 行星子表 &middot; 4 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">planet_id</div><div class="col-type">INTEGER</div><div class="col-pk">FK → planet.id</div>
+    <div class="col-name">name</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">satellite_type</div><div class="col-type">TEXT default &#x27;岩石&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">diameter</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">temp_range</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">habitability</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">population</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">city_type</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">affiliation</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">species</div><div class="col-type">TEXT (JSON) default &#x27;[]&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">magic_density</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">magic_attribute</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+  </div>
+  <div class="note">随 world 保存时整体重建</div>
+</div>
+<div class="table-card">
+  <h2>city</h2>
+  <div class="rows">城市 —— 行星 / 卫星共用 &middot; 3 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">owner_type</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">owner_id</div><div class="col-type">INTEGER</div><div class="col-pk"></div>
+    <div class="col-name">name</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">population</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">affiliation</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+  </div>
+  <div class="note">owner_type: &#x27;planet&#x27; | &#x27;satellite&#x27;，owner_id 指向对应行（无外键）</div>
+</div>
+<div class="table-card">
+  <h2>nation</h2>
+  <div class="rows">国家 —— 星区之上的一层势力多边形 &middot; 2 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">nation_id</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">vertices</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">color</div><div class="col-type">TEXT default &#x27;#818cf8&#x27;</div><div class="col-pk"></div>
+  </div>
+  <div class="note">star_region.nation_id 指向 nation_id</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/nations</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/nations/:id</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/nations/:id</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/nations/:id</span></span></div>
+</div>
+<div class="table-card">
+  <h2>geography</h2>
+  <div class="rows">地理自然 —— M34 星系、八大星区总览等长文条目 &middot; 2 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">geo_id</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">subtitle</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">description</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">stats</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
+    <div class="col-name">sections</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+  </div>
+  <div class="note">stats / sections 为 JSON 文本</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/geography</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/geography/:id</span></span></div>
+</div>
+<div class="table-card">
+  <h2>species</h2>
+  <div class="rows">物种库条目 &middot; 4 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">title</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">content</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">category</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">data</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
-    <div class="col-name">created_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
-    <div class="col-name">updated_at</div><div class="col-type">DATETIME</div><div class="col-pk"></div>
   </div>
-  <div class="note">
-    data: { id, portraits[], basic{ name, titles[], attrs[], certs[] }, sections[], appendix?, equipment[], timeline[], quotes[] }
+  <div class="note">data 为 JSON（{stats, sections}）；category 决定侧栏分类</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/species</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/species/:id</span></span><span class="ep"><span class="method">POST</span><span class="path">/api/species</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/species/:id</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/species/:id</span></span></div>
+</div>
+<div class="table-card">
+  <h2>archive_doc</h2>
+  <div class="rows">大书库文章 —— 以关键字组织，无分类层级 &middot; 34 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">code</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">title</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">keywords</div><div class="col-type">TEXT (JSON) default &#x27;[]&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">excerpt</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">content</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
   </div>
-  <div class="api">
-    <span class="ep"><span class="method">GET</span><span class="path">/api/characters</span></span>
-    <span class="ep"><span class="method">GET</span><span class="path">/api/characters/:id</span></span>
-    <span class="ep"><span class="method">PUT</span><span class="path">/api/characters/:id</span></span>
-    <span class="ep"><span class="method">DELETE</span><span class="path">/api/characters/:id</span></span>
+  <div class="note">keywords 为 JSON 数组；正文含 &quot;# 标题&quot; 时前端按编制表卡片渲染</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/archive-docs</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/archive-docs/:id</span></span><span class="ep"><span class="method">POST</span><span class="path">/api/archive-docs</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/archive-docs/:id</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/archive-docs/:id</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/archive-keywords</span></span></div>
+</div>
+<div class="table-card">
+  <h2>gallery</h2>
+  <div class="rows">画廊作品 &middot; 12 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">title</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">image_url</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">category</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">sort</div><div class="col-type">INTEGER default 0</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">thumb_url</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+  </div>
+  <div class="note">thumb_url 为空时列表回退用原图</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/gallery</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/gallery/:id</span></span><span class="ep"><span class="method">POST</span><span class="path">/api/gallery</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/gallery/:id</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/gallery/:id</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/gallery-categories</span></span></div>
+</div>
+<div class="table-card">
+  <h2>character_profile</h2>
+  <div class="rows">角色 —— 整份 CharacterDetail 存 data 字段 &middot; 19 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">char_id</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">data</div><div class="col-type">TEXT (JSON)</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+  </div>
+  <div class="note">JSON: {portraits[], basic{}, sections[], appendix?, equipment[], timeline[], quotes[]}</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/characters</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/characters/:id</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/characters/:id</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/characters/:id</span></span></div>
+</div>
+<div class="table-card legacy">
+  <h2>character<span class="badge">遗留</span></h2>
+  <div class="rows">早期角色表，已由 character_profile 取代 &middot; 0 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">title</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">avatar_url</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">element</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">faction</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">bio</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">detail</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+  </div>
+</div>
+<div class="table-card legacy">
+  <h2>character_relation<span class="badge">遗留</span></h2>
+  <div class="rows">角色关系表，接口未实现 &middot; 0 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">character_id_a</div><div class="col-type">INTEGER</div><div class="col-pk">FK → character.id</div>
+    <div class="col-name">character_id_b</div><div class="col-type">INTEGER</div><div class="col-pk">FK → character.id</div>
+    <div class="col-name">relation_type</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">description</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+  </div>
+</div>
+<div class="table-card legacy">
+  <h2>map_layer<span class="badge">遗留</span></h2>
+  <div class="rows">早期画布图层表，已由 district/route 取代 &middot; 0 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">name</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">type</div><div class="col-type">TEXT default &#x27;nation&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">order_idx</div><div class="col-type">INTEGER default 0</div><div class="col-pk"></div>
+    <div class="col-name">image_data</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">color</div><div class="col-type">TEXT default &#x27;#22d3ee&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">brush_size</div><div class="col-type">REAL default 1.5</div><div class="col-pk"></div>
+    <div class="col-name">visible</div><div class="col-type">INTEGER default 1</div><div class="col-pk"></div>
+    <div class="col-name">opacity</div><div class="col-type">REAL default 1.0</div><div class="col-pk"></div>
+    <div class="col-name">properties</div><div class="col-type">TEXT default &#x27;{}&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+  </div>
+</div>
+<div class="table-card legacy">
+  <h2>story<span class="badge">遗留</span></h2>
+  <div class="rows">故事模块，未实现 &middot; 0 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">title</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">summary</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">content</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">cover_url</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">sort_order</div><div class="col-type">INTEGER default 0</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+    <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
+  </div>
+</div>
+<div class="table-card legacy">
+  <h2>world_setting<span class="badge">遗留</span></h2>
+  <div class="rows">世界观设定，已并入 archive_doc &middot; 0 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">category</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">title</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">content</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">sort_order</div><div class="col-type">INTEGER default 0</div><div class="col-pk"></div>
+    <div class="col-name">created_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
   </div>
 </div>
 
