@@ -4,6 +4,14 @@ export interface SubRegion {
   vertices: [number, number][]
 }
 
+/** 国家（星区之上的一层势力多边形） */
+export interface Nation {
+  nation_id: string
+  name: string
+  color: string
+  vertices: [number, number][]
+}
+
 export interface City {
   name: string
   population: string

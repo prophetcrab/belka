@@ -6,18 +6,11 @@ import * as THREE from 'three'
 import GalaxyCore from '../../galaxy/GalaxyCore'
 import SpiralArms from '../../galaxy/SpiralArms'
 import { REGION_COLORS, SUBREGION_COLORS, Y_EDIT } from './types'
-import type { SubRegion, World } from './types'
+import type { Nation, SubRegion, World } from './types'
 import { haloTex32Bright, dotTex32, STAR_OFFSETS } from '../../galaxy/utils'
 
 let orbitRef: any = null
 export function getOrbitRef() { return orbitRef }
-
-interface Nation {
-  nation_id: string
-  name: string
-  color: string
-  vertices: [number, number][]
-}
 
 // ── 发光顶点标记（绘制用，比展示用更大更亮） ──
 function GlowVertex({ pos, color, isLast }: { pos: THREE.Vector3; color: string; isLast: boolean }) {

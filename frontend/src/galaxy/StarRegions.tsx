@@ -106,6 +106,11 @@ function RegionMesh({
   const white = useMemo(() => new THREE.Color('#ffffff'), [])
   const markerMatRef = useRef<THREE.SpriteMaterial>(null)
 
+  // ── 启动动画进度（必须声明在下面读取它的 useFrame 之前）──
+  const [bootOpacity, setBootOpacity] = useState(0)
+  const startRef = useRef(0)
+  const wasBooting = useRef(false)
+
   useFrame(() => {
     const target = selected ? 1 : hovered ? 0.35 : 0
     animRef.current += (target - animRef.current) * 0.06
@@ -136,10 +141,6 @@ function RegionMesh({
   })
 
   // ── 启动动画进度 ──
-  const [bootOpacity, setBootOpacity] = useState(0)
-  const startRef = useRef(0)
-  const wasBooting = useRef(false)
-
   useEffect(() => {
     if (booting && !wasBooting.current) {
       setBootOpacity(0)
