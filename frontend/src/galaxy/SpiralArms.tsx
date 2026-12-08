@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { rand, stellarColorWarm, stellarColor, glowTex128, spikeTex128 } from './utils'
+import { rand, glowTex128, spikeTex128 } from './utils'
+import { sampleStar } from './stellar'
 
 // ============================================================
 // 着色器：aColor + aSize（粒子大小动态范围：微星为主，极少数亮星）
@@ -86,15 +87,7 @@ function spiralAngle(armBase: number, r: number): number {
   return armBase + Math.log(Math.max(r, 0.01) / CORE_R) / WINDING
 }
 
-/** 粒子大小：幂律分布 —— 大量微星 + 少量亮星 + 极少数英雄星。
- *  粒径比原来大 ~1.35 倍：盘粒子数 ×3.6 之后单颗亮度被压到 26%，
- *  而软边精灵的「可见半径」随亮度一起缩，必须靠粒径补回来。 */
-function particleSize(): number {
-  const s = Math.random()
-  if (s < 0.985) return 0.95 + Math.random() * 1.2
-  if (s < 0.999) return 2.4 + Math.random() * 1.8
-  return 4.6 + Math.random() * 2.0
-}
+/** 粒子大小与颜色现在由 stellar.ts 的恒星分类表决定（见 sampleStar） */
 
 // ============================================================
 // 组件
@@ -108,23 +101,8 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
   const hiiTex = useMemo(() => glowTex128(), [])
   const spikeTex = useMemo(() => spikeTex128(), [])
 
-  // 色温标尺：金核 → 暖白 → 纯白 → 蓝 → 深蓝臂尖
-  const { cGold, cWarm, cWhite, cBlue, cDeepBlue } = useMemo(() => ({
-    cGold: new THREE.Color('#ffdcae'),
-    cWarm: new THREE.Color('#ffeedd'),
-    cWhite: new THREE.Color('#f8f6ff'),
-    cBlue: new THREE.Color('#b9c9ff'),
-    cDeepBlue: new THREE.Color('#93a8ff'),
-  }), [])
-
-  /** 半径参数 t → 梯度色（30% 概率随机恒星色制造杂色） */
-  const gradientColor = (t: number) => {
-    if (Math.random() < 0.3) return stellarColorWarm()
-    if (t < 0.22) return cGold.clone().lerp(cWarm, t / 0.22)
-    if (t < 0.5) return cWarm.clone().lerp(cWhite, (t - 0.22) / 0.28)
-    if (t < 0.78) return cWhite.clone().lerp(cBlue, (t - 0.5) / 0.28)
-    return cBlue.clone().lerp(cDeepBlue, (t - 0.78) / 0.22)
-  }
+  // 恒星的颜色与点径来自 stellar.ts 的光谱型表：旋臂放年轻星族、臂间放老年星族，
+  // 每颗星按真实数量占比抽样（M 型红矮星最多，O/B 型极少但最亮）。
 
   // ---- 旋臂粒子 ----
   const armData = useMemo(() => {
@@ -168,12 +146,13 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
           pos[idx * 3 + 1] = height
           pos[idx * 3 + 2] = Math.sin(finalAngle) * finalR
 
-          const c = gradientColor(t)
-          const bv = 0.45 + Math.random() * 0.85
-          col[idx * 3] = c.r * bv
-          col[idx * 3 + 1] = c.g * bv
-          col[idx * 3 + 2] = c.b * bv
-          size[idx] = particleSize()
+          // 按星族抽样：旋臂是年轻星族（O/B/A 多），用光谱型决定颜色和点径
+          const st = sampleStar('arms')
+          const bv = 1.8 * (0.88 + Math.random() * 0.24)
+          col[idx * 3] = st.r * bv
+          col[idx * 3 + 1] = st.g * bv
+          col[idx * 3 + 2] = st.b * bv
+          size[idx] = st.size
 
           idx++
         }
@@ -200,14 +179,13 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
       pos[i * 3 + 1] = height
       pos[i * 3 + 2] = Math.sin(angle) * r
 
-      const t = Math.min(r / MAX_R, 1)
-      const c = gradientColor(t)
-      // 盘星略暗于臂星
-      const bv = (0.32 + Math.random() * 0.72) * 0.26
-      col[i * 3] = c.r * bv
-      col[i * 3 + 1] = c.g * bv
-      col[i * 3 + 2] = c.b * bv
-      size[i] = particleSize()
+      // 臂间盘面是老星族（K/M 与红巨星为主）—— 数量和颜色都按真实统计抽样
+      const st = sampleStar('disk')
+      const bv = 1.1 * (0.88 + Math.random() * 0.24)
+      col[i * 3] = st.r * bv
+      col[i * 3 + 1] = st.g * bv
+      col[i * 3 + 2] = st.b * bv
+      size[i] = st.size
     }
 
     return { pos, col, size }
@@ -263,11 +241,13 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
       pos[i * 3 + 1] = gauss(0, 0.05)
       pos[i * 3 + 2] = Math.sin(angle) * r
 
-      const c = stellarColor()
-      col[i * 3] = c.r
-      col[i * 3 + 1] = c.g
-      col[i * 3 + 2] = c.b
-      size[i] = 2.2 + Math.random() * 1.4
+      // 英雄星：只挑带星芒的 O/B/蓝超巨星，用十字衍射贴图
+      let st = sampleStar('arms')
+      for (let guard = 0; !st.spikes && guard < 10; guard++) st = sampleStar('arms')
+      col[i * 3] = st.r * 1.15
+      col[i * 3 + 1] = st.g * 1.15
+      col[i * 3 + 2] = st.b * 1.15
+      size[i] = st.size * 0.8
     }
 
     return { pos, col, size }
@@ -368,4 +348,5 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
     </group>
   )
 }
+
 
