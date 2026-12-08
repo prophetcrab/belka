@@ -66,7 +66,7 @@ const hazeFrag = /* glsl */ `
 // ============================================================
 const ARM_COUNT = 4
 const STRANDS_PER_ARM = 6 // 每臂多条子束 → 不规则边缘 + 加粗
-const PARTICLES_PER_STRAND = 1500 // 每束粒子数：盘粒子提到 15 万后，臂要有同量级的密度才能显形
+const PARTICLES_PER_STRAND = 950 // 每束粒子数：盘粒子提到 15 万后，臂要有同量级的密度才能显形
 const DISK_PARTICLES = 150000 // 臂间盘面（提高密度换更细的颗粒；单颗亮度同比压暗）
 const CORE_R = 0.6 // 旋臂起始半径
 const MAX_R = 7.5 // 旋臂末端半径
@@ -119,7 +119,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
       for (let strand = 0; strand < STRANDS_PER_ARM; strand++) {
         // 每束有微小角度偏移和宽度变化
         const strandOffset = gauss(0, 0.12)
-        const strandWidth = 0.22 + Math.random() * 0.18
+        const strandWidth = 0.26 + Math.random() * 0.20
 
         for (let i = 0; i < PARTICLES_PER_STRAND; i++) {
           // 径向偏向内圈（平方压缩 → 内密外疏）
@@ -132,7 +132,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
           const angle = spiralAngle(armBase, r) + strandOffset
 
           // 垂直臂方向的散射（加粗，随半径递增）
-          const scatter = gauss(0, strandWidth * 0.75 + t * 0.55)
+          const scatter = gauss(0, strandWidth * 0.9 + t * 0.75)
 
           // 添加随机团块：部分粒子聚拢
           const clumping = Math.random() < 0.12 ? gauss(0, 0.3) : 0
@@ -148,7 +148,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
 
           // 按星族抽样：旋臂是年轻星族（O/B/A 多），用光谱型决定颜色和点径
           const st = sampleStar('arms')
-          const bv = 1.9 * (0.88 + Math.random() * 0.24)
+          const bv = 1.5 * (0.88 + Math.random() * 0.24)
           col[idx * 3] = st.r * bv
           col[idx * 3 + 1] = st.g * bv
           col[idx * 3 + 2] = st.b * bv
@@ -181,7 +181,7 @@ export default function SpiralArms({ rotate = true }: { rotate?: boolean }) {
 
       // 臂间盘面是老星族（K/M 与红巨星为主）—— 数量和颜色都按真实统计抽样
       const st = sampleStar('disk')
-      const bv = 0.42 * (0.88 + Math.random() * 0.24)
+      const bv = 0.5 * (0.88 + Math.random() * 0.24)
       col[i * 3] = st.r * bv
       col[i * 3 + 1] = st.g * bv
       col[i * 3 + 2] = st.b * bv
