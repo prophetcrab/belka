@@ -4,10 +4,7 @@ import HomePage from './pages/HomePage'
 import RegionEditorPage from './pages/regionEditor/RegionEditorPage'
 import LibraryPage from './pages/LibraryPage'
 import GalleryPage from './pages/GalleryPage'
-import SpeciesPanel from './pages/SpeciesPanel'
-import DetailPanel from './pages/DetailPanel'
 import TransitionOverlay from './components/TransitionOverlay'
-import type { ModuleConfig } from './types'
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -22,8 +19,6 @@ function Placeholder({ title }: { title: string }) {
 }
 
 export default function App() {
-  const [speciesCategory, setSpeciesCategory] = useState<string | null>(null)
-  const [panelItem, setPanelItem] = useState<ModuleConfig | null>(null)
   const [topDown, setTopDown] = useState(false)
   const [transitionActive, setTransitionActive] = useState(false)
   const navigate = useNavigate()
@@ -41,13 +36,10 @@ export default function App() {
       <Routes>
         <Route path="/" element={
           <HomePage
-            onOpenSpecies={(category) => setSpeciesCategory(category)}
-            onOpenDetail={(item) => setPanelItem(item)}
             onOpenLibrary={() => runPageTransition('/library')}
             onOpenGallery={() => runPageTransition('/gallery')}
             topDown={topDown}
             onExitTopDown={() => setTopDown(false)}
-            panelOpen={panelItem !== null || speciesCategory !== null}
           />
         } />
         <Route path="/mapdraw" element={<RegionEditorPage />} />
@@ -55,21 +47,6 @@ export default function App() {
         <Route path="/gallery" element={<GalleryPage onExit={() => runPageTransition('/')} />} />
         <Route path="*" element={<Placeholder title="未知页面" />} />
       </Routes>
-
-      <div style={{
-        transition: 'opacity 0.35s ease, transform 0.35s ease',
-        opacity: topDown ? 0 : 1,
-        transform: topDown ? 'translateX(60px)' : 'none',
-        pointerEvents: topDown ? 'none' : 'auto',
-      }}>
-        {speciesCategory !== null && (
-          <SpeciesPanel
-            category={speciesCategory}
-            onClose={() => setSpeciesCategory(null)}
-          />
-        )}
-        {panelItem && <DetailPanel knightId={panelItem.id} panelLabel={panelItem.label} onClose={() => setPanelItem(null)} />}
-      </div>
 
       <TransitionOverlay active={transitionActive} />
     </>

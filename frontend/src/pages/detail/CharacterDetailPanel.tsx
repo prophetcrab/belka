@@ -2,17 +2,32 @@ import { useEffect, useState } from 'react'
 import type { CharacterDetail } from '../../data/characters'
 import CharacterDetailView from '../CharacterDetailView'
 
-/** 按 memberId 拉取角色详情；加载中显示占位 */
 export default function CharacterDetailPanel({ memberId }: { memberId: string }) {
-  const [charDetail, setCharDetail] = useState<CharacterDetail | null>(null)
+  const [detail, setDetail] = useState<CharacterDetail | null>(null)
+  const [message, setMessage] = useState('加载中…')
+
   useEffect(() => {
-    setCharDetail(null)
-    fetch(`/api/characters/${memberId}`).then(r => r.json()).then(j => {
-      if (j.code === 200 && j.data) setCharDetail(j.data)
-    }).catch(e => console.error('Character API:', e))
+    const controller = new AbortController()
+    const { signal } = controller
+    async function load() {
+      setDetail(null)
+      setMessage('加载中…')
+      try {
+        const response = await fetch(`/api/characters/${memberId}`, { signal })
+        const result = await response.json()
+        if (signal.aborted) return
+        if (response.ok && result.code === 200 && result.data) setDetail(result.data)
+        else if (response.status === 404 || result.code === 404) setMessage('暂无角色资料')
+        else setMessage('角色资料加载失败')
+      } catch {
+        if (!signal.aborted) setMessage('角色资料加载失败')
+      }
+    }
+    load()
+    return () => controller.abort()
   }, [memberId])
-  if (!charDetail) return (
-    <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>加载中...</div>
-  )
-  return <CharacterDetailView data={charDetail} />
+
+  return detail
+    ? <CharacterDetailView data={detail} />
+    : <p role="status" className="detail-message">{message}</p>
 }

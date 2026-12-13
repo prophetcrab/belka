@@ -1,0 +1,115 @@
+.screen-edges {
+  --layer-anchor: 72%;
+  --rim-height: clamp(78px, 10vh, 132px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.edge-top, .edge-bottom {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: clamp(1.2px, .09vw, 1.65px);
+}
+.edge-top path, .edge-bottom path { vector-effect: non-scaling-stroke; }
+.edge-highlight {
+  stroke: #93f2ff;
+  stroke-width: clamp(1.6px, .12vw, 2.3px);
+  filter: drop-shadow(0 0 3px #24cfff);
+}
+.edge-top {
+  top: 0;
+  height: clamp(68px, 10vh, 118px);
+  display: grid;
+  grid-template-rows: 100%;
+  grid-template-columns: 1fr min(clamp(214px, 18vw, 342px), 70vw) 1fr;
+  gap: min(2vw, 40px);
+  transform-origin: center top;
+}
+.edge-top svg { width: 100%; height: 100%; min-height: 0; min-width: 0; overflow: visible; }
+.edge-clock {
+  position: relative;
+  background: radial-gradient(ellipse 55% 84% at 50% 8%, #0e60855e, transparent);
+}
+.imperial-clock {
+  position: absolute;
+  inset: 0 0 23%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, .65vh, 8px);
+  color: #d4eef8;
+  font: 500 clamp(12px, 1.58vh, 16px)/1 "Bahnschrift", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px #001022, 0 0 12px #3cceff52;
+  white-space: nowrap;
+}
+.imperial-date {
+  display: flex;
+  align-items: center;
+  gap: .32em;
+  letter-spacing: .09em;
+}
+.imperial-date small {
+  margin-right: .38em;
+  color: #89e6fb;
+  font: 500 max(11px, .82em)/1 "Microsoft YaHei", "PingFang SC", sans-serif;
+  letter-spacing: .16em;
+}
+.imperial-date span { color: #66c9e5; }
+.imperial-clock time {
+  display: flex;
+  align-items: baseline;
+  gap: .05em;
+  color: #f0fdff;
+  font-size: 1.9em;
+  letter-spacing: .07em;
+}
+.imperial-clock time small { font-size: .72em; color: #8eefff; }
+
+.edge-bottom {
+  bottom: 0;
+  height: var(--rim-height);
+  transform-origin: center bottom;
+}
+/* 高光的长度、偏移都按弧长计算，随舱窗一起缩放。 */
+.edge-bottom .edge-layer-mark {
+  vector-effect: none;
+  stroke-width: 2.25;
+  stroke-dasharray: 4 96;
+  stroke-dashoffset: -70.6;
+  opacity: .8;
+}
+.screen-edges:has(.map-trigger:is(:hover, :focus-visible, [aria-expanded=true])) .edge-layer-mark {
+  opacity: 1;
+  stroke: #e5ffff;
+}
+.screen-edges[data-compact] .edge-top,
+.screen-edges[data-compact] .edge-bottom:last-child { transform: scaleY(.48); opacity: .65; }
+.screen-edges[data-compact] .edge-scale { display: none; }
+
+/* 横屏平板的左下角放置菜单，弧顶和图层入口一起移到右侧。 */
+@media (max-width: 1000px) {
+  .screen-edges { --rim-height: 78px; --layer-anchor: 84%; }
+  .edge-top { height: clamp(68px, 8vh, 88px); }
+  .edge-scale { display: none; }
+  .edge-bottom .edge-layer-mark { stroke-dasharray: 10 90; stroke-dashoffset: -45; }
+  .edge-bottom {
+    left: calc(var(--layer-anchor) - 24%);
+    width: 48%;
+    mask-image: linear-gradient(90deg, transparent 16%, black 32%);
+  }
+  .screen-edges[data-compact] .edge-top,
+  .screen-edges[data-compact] .edge-bottom:last-child { display: none; }
+}
+@media (max-width: 539px), (max-width: 620px) and (min-height: 521px) {
+  .screen-edges { --layer-anchor: 50%; }
+  .edge-bottom { left: 0; width: 100%; mask-image: none; }
+}
+@media (max-width: 620px) {
+  .edge-top > svg { transform: scaleY(.7); transform-origin: center 24%; }
+}

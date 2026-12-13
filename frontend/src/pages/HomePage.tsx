@@ -1,37 +1,52 @@
+import { useRef, useState } from 'react'
 import Sidebar from '../sidebar/Sidebar'
 import GalaxyCanvas from '../galaxy/GalaxyCanvas'
-import ImperialClock from '../components/ImperialClock'
+import DetailPanel from './DetailPanel'
+import SpeciesPanel from './SpeciesPanel'
 import type { ModuleConfig } from '../types'
 
-export default function HomePage({
-  onOpenSpecies,
-  onOpenDetail,
-  onOpenLibrary,
-  onOpenGallery,
-  topDown,
-  onExitTopDown,
-  panelOpen = false,
-}: {
-  onOpenSpecies: (category: string) => void
-  onOpenDetail: (item: ModuleConfig) => void
+type Panel = { type: 'detail'; item: ModuleConfig } | { type: 'species'; category: string }
+
+export default function HomePage({ onOpenLibrary, onOpenGallery, topDown, onExitTopDown }: {
   onOpenLibrary: () => void
   onOpenGallery: () => void
   topDown: boolean
   onExitTopDown: () => void
-  /** 右侧详情/物种面板开启时，隐藏时钟 HUD，避免与面板重叠 */
-  panelOpen?: boolean
 }) {
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const sidebar = useRef<HTMLDivElement>(null)
+  const detail = useRef<HTMLDivElement>(null)
+  const showDetail = !topDown && panel?.type === 'detail'
+
   return (
-    <div className="relative w-full h-full bg-black overflow-hidden">
+    <div className="galaxy-home relative w-full h-full bg-black overflow-hidden" data-detail-open={showDetail || undefined}>
       <Sidebar
-        onOpenSpecies={onOpenSpecies}
-        onOpenDetail={onOpenDetail}
+        anchor={sidebar}
+        onOpenSpecies={category => setPanel({ type: 'species', category })}
+        onOpenDetail={item => setPanel({ type: 'detail', item })}
         onOpenLibrary={onOpenLibrary}
         onOpenGallery={onOpenGallery}
         topDown={topDown}
       />
-      <GalaxyCanvas topDown={topDown} onExitTopDown={onExitTopDown} />
-      <ImperialClock hidden={topDown || panelOpen} />
+      <GalaxyCanvas
+        sidebar={sidebar}
+        detail={showDetail ? detail : null}
+        panelOpen={panel !== null}
+        topDown={topDown}
+        onExitTopDown={onExitTopDown}
+      />
+      {showDetail && (
+        <DetailPanel
+          key={panel.item.id}
+          anchor={detail}
+          knightId={panel.item.id}
+          panelLabel={panel.item.label}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {!topDown && panel?.type === 'species' && (
+        <SpeciesPanel category={panel.category} onClose={() => setPanel(null)} />
+      )}
     </div>
   )
 }

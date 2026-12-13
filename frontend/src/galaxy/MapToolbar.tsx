@@ -1,63 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { names, type Filterable, type Layer, type useMapLayers } from './mapLayers'
+import './mapToolbar.css'
 
-function ToolButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  const [h, setH] = useState(false)
-  return (
-    <button
-      aria-pressed={active}
-      onClick={onClick}
-      onMouseEnter={() => setH(true)}
-      onMouseLeave={() => setH(false)}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 8,
-        padding: '6px 12px', borderRadius: 6,
-        border: h ? '1px solid rgba(6,182,212,0.4)' : '1px solid rgba(6,182,212,0.15)',
-        background: active ? 'rgba(6,182,212,0.15)' : h ? 'rgba(6,182,212,0.08)' : 'rgba(0,0,0,0.5)',
-        backdropFilter: 'blur(8px)',
-        color: active ? '#a5f3fc' : h ? 'rgba(200,240,255,0.7)' : 'rgba(180,210,230,0.4)',
-        fontSize: 12, letterSpacing: '0.06em',
-        cursor: 'pointer', transition: 'all 0.25s ease',
-        boxShadow: h ? '0 0 12px -4px rgba(6,182,212,0.2)' : 'none',
-        transform: h ? 'translateX(-2px)' : 'none',
-      }}
-    >
-      <span style={{
-        width: 5, height: 5, borderRadius: '50%',
-        background: active ? '#22d3ee' : 'rgba(255,255,255,0.2)',
-        boxShadow: active ? '0 0 6px #22d3ee80' : 'none',
-        flexShrink: 0, transition: 'all 0.25s ease',
-      }} />
-      {label}
-    </button>
-  )
+const layerKeys = Object.keys(names) as Layer[]
+const icons = {
+  layers: 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+  nation: 'M5 22V4c5-5 9 4 15-1v11c-6 5-10-4-15 1',
+  region: 'M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10',
+  district: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  route: 'M7 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0H17a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7H17 M21 19a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
+  world: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3c5 4 5 14 0 18-5-4-5-14 0-18z',
+  chevron: 'M5 15l7-7 7 7',
+  check: 'M4 12l5 5L20 6',
 }
 
-function DistrictToggleBtn({ name, active, onClick }: { name: string; active: boolean; onClick: () => void }) {
-  const [h, setH] = useState(false)
+function Icon({ name }: { name: keyof typeof icons }) {
   return (
-    <button
-      aria-pressed={active}
-      onClick={onClick}
-      onMouseEnter={() => setH(true)}
-      onMouseLeave={() => setH(false)}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 8,
-        padding: '7px 12px', borderRadius: 0, cursor: 'pointer',
-        fontSize: 12, letterSpacing: '0.05em', border: 'none',
-        background: active ? 'rgba(6,182,212,0.12)' : h ? 'rgba(6,182,212,0.06)' : 'transparent',
-        color: active ? '#a5f3fc' : h ? 'rgba(200,240,255,0.7)' : 'rgba(160,200,220,0.5)',
-        transition: 'all 0.2s ease', width: '100%', textAlign: 'left',
-      }}
-    >
-      <span style={{
-        width: 5, height: 5, borderRadius: '50%',
-        background: active ? '#22d3ee' : 'rgba(255,255,255,0.15)',
-        boxShadow: active ? '0 0 6px #22d3ee80' : 'none',
-        flexShrink: 0, transition: 'all 0.2s ease',
-      }} />
-      {name}
-    </button>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d={icons[name]} />
+    </svg>
   )
 }
 
@@ -67,13 +29,37 @@ interface Props {
   onHideRegions: () => void
 }
 
-function MapToolbar({ regions, map, onHideRegions }: Props) {
+export default function MapToolbar({ regions, map, onHideRegions }: Props) {
   const [open, setOpen] = useState(false)
-  const [hovered, setHovered] = useState(false)
   const [tab, setTab] = useState<Filterable>('district')
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const { layers, filters, toggle, filter } = map
+  const active = layerKeys.filter(k => layers[k])
   const tabs = (['district', 'route'] as const).filter(k => layers[k])
   const current = layers[tab] ? tab : tabs[0]
+
+  useEffect(() => {
+    if (!open) return
+    function dismiss(event: Event) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      // 先收起图层，避免同时退出俯视或星区详情。
+      event.stopPropagation()
+      setOpen(false)
+      trigger.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    document.addEventListener('focusin', dismiss)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true)
+      document.removeEventListener('focusin', dismiss)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
 
   function toggleLayer(layer: Layer) {
     if (layer === 'region' && layers.region) onHideRegions()
@@ -82,67 +68,49 @@ function MapToolbar({ regions, map, onHideRegions }: Props) {
   }
 
   return (
-    <div className="absolute bottom-5 right-5 z-20" style={{ fontFamily: 'monospace' }}>
-      {open && current && (
-        <div style={{
-          position: 'absolute', bottom: 0, right: '100%', marginRight: 12, padding: 6,
-          width: 'min(210px, calc(100vw - 152px))', maxHeight: 'min(380px, 80vh)', overflowY: 'auto', borderRadius: 10,
-          border: '1px solid rgba(34,211,238,0.25)', background: 'rgba(0,10,18,0.86)',
-          backdropFilter: 'blur(14px)', boxShadow: '0 0 30px -10px rgba(34,211,238,0.2)',
-        }}>
-          <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
-            {tabs.map(k => (
-              <ToolButton key={k} label={names[k] + '筛选'} active={current === k} onClick={() => setTab(k)} />
+    <div className="map-toolbar" ref={root}>
+      <button className="map-trigger" ref={trigger} aria-expanded={open} aria-label="地图图层"
+        aria-describedby="map-layer-count" aria-controls={open ? 'map-layers' : undefined}
+        onClick={() => setOpen(value => !value)}>
+        <Icon name="layers" />
+        地图图层
+        <span id="map-layer-count" aria-live="polite">
+          <span className="sr-only">已开启</span>{String(active.length).padStart(2, '0')}<span className="sr-only">层</span>
+        </span>
+        <Icon name="chevron" />
+      </button>
+      {open && (
+        <div className="map-tray" id="map-layers" role="group" aria-label="地图图层">
+          <div className="map-options">
+            {layerKeys.map(key => (
+              <button key={key} aria-pressed={layers[key]} onClick={() => toggleLayer(key)}>
+                <Icon name={key} />
+                {names[key]}
+              </button>
             ))}
           </div>
-          <DistrictToggleBtn name="全部星区" active={!filters[current].length} onClick={() => filter(current, null)} />
-          {regions.map(r => (
-            <DistrictToggleBtn key={r.id} name={r.name} active={filters[current].includes(r.id)}
-              onClick={() => filter(current, r.id)} />
-          ))}
+          {current && (
+            <div className="map-filter">
+              <div className="map-filter-tabs">
+                {tabs.map(key => (
+                  <button key={key} aria-pressed={current === key} onClick={() => setTab(key)}>
+                    {names[key]}筛选
+                  </button>
+                ))}
+              </div>
+              <div className="map-regions" role="group" aria-label={names[current] + '筛选'}>
+                {[{ id: null, name: '全部星区' }, ...regions].map(({ id, name }) => (
+                  <button key={id ?? 'all'} onClick={() => filter(current, id)}
+                    aria-pressed={id === null ? !filters[current].length : filters[current].includes(id)}>
+                    <Icon name="check" />
+                    <span>{name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
-
-      {open && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
-          {(Object.keys(names) as Layer[]).map(k => (
-            <ToolButton key={k} label={names[k]} active={layers[k]} onClick={() => toggleLayer(k)} />
-          ))}
-        </div>
-      )}
-
-      {/* 主按钮 */}
-      <button
-        aria-expanded={open}
-        onClick={() => setOpen(v => !v)}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 8,
-          padding: '8px 14px', borderRadius: 8,
-          border: hovered || open ? '1px solid rgba(6,182,212,0.45)' : '1px solid rgba(6,182,212,0.2)',
-          background: open
-            ? 'rgba(6,182,212,0.12)'
-            : hovered ? 'rgba(6,182,212,0.08)' : 'rgba(0,0,0,0.5)',
-          backdropFilter: 'blur(10px)',
-          color: open ? '#a5f3fc' : hovered ? 'rgba(200,240,255,0.8)' : 'rgba(180,210,230,0.5)',
-          fontSize: 13, letterSpacing: '0.08em',
-          cursor: 'pointer', transition: 'all 0.3s ease',
-          boxShadow: hovered || open ? '0 0 16px -4px rgba(6,182,212,0.25)' : 'none',
-          fontFamily: 'monospace',
-        }}
-      >
-        <span style={{
-          fontSize: 10,
-          transform: open ? 'rotate(90deg)' : 'none',
-          transition: 'transform 0.3s ease',
-        }}>
-          ▸
-        </span>
-        地图图层
-      </button>
     </div>
   )
 }
-
-export default MapToolbar

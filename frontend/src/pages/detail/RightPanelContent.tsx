@@ -1,84 +1,59 @@
 import { getHeadquarterMembers, getTeamMembers } from '../../data/hunterTeams'
+import type { KnightData } from '../../data/knights'
 import type { StarRangerMember } from '../../data/starRanger'
 import { EmptySlot, MemberCard } from './MemberCard'
 
-const HUNTER_TEAMS = ['帝国意志', '天穹之鹰', '永恒之盾', '天威猎刃', '耀阳之剑', '星辰游侠', '深渊回声', '微光侍者']
-
-/** 右侧面板内容分发：每个左侧选项对应各自的展示内容 */
-function rightPanelContent(selectedSub: string, knightId: string, onSelectMember: (m: StarRangerMember) => void) {
-  // 游猎骑士队子项 —— 仅显示已填充的成员
-  if (HUNTER_TEAMS.includes(selectedSub)) {
-    const members = getTeamMembers(selectedSub).filter(Boolean) as StarRangerMember[]
-    if (members.length === 0) return (
-      <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
-        暂无数据
-      </div>
-    )
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-        {members.map((m) => (
-          <MemberCard key={m.id} member={m} onClick={() => onSelectMember(m)} />
-        ))}
-      </div>
-    )
-  }
-
-  // 骑士团本部 —— 4 格（不死勇士除外）
-  if (selectedSub === '骑士团本部') {
-    if (knightId === 'k_busi') return (
-      <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
-        暂无数据
-      </div>
-    )
-    const members = getHeadquarterMembers(knightId, selectedSub)
-    const slots = 4
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-        {Array.from({ length: slots }, (_, i) => {
-          const m = members[i]
-          return m
-            ? <MemberCard key={m.id} member={m} onClick={() => onSelectMember(m)} />
-            : <EmptySlot key={`empty-${i}`} />
-        })}
-      </div>
-    )
-  }
-
-  // 领主骑士 —— 18 格占位（不死勇士除外）
-  if (selectedSub === '领主骑士') {
-    if (knightId === 'k_busi') return (
-      <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
-        暂无数据
-      </div>
-    )
-    const slots = 18
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-        {Array.from({ length: slots }, (_, i) => (
-          <EmptySlot key={`empty-${i}`} />
-        ))}
-      </div>
-    )
-  }
-
-  // 守护骑士 —— 8 格占位
-  if (selectedSub === '守护骑士') {
-    const slots = 8
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-        {Array.from({ length: slots }, (_, i) => (
-          <EmptySlot key={`empty-${i}`} />
-        ))}
-      </div>
-    )
-  }
-
-  // ---- 未配置的选项：置空 ----
+function KnightOverview({ knight }: { knight: KnightData }) {
   return (
-    <div style={{ color: 'rgba(255, 255, 255, 0.35)', fontSize: 13, textAlign: 'center', marginTop: 60 }}>
-      暂无数据
+    <div className="knight-overview">
+      <p className="detail-description">{knight.description}</p>
+      <dl className="knight-facts">
+        <div><dt>成立时间</dt><dd>{knight.established}</dd></div>
+        {knight.base && <div><dt>驻地</dt><dd>{knight.base}</dd></div>}
+        <div><dt>总人数</dt><dd>{knight.total} 人</dd></div>
+      </dl>
+      <h4>组织编制</h4>
+      <dl className="knight-org">
+        {knight.org.map(item => (
+          <div key={item.label}>
+            <dt>{item.label}</dt>
+            <dd>{item.note && <small>{item.note}</small>}{item.count} {item.label.endsWith('队') ? '队' : '人'}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }
 
-export { rightPanelContent }
+function roster(id: string, section: string): (StarRangerMember | undefined)[] {
+  // 编制席位保留空格，小队仅展示已录入的成员。
+  switch (section) {
+    case '骑士团本部':
+      return id === 'k_busi' ? [] : getHeadquarterMembers(id, section)
+    case '领主骑士':
+      return id === 'k_busi' ? [] : Array(18).fill(undefined)
+    case '守护骑士':
+      return Array(8).fill(undefined)
+    default:
+      return getTeamMembers(section).filter(Boolean)
+  }
+}
+
+export default function RightPanelContent({ knight, selected, onSelectMember }: {
+  knight?: KnightData
+  selected: string
+  onSelectMember: (member: StarRangerMember) => void
+}) {
+  if (!knight) return <p className="detail-message">暂无数据</p>
+  if (selected === '骑士团概述') return <KnightOverview knight={knight} />
+
+  const slots = roster(knight.id, selected)
+  if (!slots.length) return <p className="detail-message">暂无成员资料</p>
+  return (
+    <div className="member-grid">
+      {slots.map((member, i) => member
+        ? <MemberCard key={member.id} member={member} onClick={() => onSelectMember(member)} />
+        : <EmptySlot key={i} />)}
+    </div>
+  )
+}

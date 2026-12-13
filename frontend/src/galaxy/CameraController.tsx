@@ -4,7 +4,10 @@ import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 
 /** 偏移投影中心，给左侧导航留出空间，同时保持相机绕银心旋转，射线拾取沿用同一投影。 */
-export default function CameraController({ topDown }: { topDown: boolean }) {
+export default function CameraController({ topDown, onHeading }: {
+  topDown: boolean
+  onHeading: (radians: number) => void
+}) {
   const camera = useThree(s => s.camera) as THREE.PerspectiveCamera
   const size = useThree(s => s.size)
   const saved = useRef(new THREE.Spherical())
@@ -65,5 +68,6 @@ export default function CameraController({ topDown }: { topDown: boolean }) {
   })
 
   return <OrbitControls enablePan={false} minDistance={3} maxDistance={40}
-    onStart={() => { transitioning.current = false }} />
+    onStart={() => { transitioning.current = false }}
+    onChange={() => onHeading(Math.atan2(camera.position.x, camera.position.z))} />
 }

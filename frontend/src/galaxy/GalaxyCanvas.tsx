@@ -10,12 +10,17 @@ import { useMapLayers } from './mapLayers'
 import NavigationOverlay, { NationOverlay } from './NavigationOverlay'
 import WorldLayer from './WorldLayer'
 import CameraController from './CameraController'
+import ScreenEdges, { useHeadingScale } from './ScreenEdges'
 import ReturnButton from './ReturnButton'
 import MapToolbar from './MapToolbar'
 import HangquSidebar from './HangquSidebar'
 import RegionInfoPanel from './RegionInfoPanel'
+import GlassPanels, { type GlassAnchors } from '../components/GlassPanels'
 
-function AdaptiveEffects({ limit, onChange }: { limit: number; onChange: (limit: number) => void }) {
+function AdaptiveEffects({ limit, onChange, sidebar, detail }: GlassAnchors & {
+  limit: number
+  onChange: (limit: number) => void
+}) {
   const composer = useRef<ComponentRef<typeof EffectComposer>>(null)
   const sample = useRef({ frames: 0, elapsed: 0, dpr: 0 })
   useFrame(({ viewport, size }, delta) => {
@@ -43,6 +48,7 @@ function AdaptiveEffects({ limit, onChange }: { limit: number; onChange: (limit:
     <EffectComposer ref={composer} multisampling={0}>
       <Bloom intensity={0.62} luminanceThreshold={0.92} luminanceSmoothing={0.28} mipmapBlur radius={0.55} />
       <ToneMapping />
+      <GlassPanels sidebar={sidebar} detail={detail} />
       <SMAA />
     </EffectComposer>
   )
@@ -58,11 +64,13 @@ function RotatingDisk({ children, paused }: { children: React.ReactNode; paused:
 }
 
 /** 银河主画布（memo 防止父组件重渲染时 Canvas 重置） */
-const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown }: {
+const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown, sidebar, detail, panelOpen }: GlassAnchors & {
+  panelOpen: boolean
   topDown?: boolean
   onExitTopDown?: () => void
 }) {
   const [pixelLimit, setPixelLimit] = useState(MAX_DPR)
+  const { ticks, onHeading } = useHeadingScale()
   const map = useMapLayers()
   const { layers, filters } = map
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null)
@@ -135,11 +143,17 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
           </RotatingDisk>
 
           {/* 摄像头过渡 */}
-          <CameraController topDown={topDown} />
+          <CameraController topDown={topDown} onHeading={onHeading} />
 
-          <AdaptiveEffects limit={pixelLimit} onChange={setPixelLimit} />
+          <AdaptiveEffects limit={pixelLimit} onChange={setPixelLimit} sidebar={sidebar} detail={detail} />
         </Canvas>
       </Suspense>
+
+      <ScreenEdges ticks={ticks} compact={panelOpen || topDown || !!region}>
+        {!panelOpen && (
+          <MapToolbar regions={regions} map={map} onHideRegions={() => { if (region) handleCloseRegion() }} />
+        )}
+      </ScreenEdges>
 
       {/* 星区信息浮层 */}
       {region && (
@@ -152,13 +166,6 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
           )}
         </div>
       )}
-
-      {/* 右下角地图工具栏 */}
-      <MapToolbar
-        regions={regions}
-        map={map}
-        onHideRegions={() => { if (region) handleCloseRegion() }}
-      />
 
       {/* 俯视返回按钮 */}
       {topDown && <ReturnButton onClick={onExitTopDown} />}
