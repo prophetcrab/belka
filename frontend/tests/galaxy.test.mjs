@@ -55,6 +55,25 @@ test('两条主臂从内到外均有密度对比，同时保留臂间星群', ()
   }
 })
 
+test('外盘亮星轮廓随方位起伏，最外层仍有离散亮星', () => {
+  const sectors = Array.from({ length: 32 }, () => [])
+  let distant = 0
+  for (let i = 0; i < kind.length; i++) {
+    if (kind[i] !== KIND.star) continue
+    const x = position[3*i], z = position[3*i+2]
+    const r = Math.hypot(x, z)
+    // 用绿通道亮度乘点面积估计可见星光，排除微弱星晕。
+    if (r < 5.5 || color[3*i+1] * size[i] ** 2 < 0.07) continue
+    const turn = Math.atan2(z, x) / (2 * Math.PI)
+    sectors[Math.floor((turn - Math.floor(turn)) * sectors.length)].push(r)
+    if (r > 8) distant++
+  }
+  // 取高分位半径，避免单颗离群亮星决定整个扇区的外缘。
+  const radii = sectors.map(s => s.sort((a, b) => a - b)[Math.floor(s.length * 0.94)])
+  assert.ok(Math.max(...radii) - Math.min(...radii) > 0.9)
+  assert.ok(distant > 100)
+})
+
 test('星云种类齐全，发射云、反射云和行星状星云均有对应的中心光源', () => {
   const count = new Map(Object.values(KIND).map(k => [k, 0]))
   for (let i = 0; i < kind.length; i++) {

@@ -29,6 +29,23 @@ export function armAngle(i: number, r: number) {
 }
 
 const TAU = Math.PI * 2
+
+// 不同方位上薄盘逐渐变稀的位置。星表和星光贴图共享此轮廓，跨过 2π 时连续。
+export const OUTER_SHEAR = 0.21
+export const OUTER_RADII = [
+  7.4, 7.1, 7.9, 8.6, 8.2, 7.6, 8.1, 7.2,
+  6.6, 6.9, 7.7, 7.4, 7.6, 6.8, 6.4, 7.0,
+  7.3, 8.3, 8.1, 7.1, 7.6, 7.9, 7.3, 6.8,
+  7.2, 7.0, 6.4, 6.9, 7.8, 8.6, 8.4, 7.9,
+]
+
+function outerRadius(theta: number) {
+  const turns = theta / TAU
+  const u = (turns - Math.floor(turns)) * OUTER_RADII.length
+  const i = Math.floor(u), t = u - i
+  return OUTER_RADII[i] * (1 - t) + OUTER_RADII[(i + 1) % OUTER_RADII.length] * t
+}
+
 // 从原有盘面粒子中划出一部分描出旋臂，保持星表总量不变。
 const ARM = 17_000
 const DISK = 178_000 - ARM
@@ -47,6 +64,8 @@ export function makeCatalogue() {
   const size = new Float32Array(TOTAL)
   const kind = new Uint8Array(TOTAL)
   const random = randomStream(18035)
+  // 独立序列使调整外缘时内盘、核球和星云的位置保持不变。
+  const fringe = randomStream(27813)
   const armWeight = ARMS.reduce((sum, a) => sum + a.strength, 0)
   function pickArm() {
     let t = random() * armWeight
@@ -73,8 +92,10 @@ export function makeCatalogue() {
   }
   function star(x: number, y: number, z: number, pop: keyof typeof pickStar, gain: number) {
     const c = pickStar[pop](random())
-    const d = c.min + random() * c.spread
-    const light = gain * (0.7 + 0.6 * random())
+    // 外缘收紧亮星光斑，亮度集中在星核，亚像素星点仍交给着色器做覆盖率补偿。
+    const outer = Math.max(0, Math.min(1, (x * x + z * z - 5 ** 2) / (7 ** 2 - 5 ** 2)))
+    const d = (c.min + random() * c.spread) * (1 - 0.15 * outer)
+    const light = gain * (0.7 + 0.6 * random()) * (1 + 0.54 * outer)
     point(x, y, z, c.r * light, c.g * light, c.b * light, d, pop === 'beacon' ? KIND.beacon : KIND.star)
   }
 
@@ -84,11 +105,40 @@ export function makeCatalogue() {
     do { r = -scale * Math.log((1 - random()) * (1 - random())) } while (r > 8.8)
     return r
   }
+  // 短支臂沿旋转方向散开，宽度和长度各异，末梢由离散的年轻星组成。
+  const spurs = Array.from({ length: 36 }, (_, i) => {
+    const arm = i % ARMS.length
+    const r = ARMS[arm].end - 1.8 + fringe() * 1.6
+    return {
+      r, theta: armAngle(arm, r) + (fringe() - 0.5) * 0.85,
+      length: 0.22 + fringe() * 0.83, width: 0.16 + fringe() * 0.22,
+      twist: 0.10 + fringe() * 0.31,
+    }
+  })
   for (let i = 0; i < DISK; i++) {
     const thick = random() < 0.10
-    const r = diskRadius(thick ? 1.5 : 1.95)
-    const theta = random() * TAU
+    let r = diskRadius(thick ? 1.5 : 1.95)
+    let theta = random() * TAU
     const height = gaussian() * (thick ? THICK_HEIGHT : THIN_HEIGHT + r * 0.007)
+    if (r > 5.3 && !thick) {
+      const reach = outerRadius(theta - OUTER_SHEAR * (r - 6))
+      const thinning = Math.max(0, Math.min(1, (r - reach + 1.1) / 1.6))
+      if (fringe() < thinning * 0.28) {
+        const spur = spurs[Math.floor(fringe() * spurs.length)]
+        const t = fringe() ** 1.5
+        // 径向也要弥散，否则接近切向的支臂会挤成一条光线。
+        const scatter = spur.width * (0.80 + 0.74 * t)
+        const center = spur.r + t * spur.length
+        r = center + (fringe() + fringe() - 1) * Math.min(scatter, DISK_WIDTH / 2 - center)
+        theta = spur.theta + t * spur.twist + (fringe() + fringe() - 1) * scatter / r
+        star(r * Math.cos(theta), height * 0.68, r * Math.sin(theta), 'young', 0.74 - 0.39 * t)
+        continue
+      }
+      // 以稀疏亮星打破统一的径向淡出，残余星晕仍连贯。
+      const gain = fringe() < thinning ? 0.08 : 0.64 + 0.07 * Math.min(1, r - 5.3)
+      star(r * Math.cos(theta), height, r * Math.sin(theta), 'thin', gain)
+      continue
+    }
     star(Math.cos(theta) * r, height, Math.sin(theta) * r, thick ? 'thick' : 'thin', 0.64 * Math.min(1, (8.8 - r) / 2))
   }
   // 稀疏老年星晕。均匀抽取极角的余弦，避免极区堆积。
