@@ -4,6 +4,7 @@ import { armAngle, DISK_WIDTH, KIND, LIGHT_YEARS_PER_UNIT, getCatalogue, makeCat
 import { MAX_DPR, resolutionLimit } from '../src/galaxy/resolution.ts'
 import { pickStar } from '../src/galaxy/stellar.ts'
 import { gasDensity, createGasVolume, RESOLUTION } from '../src/galaxy/gasVolume.ts'
+import { getSky } from '../src/galaxy/skyField.ts'
 
 const { position, color, size, kind } = getCatalogue()
 
@@ -128,6 +129,31 @@ test('气体体素随三个方向变化，纹理独立分配并复用 CPU 密度
   }
   a.dispose()
   b.dispose()
+})
+
+test('深空星表可复用，所有天体均在相机轨道之外，并保留五个大型伴星系', () => {
+  const { stars, galaxies } = getSky()
+  assert.equal(stars, getSky().stars)
+  assert.equal(galaxies, getSky().galaxies)
+  let companions = 0, nearby = 0, distant = 0
+  for (const sky of [stars, galaxies]) {
+    assert.equal(sky.position.length, sky.shape.length)
+    assert.equal(sky.position.length, sky.color.length)
+    assert.ok(sky.color.every(v => v > 0 && Number.isFinite(v)))
+    for (let j = 0; j < sky.position.length; j += 3) {
+      const d = Math.hypot(sky.position[j], sky.position[j+1], sky.position[j+2])
+      // 轨道半径至多 40，视锥远裁剪面距离为 1000。
+      assert.ok(d > 40 && d + 40 < 1000)
+      const diameter = sky.shape[j], ratio = sky.shape[j+2]
+      assert.ok(diameter > 0 && Number.isFinite(sky.shape[j+1]))
+      assert.ok(sky === stars ? ratio === 0 : ratio > 0 && ratio <= 1)
+      if (ratio > 0 && diameter >= 0.08) companions++
+      if (ratio === 0 && d < 200) nearby++
+      if (ratio === 0 && d > 500) distant++
+    }
+  }
+  assert.equal(companions, 5)
+  assert.ok(nearby > 0 && distant > 0)
 })
 
 test('持续低帧率降分辨率，流畅后恢复，窄屏保留 1 倍像素比', () => {

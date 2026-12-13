@@ -39,6 +39,7 @@ Belka/
         │   ├── HangquSidebar.tsx         # 航区、航道侧栏
         │   ├── ReturnButton.tsx
         │   ├── GalaxyDisk.tsx / SkySphere.tsx  # 星盘、天空球、远景星空
+        │   ├── skyField.ts / skyShaders.ts    # 深空星场、伴星系与背景星云
         │   ├── starField.ts / stellar.ts      # 固定种子星表、恒星光谱与权重
         │   ├── diffuseMap.ts / gasVolume.ts  # 弥散星光和三维气体密度
         │   ├── diskShaders.ts                 # 体积积分、恒星、星云和银心着色
@@ -115,6 +116,7 @@ npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --expe
 - `starField.ts` 把设定中的 50 万光年盘径映射到编辑器的 18 个单位。大多数星点取自指数盘，另有 1.7 万颗年轻星按旋臂强度分布在两条主臂和两条短臂中。修改旋臂时要同时检查星表的 `armAngle` 和 `diffuseMap.ts` 中的相位。
 - `OUTER_RADII` 按方位定义薄盘边缘，`OUTER_SHEAR` 控制外缘随半径的偏转。星点和弥散光共用这些参数。部分外盘星点组成短支臂，使用独立的随机序列，以便调整外缘时保留内盘与银心的星位。
 - 薄盘、厚盘、核球和星晕的空间分布参考 [ESA 的银河结构图](https://www.esa.int/de/media/anatomy-of-the-milky-way)。`stellar.ts` 按星族抽取[恒星类型](https://science.nasa.gov/universe/stars/types/)。[发射云、反射云、行星状星云与超新星遗迹](https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-nebulae/)分别由热星电离区、散射光、壳层和激波亮边表现。为了能在全景下辨认，星云尺寸、光度和抽样比例都做了视觉压缩。
+- 首页深空背景按方向采样三维噪声。`skyShaders.ts` 控制云带的色彩、暗带和亮边，`skyField.ts` 设置星群、五个伴星系和更远的暗星系。云层固定在天球上，星点和星系分布在不同距离，拖动和缩放时可见视差。
 - `GalaxyDisk.tsx` 在首页和编辑器共用同一份 CPU 星表和 64³ 密度数据。每个 WebGL 上下文独立烘焙弥散星光。上下文恢复时重新烘焙。
 - `diskShaders.ts` 用随半径变化的旋转和保体积的剪切使气体流动。沿视线取样 7 到 32 次，累积弥散星光、散射和消光。星点用三个样本估计前景消光。这里采用程序化流场，未求解流体动力学方程。编辑器和系统减弱动态效果模式下暂停气体流动。
 - `resolution.ts` 控制首页 3D 画布的像素比。持续低于 32 FPS 时降低分辨率，持续高于 54 FPS 时逐步恢复，上限为 1.75 倍。界面文字和按钮不参与缩放。

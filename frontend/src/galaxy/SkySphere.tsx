@@ -1,141 +1,108 @@
-import { useMemo, useRef, useEffect, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { glowTex128 } from './utils'
-import { randomStream } from './starField'
+import { createGasVolume } from './gasVolume'
+import { getSky } from './skyField'
+import { skyVertex, skyFragment, fieldVertex, fieldFragment, galaxyVertex, galaxyFragment } from './skyShaders'
 
-/** 深空跟随相机平移，保留方向变化。缩放到极远处也不会穿过背景星壳。
- *  银河全景图来自 Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/
- */
-export default function SkySphere() {
-  const group = useRef<THREE.Group>(null)
-  const [texture, setTexture] = useState<THREE.Texture | null>(null)
+// 使天球的 -Z 方向与首页取景一致，仅定义初始朝向，随后天球在世界坐标系内静止。
+const inclination = -Math.atan2(10.8, 15.6)
+
+/** 最远的天球只受镜头朝向、投影和分辨率影响。缓存当前视野，星盘自转时不重复计算云层。 */
+function Nebula({ cloud }: { cloud: THREE.Data3DTexture }) {
+  const canvas = useThree(s => s.gl.domElement)
+  const sky = useMemo(() => {
+    const material = new THREE.ShaderMaterial({
+      uniforms: { uCloud: { value: cloud } }, side: THREE.BackSide, depthWrite: false,
+      vertexShader: skyVertex, fragmentShader: skyFragment,
+    })
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), material)
+    mesh.rotation.x = inclination
+    mesh.updateMatrixWorld()
+    return {
+      mesh, target: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType }),
+      rotation: new THREE.Quaternion(), projection: new THREE.Matrix4(), size: new THREE.Vector2(), dirty: true,
+    }
+  }, [cloud])
+
   useEffect(() => {
-    let active = true
-    const map = new THREE.TextureLoader().load('/textures/milkyway.jpg', t => {
-      if (!active) return
-      t.colorSpace = THREE.SRGBColorSpace
-      t.wrapS = THREE.RepeatWrapping
-      setTexture(t)
-    }, undefined, () => { if (active) console.warn('银河全景图加载失败，使用背景星场') })
-    return () => { active = false; map.dispose() }
-  }, [])
-  useFrame(({ camera }) => group.current?.position.copy(camera.position))
+    const invalidate = () => { sky.dirty = true }
+    canvas.addEventListener('webglcontextrestored', invalidate)
+    return () => {
+      canvas.removeEventListener('webglcontextrestored', invalidate)
+      sky.mesh.geometry.dispose()
+      sky.mesh.material.dispose()
+      sky.target.dispose()
+      invalidate()
+    }
+  }, [canvas, sky])
 
-  return (
-    <group ref={group}>
-      {texture && (
-        <mesh rotation={[0.45, 5.0, 0]} renderOrder={-2}>
-          <sphereGeometry args={[55, 64, 32]} />
-          <shaderMaterial side={THREE.BackSide} depthWrite={false} uniforms={{ uSky: { value: texture } }}
-            vertexShader={`
-              varying vec2 vUv;
-              void main(){
-                vUv = uv;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-              }
-            `}
-            fragmentShader={`
-              uniform sampler2D uSky;
-              varying vec2 vUv;
-              void main(){
-                vec3 sky = texture2D(uSky, vUv).rgb;
-                // 提起背景云气的暗部，同时柔化全景图中已曝光的亮星。
-                vec3 tint = vec3(0.11,0.18,0.34) * pow(sky, vec3(0.72));
-                gl_FragColor = vec4(tint + vec3(0.0014,0.0028,0.0065), 1.0);
-              }
-            `} />
-        </mesh>
-      )}
-      <BackgroundStars />
-      <CompanionGalaxies />
-    </group>
-  )
-}
-
-// ============================================================
-// 伴星系 —— 设定"五伴星"：帝国夜空肉眼可见的大/中/小麦哲伦云级伴星系，
-// 国徽"五伴星"图案的出处
-// ============================================================
-const COMPANIONS: { pos: [number, number, number]; scale: [number, number]; rot: number; color: string; opacity: number }[] = [
-  { pos: [-22, 17, -22], scale: [7, 2.6], rot: 0.5, color: '#c9d6ff', opacity: 0.32 },   // 大麦哲伦云级（高处，旋转视角可见）
-  { pos: [30, 6, -18], scale: [4.5, 1.9], rot: -0.4, color: '#d8e2ff', opacity: 0.26 },  // 低仰角，默认视角画面右上可瞥见
-  { pos: [6, 22, -29], scale: [3, 1.4], rot: 0.9, color: '#e0d4ff', opacity: 0.2 },      // 小
-]
-
-function CompanionGalaxies() {
-  const tex = useMemo(() => glowTex128(), [])
-  return COMPANIONS.map((c, i) => (
-    <group key={i} position={c.pos}>
-      <sprite scale={[c.scale[0], c.scale[1], 1]}>
-        <spriteMaterial map={tex} color={c.color} transparent opacity={c.opacity} rotation={c.rot}
-          depthWrite={false} blending={THREE.AdditiveBlending} />
-      </sprite>
-      <sprite scale={[0.55, 0.4, 1]}>
-        <spriteMaterial map={tex} transparent opacity={c.opacity * 1.8}
-          depthWrite={false} blending={THREE.AdditiveBlending} />
-      </sprite>
-    </group>
-  ))
-}
-
-function skyPoints() {
-  const count = 5000
-  const position = new Float32Array(count * 3)
-  const color = new Float32Array(count * 3)
-  const phase = new Float32Array(count)
-  const random = randomStream(420)
-  const palette = ['#b4caf9', '#f0f3ff', '#8caefe', '#fdd7ac'].map(hex => new THREE.Color(hex))
-  for (let i = 0; i < count; i++) {
-    const theta = random() * Math.PI * 2
-    const z = 2 * random() - 1
-    const r = 46 * Math.sqrt(1 - z*z)
-    position.set([r * Math.cos(theta), r * Math.sin(theta), z * 46], 3*i)
-    const tint = palette[Math.floor(random() * palette.length)]
-    const light = 0.07 + 0.68 * random() ** 4
-    color.set([tint.r * light, tint.g * light, tint.b * light], 3*i)
-    phase[i] = random() * Math.PI * 2
-  }
-  return { position, color, phase }
-}
-
-function BackgroundStars() {
-  const stars = useMemo(skyPoints, [])
-  const mat = useRef<THREE.ShaderMaterial>(null)
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uDpr: { value: 1 } }), [])
-  useFrame(({ clock, gl }) => {
-    if (!mat.current) return
-    mat.current.uniforms.uTime.value = clock.elapsedTime
-    mat.current.uniforms.uDpr.value = gl.getPixelRatio()
+  useFrame(({ gl, camera }) => {
+    const { target, rotation, projection, size } = sky
+    gl.getDrawingBufferSize(size)
+    // 限制大屏离屏纹理的显存占用，恒星和星系仍使用实际绘图分辨率。
+    size.multiplyScalar(Math.min(1, 2048 / Math.max(size.x, size.y))).round()
+    if (!sky.dirty && target.width === size.x && target.height === size.y &&
+        projection.equals(camera.projectionMatrix) && rotation.angleTo(camera.quaternion) < 0.00001) return
+    const previous = gl.getRenderTarget()
+    try {
+      target.setSize(size.x, size.y)
+      gl.setRenderTarget(target)
+      gl.render(sky.mesh, camera)
+      rotation.copy(camera.quaternion)
+      projection.copy(camera.projectionMatrix)
+      sky.dirty = false
+    } finally {
+      gl.setRenderTarget(previous)
+    }
   })
+  return <primitive attach="background" object={sky.target.texture} />
+}
+
+export default function SkySphere() {
+  const { stars, galaxies } = getSky()
+  const nebula = useMemo(() => ({ uCloud: { value: createGasVolume() } }), [])
+  const field = useMemo(() => ({ uTime: { value: 0 }, uDpr: { value: 1 } }), [])
+  const galaxy = useMemo(() => ({ ...nebula, uViewport: { value: new THREE.Vector2() } }), [nebula])
+  const material = useRef<THREE.ShaderMaterial>(null)
+  const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
+  useEffect(() => () => nebula.uCloud.value.dispose(), [nebula])
+
+  useFrame(({ gl }, dt) => {
+    if (!material.current) return
+    const u = material.current.uniforms
+    u.uDpr.value = gl.getPixelRatio()
+    gl.getDrawingBufferSize(galaxy.uViewport.value)
+    if (!reducedMotion.matches) u.uTime.value += Math.min(dt, 0.1)
+  })
+
   return (
-    <points renderOrder={-1}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[stars.position, 3]} />
-        <bufferAttribute attach="attributes-aColor" args={[stars.color, 3]} />
-        <bufferAttribute attach="attributes-aPhase" args={[stars.phase, 1]} />
-      </bufferGeometry>
-      <shaderMaterial ref={mat} uniforms={uniforms} transparent blending={THREE.AdditiveBlending} depthWrite={false}
-        vertexShader={`
-          attribute vec3 aColor;
-          attribute float aPhase;
-          uniform float uDpr;
-          uniform float uTime;
-          varying vec3 vColor;
-          void main(){
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            gl_PointSize = (2.0 + 4.6 * aColor.g) * uDpr;
-            vColor = aColor * (0.72 + 0.17 * sin(uTime * 0.27 + aPhase));
-          }
-        `}
-        fragmentShader={`
-          varying vec3 vColor;
-          void main(){
-            vec2 p = gl_PointCoord * 2.0 - 1.0;
-            gl_FragColor = vec4(vColor, exp(-6.5 * dot(p,p)));
-          }
-        `}
-      />
-    </points>
+    <>
+      <Nebula cloud={nebula.uCloud.value} />
+      {/* 四边形按边缘裁剪。转动镜头时，星系中心离开画面后仍能看到外围星光。 */}
+      <mesh rotation={[inclination, 0, 0]} renderOrder={-1} frustumCulled={false}>
+        <instancedBufferGeometry instanceCount={galaxies.position.length / 3}>
+          <bufferAttribute attach="index" args={[indices, 1]} />
+          <bufferAttribute attach="attributes-position" args={[quad, 3]} />
+          <instancedBufferAttribute attach="attributes-aCenter" args={[galaxies.position, 3]} />
+          <instancedBufferAttribute attach="attributes-aColor" args={[galaxies.color, 3]} />
+          <instancedBufferAttribute attach="attributes-aShape" args={[galaxies.shape, 3]} />
+        </instancedBufferGeometry>
+        <shaderMaterial uniforms={galaxy} transparent blending={THREE.AdditiveBlending}
+          depthWrite={false} vertexShader={galaxyVertex} fragmentShader={galaxyFragment} />
+      </mesh>
+      <points rotation={[inclination, 0, 0]} renderOrder={-1}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[stars.position, 3]} />
+          <bufferAttribute attach="attributes-aColor" args={[stars.color, 3]} />
+          <bufferAttribute attach="attributes-aShape" args={[stars.shape, 3]} />
+        </bufferGeometry>
+        <shaderMaterial ref={material} uniforms={field} transparent blending={THREE.AdditiveBlending}
+          depthWrite={false} vertexShader={fieldVertex} fragmentShader={fieldFragment} />
+      </points>
+    </>
   )
 }
+
+const quad = new Float32Array([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0])
+const indices = new Uint16Array([0,1,2, 0,2,3])
