@@ -3,8 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import { OrbitControls, Line } from '@react-three/drei'
 import * as THREE from 'three'
-import GalaxyCore from '../../galaxy/GalaxyCore'
-import SpiralArms from '../../galaxy/SpiralArms'
+import GalaxyDisk from '../../galaxy/GalaxyDisk'
 import { REGION_COLORS, SUBREGION_COLORS, Y_EDIT } from './types'
 import type { Nation, SubRegion, World } from './types'
 import { haloTex32Bright, dotTex32, STAR_OFFSETS } from '../../galaxy/utils'
@@ -115,8 +114,7 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
     <>
       <color attach="background" args={['#020818']} />
       <ambientLight intensity={0.03} />
-      <GalaxyCore rotate={false} />
-      <SpiralArms rotate={false} />
+      <GalaxyDisk light={0.62} animate={false} />
       <EffectComposer>
         <Bloom intensity={1.6} luminanceThreshold={0.22} luminanceSmoothing={0.8} mipmapBlur radius={0.7} />
       </EffectComposer>

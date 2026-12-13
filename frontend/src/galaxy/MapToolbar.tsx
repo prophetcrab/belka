@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { names, type Filterable, type Layer, type useMapLayers } from './mapLayers'
 
-function ToolButton({ label, active, onClick }: { label: string; active: boolean; onClick?: () => void }) {
+function ToolButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   const [h, setH] = useState(false)
   return (
     <button
+      aria-pressed={active}
       onClick={onClick}
       onMouseEnter={() => setH(true)}
       onMouseLeave={() => setH(false)}
@@ -35,6 +37,7 @@ function DistrictToggleBtn({ name, active, onClick }: { name: string; active: bo
   const [h, setH] = useState(false)
   return (
     <button
+      aria-pressed={active}
       onClick={onClick}
       onMouseEnter={() => setH(true)}
       onMouseLeave={() => setH(false)}
@@ -58,120 +61,59 @@ function DistrictToggleBtn({ name, active, onClick }: { name: string; active: bo
   )
 }
 
-/** 地图工具栏 */
-function MapToolbar({ showRegions, onToggleRegions, showDistricts, onToggleDistricts, districtFilter, onToggleDistrictRegion, showRoutes, onToggleRoutes, routeFilter, onToggleRouteRegion, regions }: {
-  showRegions: boolean
-  onToggleRegions: () => void
-  showDistricts: boolean
-  onToggleDistricts: () => void
-  districtFilter: string[]
-  onToggleDistrictRegion: (regionId: string) => void
-  showRoutes: boolean
-  onToggleRoutes: () => void
-  routeFilter: string[]
-  onToggleRouteRegion: (regionId: string) => void
-  /** 星区列表来自 /api/regions，改名后菜单即刻同步（不再维护一份写死的名字表） */
+interface Props {
   regions: { id: string; name: string }[]
-}) {
+  map: ReturnType<typeof useMapLayers>
+  onHideRegions: () => void
+}
+
+function MapToolbar({ regions, map, onHideRegions }: Props) {
   const [open, setOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
+  const [tab, setTab] = useState<Filterable>('district')
+  const { layers, filters, toggle, filter } = map
+  const tabs = (['district', 'route'] as const).filter(k => layers[k])
+  const current = layers[tab] ? tab : tabs[0]
 
-  const tools = [
-    { id: 'nations', label: '国家', active: false },
-    { id: 'regions', label: '星区', active: showRegions, onClick: onToggleRegions },
-    { id: 'districts', label: '航区', active: showDistricts, onClick: onToggleDistricts },
-    { id: 'routes', label: '航道', active: showRoutes, onClick: onToggleRoutes },
-    { id: 'worlds', label: '世界', active: false },
-  ]
+  function toggleLayer(layer: Layer) {
+    if (layer === 'region' && layers.region) onHideRegions()
+    if ((layer === 'district' || layer === 'route') && !layers[layer]) setTab(layer)
+    toggle(layer)
+  }
 
   return (
     <div className="absolute bottom-5 right-5 z-20" style={{ fontFamily: 'monospace' }}>
-      {/* 航区子菜单 */}
-      <div style={{
-        position: 'absolute', bottom: 0, right: '100%',
-        marginRight: 12,
-        overflow: 'hidden',
-        maxHeight: open && showDistricts ? 340 : 0,
-        opacity: open && showDistricts ? 1 : 0,
-        transition: 'max-height 0.35s ease, opacity 0.3s ease',
-        borderRadius: 10,
-        border: open && showDistricts ? '1px solid rgba(234,179,8,0.25)' : '1px solid transparent',
-        background: 'rgba(0,10,18,0.75)',
-        backdropFilter: 'blur(14px)',
-        boxShadow: open && showDistricts ? '0 0 30px -10px rgba(234,179,8,0.2)' : 'none',
-      }}>
+      {open && current && (
         <div style={{
-          display: 'flex', flexDirection: 'column', gap: 0,
-          padding: open && showDistricts ? 6 : 0, minWidth: 150,
+          position: 'absolute', bottom: 0, right: '100%', marginRight: 12, padding: 6,
+          width: 'min(210px, calc(100vw - 152px))', maxHeight: 'min(380px, 80vh)', overflowY: 'auto', borderRadius: 10,
+          border: '1px solid rgba(34,211,238,0.25)', background: 'rgba(0,10,18,0.86)',
+          backdropFilter: 'blur(14px)', boxShadow: '0 0 30px -10px rgba(34,211,238,0.2)',
         }}>
-          <div style={{
-            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(234, 179, 8, 0.76)',
-            padding: '4px 10px 6px',
-          }}>
-            航区图层
+          <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
+            {tabs.map(k => (
+              <ToolButton key={k} label={names[k] + '筛选'} active={current === k} onClick={() => setTab(k)} />
+            ))}
           </div>
+          <DistrictToggleBtn name="全部星区" active={!filters[current].length} onClick={() => filter(current, null)} />
           {regions.map(r => (
-            <DistrictToggleBtn
-              key={r.id}
-              name={r.name}
-              active={districtFilter.length === 0 || districtFilter.includes(r.id)}
-              onClick={() => onToggleDistrictRegion(r.id)}
-            />
+            <DistrictToggleBtn key={r.id} name={r.name} active={filters[current].includes(r.id)}
+              onClick={() => filter(current, r.id)} />
           ))}
         </div>
-      </div>
+      )}
 
-      {/* 航道子菜单 */}
-      <div style={{
-        position: 'absolute', bottom: 0, right: '100%',
-        marginRight: 12,
-        overflow: 'hidden',
-        maxHeight: open && showRoutes ? 340 : 0,
-        opacity: open && showRoutes ? 1 : 0,
-        transition: 'max-height 0.35s ease, opacity 0.3s ease',
-        borderRadius: 10,
-        border: open && showRoutes ? '1px solid rgba(34,211,238,0.25)' : '1px solid transparent',
-        background: 'rgba(0,10,18,0.75)',
-        backdropFilter: 'blur(14px)',
-        boxShadow: open && showRoutes ? '0 0 30px -10px rgba(34,211,238,0.2)' : 'none',
-      }}>
-        <div style={{
-          display: 'flex', flexDirection: 'column', gap: 0,
-          padding: open && showRoutes ? 6 : 0, minWidth: 150,
-        }}>
-          <div style={{
-            fontSize: 10, letterSpacing: '0.1em', color: 'rgba(34, 211, 238, 0.76)',
-            padding: '4px 10px 6px',
-          }}>
-            航道图层
-          </div>
-          {regions.map(r => (
-            <DistrictToggleBtn
-              key={r.id}
-              name={r.name}
-              active={routeFilter.length === 0 || routeFilter.includes(r.id)}
-              onClick={() => onToggleRouteRegion(r.id)}
-            />
+      {open && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
+          {(Object.keys(names) as Layer[]).map(k => (
+            <ToolButton key={k} label={names[k]} active={layers[k]} onClick={() => toggleLayer(k)} />
           ))}
         </div>
-      </div>
-
-      {/* 展开的工具栏 */}
-      <div style={{
-        overflow: 'hidden',
-        maxHeight: open ? 240 : 0,
-        opacity: open ? 1 : 0,
-        transition: 'max-height 0.35s ease, opacity 0.3s ease',
-        marginBottom: open ? 8 : 0,
-        display: 'flex', flexDirection: 'column', gap: 4,
-      }}>
-        {tools.map(t => (
-          <ToolButton key={t.id} label={t.label} active={t.active} onClick={t.onClick} />
-        ))}
-      </div>
+      )}
 
       {/* 主按钮 */}
       <button
+        aria-expanded={open}
         onClick={() => setOpen(v => !v)}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}

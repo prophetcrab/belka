@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:galaxy": "node --experimental-strip-types --test tests/galaxy.test.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
   },

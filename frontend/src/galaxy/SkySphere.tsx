@@ -1,62 +1,55 @@
 import { useMemo, useRef, useEffect, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { rand, stellarColor, spriteTex32, glowTex128 } from './utils'
+import { glowTex128 } from './utils'
+import { randomStream } from './starField'
 
-/** 天空球 —— 真实银河全景图（等距圆柱投影）+ 伴星系。
- *  纹理来源: Solar System Scope, CC BY 4.0, https://www.solarsystemscope.com/textures/
- *  color 做轻微冷色压暗，防止银河带过度吃 Bloom。
- *  注意：必须等纹理就绪后再挂载 mesh——若先以无 map 材质渲染、再补挂 map，
- *  材质着色程序不会重编译，只会渲染出 tint 纯色（灰底 bug） */
+/** 深空跟随相机平移，保留方向变化。缩放到极远处也不会穿过背景星壳。
+ *  银河全景图来自 Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/
+ */
 export default function SkySphere() {
+  const group = useRef<THREE.Group>(null)
   const [texture, setTexture] = useState<THREE.Texture | null>(null)
-  const [failed, setFailed] = useState(false)
-
   useEffect(() => {
-    new THREE.TextureLoader().load(
-      '/textures/milkyway.jpg',
-      (t) => {
-        t.colorSpace = THREE.SRGBColorSpace
-        t.wrapS = THREE.RepeatWrapping
-        setTexture(t)
-      },
-      undefined,
-      () => { setFailed(true); console.error('银河全景图加载失败，退回纯色天空球') },
-    )
+    let active = true
+    const map = new THREE.TextureLoader().load('/textures/milkyway.jpg', t => {
+      if (!active) return
+      t.colorSpace = THREE.SRGBColorSpace
+      t.wrapS = THREE.RepeatWrapping
+      setTexture(t)
+    }, undefined, () => { if (active) console.warn('银河全景图加载失败，使用背景星场') })
+    return () => { active = false; map.dispose() }
   }, [])
+  useFrame(({ camera }) => group.current?.position.copy(camera.position))
 
   return (
-    <>
-      {texture ? (
-        // 天空球初始旋转：把全景图的银河亮带转入默认相机视野（相机固定，只有这里能决定背景构图）
-        <group rotation={[0.45, 5.0, 0]}>
-          {/* 基础层：冷色压暗的银河全景 */}
-          <mesh>
-            <sphereGeometry args={[45, 64, 32]} />
-            <meshBasicMaterial map={texture} color="#76829c" side={THREE.BackSide} />
-          </mesh>
-          {/* 尘埃云增亮层：加法混合只提亮云气亮部，黑底保持深空感（须等纹理就绪，否则平铺灰底） */}
-          <mesh>
-            <sphereGeometry args={[44.5, 64, 32]} />
-            <meshBasicMaterial
-              map={texture}
-              color="#8496c0"
-              transparent
-              opacity={0.7}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-              side={THREE.BackSide}
-            />
-          </mesh>
-        </group>
-      ) : failed ? (
-        <mesh>
-          <sphereGeometry args={[45, 64, 32]} />
-          <meshBasicMaterial color="#061024" side={THREE.BackSide} />
+    <group ref={group}>
+      {texture && (
+        <mesh rotation={[0.45, 5.0, 0]} renderOrder={-2}>
+          <sphereGeometry args={[55, 64, 32]} />
+          <shaderMaterial side={THREE.BackSide} depthWrite={false} uniforms={{ uSky: { value: texture } }}
+            vertexShader={`
+              varying vec2 vUv;
+              void main(){
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              }
+            `}
+            fragmentShader={`
+              uniform sampler2D uSky;
+              varying vec2 vUv;
+              void main(){
+                vec3 sky = texture2D(uSky, vUv).rgb;
+                // 提起背景云气的暗部，同时柔化全景图中已曝光的亮星。
+                vec3 tint = vec3(0.11,0.18,0.34) * pow(sky, vec3(0.72));
+                gl_FragColor = vec4(tint + vec3(0.0014,0.0028,0.0065), 1.0);
+              }
+            `} />
         </mesh>
-      ) : null}
+      )}
+      <BackgroundStars />
       <CompanionGalaxies />
-    </>
+    </group>
   )
 }
 
@@ -70,206 +63,78 @@ const COMPANIONS: { pos: [number, number, number]; scale: [number, number]; rot:
   { pos: [6, 22, -29], scale: [3, 1.4], rot: 0.9, color: '#e0d4ff', opacity: 0.2 },      // 小
 ]
 
-export function CompanionGalaxies() {
+function CompanionGalaxies() {
   const tex = useMemo(() => glowTex128(), [])
-  const mats = useMemo(() => COMPANIONS.map(c => ({
-    body: new THREE.SpriteMaterial({ map: tex, color: c.color, transparent: true, opacity: c.opacity, depthWrite: false, blending: THREE.AdditiveBlending, rotation: c.rot }),
-    core: new THREE.SpriteMaterial({ map: tex, color: '#ffffff', transparent: true, opacity: Math.min(c.opacity * 1.8, 0.6), depthWrite: false, blending: THREE.AdditiveBlending }),
-  })), [tex])
-  useEffect(() => () => { mats.forEach(m => { m.body.dispose(); m.core.dispose() }) }, [mats])
-
-  return (
-    <group>
-      {COMPANIONS.map((c, i) => (
-        <group key={i} position={c.pos}>
-          {/* 倾斜的椭圆星系盘 */}
-          <sprite scale={[c.scale[0], c.scale[1], 1]} material={mats[i].body} />
-          {/* 明亮核球 */}
-          <sprite scale={[0.55, 0.4, 1]} material={mats[i].core} />
-        </group>
-      ))}
+  return COMPANIONS.map((c, i) => (
+    <group key={i} position={c.pos}>
+      <sprite scale={[c.scale[0], c.scale[1], 1]}>
+        <spriteMaterial map={tex} color={c.color} transparent opacity={c.opacity} rotation={c.rot}
+          depthWrite={false} blending={THREE.AdditiveBlending} />
+      </sprite>
+      <sprite scale={[0.55, 0.4, 1]}>
+        <spriteMaterial map={tex} transparent opacity={c.opacity * 1.8}
+          depthWrite={false} blending={THREE.AdditiveBlending} />
+      </sprite>
     </group>
-  )
+  ))
 }
 
-// ============================================================
-// 星体粒子层 —— 3D Points 渲染，无论投影永远正圆
-// ============================================================
-
-/** 在球壳上随机分布指定数量的点 */
-function shellPoints(count: number, minR: number, maxR: number): Float32Array {
-  const arr = new Float32Array(count * 3)
+function skyPoints() {
+  const count = 5000
+  const position = new Float32Array(count * 3)
+  const color = new Float32Array(count * 3)
+  const phase = new Float32Array(count)
+  const random = randomStream(420)
+  const palette = ['#b4caf9', '#f0f3ff', '#8caefe', '#fdd7ac'].map(hex => new THREE.Color(hex))
   for (let i = 0; i < count; i++) {
-    const theta = rand(0, Math.PI * 2)
-    const phi = Math.acos(rand(-1, 1))
-    const r = rand(minR, maxR)
-    arr[i * 3] = Math.cos(theta) * Math.sin(phi) * r
-    arr[i * 3 + 1] = Math.sin(theta) * Math.sin(phi) * r
-    arr[i * 3 + 2] = Math.cos(phi) * r
+    const theta = random() * Math.PI * 2
+    const z = 2 * random() - 1
+    const r = 46 * Math.sqrt(1 - z*z)
+    position.set([r * Math.cos(theta), r * Math.sin(theta), z * 46], 3*i)
+    const tint = palette[Math.floor(random() * palette.length)]
+    const light = 0.07 + 0.68 * random() ** 4
+    color.set([tint.r * light, tint.g * light, tint.b * light], 3*i)
+    phase[i] = random() * Math.PI * 2
   }
-  return arr
+  return { position, color, phase }
 }
 
-/** 星体粒子 —— 三层球壳分布，柔光圆纹理 */
-export function StarField() {
-  const dimPos = useMemo(() => shellPoints(800, 25, 38), [])
-  const coldPos = useMemo(() => shellPoints(800, 28, 40), [])
-  const warmPos = useMemo(() => shellPoints(200, 26, 38), [])
-  const spriteTex = useMemo(() => spriteTex32(), [])
-
-  return (
-    <>
-      <points>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[dimPos, 3]} />
-        </bufferGeometry>
-        <pointsMaterial
-          size={0.5}
-          map={spriteTex}
-          color="#b4c3e6"
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          transparent
-          opacity={0.55}
-          sizeAttenuation
-        />
-      </points>
-
-      <points>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[coldPos, 3]} />
-        </bufferGeometry>
-        <pointsMaterial
-          size={0.45}
-          map={spriteTex}
-          color="#c8d4ff"
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          transparent
-          opacity={0.7}
-          sizeAttenuation
-        />
-      </points>
-
-      <points>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[warmPos, 3]} />
-        </bufferGeometry>
-        <pointsMaterial
-          size={0.5}
-          map={spriteTex}
-          color="#ffe0c0"
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          transparent
-          opacity={0.6}
-          sizeAttenuation
-        />
-      </points>
-    </>
-  )
-}
-
-// ============================================================
-// 亮星闪烁层 —— ShaderMaterial，每颗星独立相位缓慢闪烁
-// ============================================================
-
-const twinkleVert = /* glsl */ `
-  attribute float aPhase;
-  attribute vec3 aColor;
-  varying float vPhase;
-  varying vec3 vColor;
-
-  void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = 2.0 * (35.0 / -mv.z);
-    gl_Position = projectionMatrix * mv;
-    vPhase = aPhase;
-    vColor = aColor;
-  }
-`
-
-const twinkleFrag = /* glsl */ `
-  uniform float uTime;
-  varying float vPhase;
-  varying vec3 vColor;
-
-  void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float alpha = 1.0 - smoothstep(0.0, 0.5, d);
-    alpha = pow(alpha, 0.6);
-
-    // 呼吸式明灭：周期约 30-60 秒
-    float slow = uTime * 0.08 + vPhase;
-    float breathe = sin(slow) * 0.5 + 0.5;
-    float twinkle = 0.5 + 0.8 * breathe;
-
-    alpha *= twinkle;
-    if (alpha < 0.015) discard;
-
-    gl_FragColor = vec4(vColor, alpha);
-  }
-`
-
-const BRIGHT_COUNT = 350
-
-export function BrightStars() {
-  const meshRef = useRef<THREE.Points>(null)
-
-  const { positions, colors, phases } = useMemo(() => {
-    const pos = new Float32Array(BRIGHT_COUNT * 3)
-    const col = new Float32Array(BRIGHT_COUNT * 3)
-    const ph = new Float32Array(BRIGHT_COUNT)
-
-    for (let i = 0; i < BRIGHT_COUNT; i++) {
-      // 60% 在星系盘面内，40% 在背景球壳
-      if (i < 150) {
-        // 盘面星：圆盘分布
-        const r = -1.5 * Math.log(1 - Math.random() * 0.995)
-        const angle = rand(0, Math.PI * 2)
-        pos[i * 3] = Math.cos(angle) * r
-        pos[i * 3 + 1] = rand(-0.3, 0.3)
-        pos[i * 3 + 2] = Math.sin(angle) * r
-      } else {
-        // 背景球壳星
-        const theta = rand(0, Math.PI * 2)
-        const phi = Math.acos(rand(-1, 1))
-        const r = rand(28, 40)
-        pos[i * 3] = Math.cos(theta) * Math.sin(phi) * r
-        pos[i * 3 + 1] = Math.sin(theta) * Math.sin(phi) * r
-        pos[i * 3 + 2] = Math.cos(phi) * r
-      }
-
-      const c = stellarColor()
-      col[i * 3] = c.r
-      col[i * 3 + 1] = c.g
-      col[i * 3 + 2] = c.b
-      ph[i] = rand(0, Math.PI * 2)
-    }
-    return { positions: pos, colors: col, phases: ph }
-  }, [])
-
-  useFrame((state) => {
-    if (meshRef.current) {
-      const mat = meshRef.current.material as THREE.ShaderMaterial
-      mat.uniforms.uTime.value = state.clock.getElapsedTime()
-    }
+function BackgroundStars() {
+  const stars = useMemo(skyPoints, [])
+  const mat = useRef<THREE.ShaderMaterial>(null)
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uDpr: { value: 1 } }), [])
+  useFrame(({ clock, gl }) => {
+    if (!mat.current) return
+    mat.current.uniforms.uTime.value = clock.elapsedTime
+    mat.current.uniforms.uDpr.value = gl.getPixelRatio()
   })
-
   return (
-    <points ref={meshRef}>
+    <points renderOrder={-1}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        <bufferAttribute attach="attributes-aColor" args={[colors, 3]} />
-        <bufferAttribute attach="attributes-aPhase" args={[phases, 1]} />
+        <bufferAttribute attach="attributes-position" args={[stars.position, 3]} />
+        <bufferAttribute attach="attributes-aColor" args={[stars.color, 3]} />
+        <bufferAttribute attach="attributes-aPhase" args={[stars.phase, 1]} />
       </bufferGeometry>
-      <shaderMaterial
-        uniforms={{ uTime: { value: 0 } }}
-        vertexShader={twinkleVert}
-        fragmentShader={twinkleFrag}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
+      <shaderMaterial ref={mat} uniforms={uniforms} transparent blending={THREE.AdditiveBlending} depthWrite={false}
+        vertexShader={`
+          attribute vec3 aColor;
+          attribute float aPhase;
+          uniform float uDpr;
+          uniform float uTime;
+          varying vec3 vColor;
+          void main(){
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = (2.0 + 4.6 * aColor.g) * uDpr;
+            vColor = aColor * (0.72 + 0.17 * sin(uTime * 0.27 + aPhase));
+          }
+        `}
+        fragmentShader={`
+          varying vec3 vColor;
+          void main(){
+            vec2 p = gl_PointCoord * 2.0 - 1.0;
+            gl_FragColor = vec4(vColor, exp(-6.5 * dot(p,p)));
+          }
+        `}
       />
     </points>
   )

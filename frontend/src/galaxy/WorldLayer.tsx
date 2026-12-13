@@ -1,54 +1,71 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { haloTex32, STAR_OFFSETS } from './utils'
+import { STAR_OFFSETS } from './utils'
+import { useLayerData } from './mapLayers'
 
-// 高于航道线（0.38 + 0.02 = 0.40），避免共面导致的 z-fighting 闪烁
-const Y_PLANE = 0.42
-
-interface Planet { name: string; type: string; satellites: { name: string }[] }
-interface WorldStar { name: string; type: string; color: string }
 interface World {
-  name: string; position: [number, number] | null
-  stars: WorldStar[]; planets: Planet[]
+  region_id: string
+  position: [number, number] | null
+  stars: { color: string }[]
 }
 
-export default function WorldLayer({ visible }: { visible: boolean }) {
-  const [items, setItems] = useState<{ world: World; id: string }[]>([])
+/** 星核和定位环合批绘制，角直径固定，缩远后仍能辨认世界。 */
+export default function WorldLayer({ districtFilter, routeFilter }: { districtFilter?: string[]; routeFilter?: string[] }) {
+  const worlds = useLayerData<World[]>('worlds')
+  const material = useRef<THREE.ShaderMaterial>(null)
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uDpr: { value: 1 } }), [])
+  const { positions, colors } = useMemo(() => {
+    const xyz: number[] = [], rgb: number[] = []
+    const filters = [districtFilter, routeFilter].filter((f): f is string[] => f !== undefined)
+    for (const world of worlds ?? []) {
+      if (!world.position || (filters.length && !filters.some(f => !f.length || f.includes(world.region_id)))) continue
+      const [x, z] = world.position
+      const stars = world.stars?.length ? world.stars.slice(0, 4) : [{ color: '#ffcc44' }]
+      const offsets = STAR_OFFSETS[stars.length - 1]
+      stars.forEach((star, i) => {
+        xyz.push(x + offsets[i][0], 0.42, z + offsets[i][1])
+        rgb.push(...new THREE.Color(star.color || '#ffcc44').toArray())
+      })
+    }
+    return { positions: new Float32Array(xyz), colors: new Float32Array(rgb) }
+  }, [worlds, districtFilter, routeFilter])
 
-  const loadData = () => {
-    fetch('/api/worlds').then(r => r.json()).then(j => {
-      if (j.code === 200 && j.data) {
-        const result: { world: World; id: string }[] = []
-        for (const w of j.data) {
-          if (w.position) {
-            result.push({ world: w, id: `${w.region_id}_${w.owner_name || w.district_name}_${w.name}` })
-          }
-        }
-        setItems(result)
-      }
-    }).catch(e => console.error('WorldLayer API:', e))
-  }
-
-  useEffect(() => { loadData() }, [])
-  useEffect(() => { if (visible) loadData() }, [visible])
-
-  const tex = useMemo(() => haloTex32(), [])
-
-  if (!visible) return null
-
+  useFrame(({ clock, gl }) => {
+    if (!material.current) return
+    material.current.uniforms.uTime.value = clock.elapsedTime
+    material.current.uniforms.uDpr.value = gl.getPixelRatio()
+  })
+  if (!positions.length) return null
   return (
-    <>
-      {items.map(({ world, id }) => {
-        if (!world.position) return null
-        const [wx, wz] = world.position
-        const stars = world.stars?.length ? world.stars : [{ name: '', type: 'G', color: '#ffcc44' }]
-        const offs = STAR_OFFSETS[Math.min(stars.length, 4) - 1] || STAR_OFFSETS[0]
-        return stars.slice(0, 4).map((s, si) => (
-          <sprite key={`${id}_s${si}`} position={[wx + offs[si][0], Y_PLANE + si * 0.005, wz + offs[si][1]]} scale={[0.025, 0.025, 1]}>
-            <spriteMaterial map={tex} color={s.color || '#ffcc44'} transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} />
-          </sprite>
-        ))
-      })}
-    </>
+    <group renderOrder={5}>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+          <bufferAttribute attach="attributes-color" args={[colors, 3]} />
+        </bufferGeometry>
+        <shaderMaterial ref={material} transparent depthWrite={false} vertexColors uniforms={uniforms}
+          vertexShader={`
+            uniform float uDpr;
+            varying vec3 vColor;
+            void main(){
+              vColor = color;
+              gl_PointSize = 21.0 * uDpr;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+            }
+          `}
+          fragmentShader={`
+            varying vec3 vColor;
+            uniform float uTime;
+            void main(){
+              float d = length(gl_PointCoord*2.0-1.0);
+              float ring = 1.0 - smoothstep(0.0,0.105,abs(d - 0.75 - 0.06*sin(2.0*uTime)));
+              float core = exp(-13.0*d*d);
+              gl_FragColor = vec4(vColor * (ring + 2.5*core), max(ring, 1.0 - smoothstep(0.3,0.7,d)));
+            }
+          `}
+        />
+      </points>
+    </group>
   )
 }

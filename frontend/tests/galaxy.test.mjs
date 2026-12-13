@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { DISK_WIDTH, KIND, LIGHT_YEARS_PER_UNIT, getCatalogue, makeCatalogue } from '../src/galaxy/starField.ts'
+import { MAX_DPR, resolutionLimit } from '../src/galaxy/resolution.ts'
+import { pickStar } from '../src/galaxy/stellar.ts'
+import { gasDensity, createGasVolume, RESOLUTION } from '../src/galaxy/gasVolume.ts'
+
+const { position, color, size, kind } = getCatalogue()
+
+test('首页与编辑器复用星表，重新生成也能复现相同坐标与光度', () => {
+  assert.equal(getCatalogue(), getCatalogue())
+  assert.deepEqual(makeCatalogue(), getCatalogue())
+})
+
+test('各缓冲区对齐，所有星体均在设定的坐标范围内', () => {
+  assert.equal(position.length, size.length * 3)
+  assert.equal(color.length, position.length)
+  assert.equal(kind.length, size.length)
+  assert.ok(size.every(d => Number.isFinite(d) && d > 0))
+  assert.ok(color.every(c => Number.isFinite(c) && c >= 0))
+  assert.ok(position.every(v => Math.abs(v) < DISK_WIDTH / 2))
+})
+
+test('盘面具有厚度，中心 0.25 单位内的粒子占比不超过 5%', () => {
+  let central = 0, above = 0, below = 0
+  for (let i = 0; i < position.length; i += 3) {
+    if (Math.hypot(position[i], position[i+2]) < 0.25) central++
+    if (position[i+1] > 0.02) above++
+    if (position[i+1] < -0.02) below++
+  }
+  assert.ok(central / size.length < 0.05)
+  assert.ok(Math.min(above, below) > size.length * 0.3)
+})
+
+test('各半径带的双臂和四臂密度起伏都较弱', () => {
+  assert.equal(DISK_WIDTH * LIGHT_YEARS_PER_UNIT, 500_000)
+  // 每个单位宽的径向带内，按方位角测量 m=2 和 m=4 的相对傅里叶振幅。
+  for (const m of [2, 4]) {
+    const bands = Array.from({ length: 8 }, () => ({ x: 0, y: 0, n: 0 }))
+    for (let i = 0; i < kind.length; i++) {
+      if (kind[i] !== KIND.star) continue
+      const x = position[3*i], z = position[3*i+2]
+      const band = bands[Math.floor(Math.hypot(x, z))]
+      if (!band) continue
+      const phase = m * Math.atan2(z, x)
+      band.x += Math.cos(phase)
+      band.y += Math.sin(phase)
+      band.n++
+    }
+    for (const { x, y, n } of bands.slice(1)) {
+      assert.ok(n > 1000 && Math.hypot(x, y) / n < 0.09)
+    }
+  }
+})
+
+test('星云种类齐全，发射云、反射云和行星状星云均有对应的中心光源', () => {
+  const count = new Map(Object.values(KIND).map(k => [k, 0]))
+  for (let i = 0; i < kind.length; i++) {
+    const k = kind[i]
+    assert.ok(count.has(k))
+    count.set(k, count.get(k) + 1)
+    if (![KIND.hii, KIND.reflection, KIND.planetary].includes(k)) continue
+    assert.equal(kind[i-1], KIND.star)
+    assert.deepEqual(position.slice(3*i, 3*i+3), position.slice(3*i-3, 3*i))
+    assert.ok(color[3*i-1] > color[3*i-3])
+    if (k === KIND.hii) assert.ok(color[3*i] > color[3*i+2])
+    if (k === KIND.reflection) assert.ok(color[3*i] < color[3*i+2])
+  }
+  for (const n of count.values()) assert.ok(n > 0)
+  assert.ok(count.get(KIND.beacon) / kind.length < 0.001)
+})
+
+test('老年星族不生成短寿命的大质量热星，年轻星协保留冷热超巨星', () => {
+  function ids(pop) {
+    const seen = new Set()
+    for (let i = 0; i < 10000; i++) seen.add(pickStar[pop](i / 10000).id)
+    return seen
+  }
+  for (const pop of ['bulge', 'thick', 'halo']) {
+    const classes = ids(pop)
+    for (const id of ['O', 'B', 'BSG', 'RSG']) assert.ok(!classes.has(id))
+    assert.ok(classes.has('RG') && classes.has('WD'))
+  }
+  const young = ids('young')
+  assert.ok(young.has('BSG') && young.has('RSG'))
+  assert.deepEqual(ids('ionizing'), new Set(['O','BSG']))
+  assert.deepEqual(ids('illuminating'), new Set(['A','B']))
+  assert.deepEqual(ids('stellarCore'), new Set(['CSPN']))
+})
+
+test('气体体素随三个方向变化，纹理独立分配并复用 CPU 密度场', () => {
+  const a = createGasVolume(), b = createGasVolume()
+  assert.notEqual(a, b)
+  const data = gasDensity(), n = RESOLUTION
+  assert.equal(a.image.data, data)
+  assert.equal(b.image.data, data)
+  assert.equal(a.image.depth, n)
+  assert.equal(data.length, n ** 3)
+  for (const stride of [1, n, n*n]) {
+    let delta = 0, seam = 0
+    for (let i = 0; i < data.length; i++) {
+      if (Math.floor(i / stride) % n !== 0) continue
+      delta += Math.abs(data[i] - data[i + stride])
+      seam += Math.abs(data[i] - data[i + (n-1) * stride])
+    }
+    assert.ok(delta > n*n && seam > 0.5 * delta && seam < 2 * delta)
+  }
+  a.dispose()
+  b.dispose()
+})
+
+test('持续低帧率降分辨率，流畅后恢复，窄屏保留 1 倍像素比', () => {
+  assert.ok(resolutionLimit(MAX_DPR, 1.5, 900, 24) < 1.5)
+  assert.equal(resolutionLimit(0.8, 0.8, 1000, 20), 0.8)
+  assert.equal(resolutionLimit(1, 1, 390, 20), 1)
+  assert.equal(resolutionLimit(1.3, 1.3, 900, 48), 1.3)
+  assert.ok(resolutionLimit(0.8, 0.8, 900, 60) > 0.8)
+  assert.equal(resolutionLimit(MAX_DPR, 1, 900, 90), MAX_DPR)
+})

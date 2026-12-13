@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { StarRegion } from '../data/starRegions'
 
 /** 数据卡片 */
@@ -160,35 +160,16 @@ function SectionCard({ title, body, items }: { title: string; body: string; item
 }
 
 /** 星区信息浮层面板 */
-function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedStat, onToggleStat, sidebarOpen }: { region: StarRegion; onClose: () => void; closing?: boolean; expandedStat: string | null; onToggleStat: (label: string | null) => void; sidebarOpen?: boolean }) {
+function RegionInfoPanel({ region, onClose, closing, expandedStat, onToggleStat, sidebarOpen }: { region: StarRegion; onClose: () => void; closing?: boolean; expandedStat: string | null; onToggleStat: (label: string | null) => void; sidebarOpen?: boolean }) {
   const [hovered, setHovered] = useState(false)
-  const [closing, setClosing] = useState(false)
-  const [contentKey, setContentKey] = useState(0)
-
-  // region 切换时触发重新入场动画
-  useEffect(() => {
-    setContentKey(k => k + 1)
-  }, [region.id])
-
-  // 外部关闭信号
-  useEffect(() => {
-    if (externalClosing) setClosing(true)
-  }, [externalClosing])
-
-  const handleClose = () => {
-    setClosing(true)
-    setTimeout(onClose, 300)
-  }
-
   return (
     <div
       className="pointer-events-auto"
       style={{
-        width: 780, height: '78%', maxHeight: 720,
+        width: 'min(780px, 94vw)', height: '78%', maxHeight: 720,
           perspective: '2000px', perspectiveOrigin: '50% 25%',
           animation: closing ? 'regionPanelOut 0.3s ease forwards' : 'regionPanelIn 0.3s ease both',
         }}
-        key={contentKey}
       >
         <style>{`
           @keyframes regionPanelIn {
@@ -255,7 +236,7 @@ function RegionInfoPanel({ region, onClose, closing: externalClosing, expandedSt
 
             {/* 关闭按钮 */}
             <button
-              onClick={handleClose}
+              onClick={onClose}
               className="absolute top-3 right-4 z-20 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all"
               style={{
                 background: 'rgba(6,182,212,0.08)', border: '1px solid rgba(6,182,212,0.2)',

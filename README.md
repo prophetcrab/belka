@@ -32,16 +32,19 @@ Belka/
         ├── App.tsx              # 路由 + 覆盖层面板 + 扫屏转场
         ├── galaxy/              # 首页 3D 银河
         │   ├── GalaxyCanvas.tsx          # 画布、页面状态、图层开关
-        │   ├── CameraController.tsx      # 相机过渡（俯视/默认视角插值）
-        │   ├── orbitControls.ts          # OrbitControls 实例的共享引用
+        │   ├── CameraController.tsx      # OrbitControls、构图偏移与俯视过渡
+        │   ├── mapLayers.ts             # 图层、按星区筛选和数据读取
         │   ├── MapToolbar.tsx            # 右下「地图图层」与按星区筛选
         │   ├── RegionInfoPanel.tsx       # 星区信息浮层（数据卡 / 分区）
         │   ├── HangquSidebar.tsx         # 航区、航道侧栏
         │   ├── ReturnButton.tsx
-        │   ├── GalaxyCore.tsx / SpiralArms.tsx / SkySphere.tsx   # 核球、旋臂、天空球与星空
-        │   ├── StarRegions.tsx           # 星区多边形
-        │   ├── DistrictOverlay / RouteOverlay / WorldLayer       # 航区、航道、世界图层
-        │   └── utils.ts                  # 数学/纹理/色温工具
+        │   ├── GalaxyDisk.tsx / SkySphere.tsx  # 星盘、天空球、远景星空
+        │   ├── starField.ts / stellar.ts      # 固定种子星表、恒星光谱与权重
+        │   ├── diffuseMap.ts / gasVolume.ts  # 弥散星光和三维气体密度
+        │   ├── diskShaders.ts                 # 体积积分、恒星、星云和银心着色
+        │   ├── StarRegions.tsx / MapShape.tsx # 星区数据与通用轮廓渲染
+        │   ├── NavigationOverlay.tsx / WorldLayer.tsx  # 国界、航区、航道和世界
+        │   └── utils.ts                  # 共享纹理工具
         ├── sidebar/             # 左侧 3D 玻璃侧栏（模块入口 + 子菜单）
         ├── pages/
         │   ├── HomePage.tsx              # 首页（侧栏 + 银河 + 王庭历时钟）
@@ -90,19 +93,31 @@ cd frontend
 npm install
 npm run dev            # → http://localhost:5173，/api 由 Vite 代理到 5000
 npm run build          # tsc -b && vite build，先用它做类型检查
+npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --experimental-strip-types 的 Node.js（已验证 v24）
 ```
 
 ## 模块与入口
 
 | 页面 | 路由 | 说明 |
 |---|---|---|
-| 银河首页 | `/` | 3D 星盘 + 星区点击面板 + 右下「地图图层」（星区/航区/航道开关与按星区筛选） |
+| 银河首页 | `/` | 3D 星盘、星区详情、五个地图图层及航区和航道的独立筛选 |
 | 大书库 | `/library` | 左板关键字索引、右板文章列表/阅读；`?doc=史·023` 可深链 |
 | 画廊 | `/gallery` | 缩略图网格 + 大图查看器（缩放/旋转/翻转/拖拽/键盘） |
 | 地图绘制 | `/mapdraw` | 国家/星区/航区/航道顶点绘制、世界摆放与编辑、自动保存 |
 | 骑士团 / 物种库 | 覆盖层 | 由首页侧栏打开，不走路由 |
 
 首页右上角是「王庭历」时钟：1 年 = 7 月 × 60 天 = 420 天，锚点 18035 年 1 月 1 日 ⇔ 2026-10-04。
+
+## 银河视图与调参
+
+拖动旋转，滚轮缩放。在「地图图层」中关闭星区可单独观察星盘。世界默认跟随航区或航道，手动切换后独立控制。两个筛选页签分别保存选择。
+
+- `starField.ts` 把设定中的 50 万光年盘径映射到编辑器的 18 个单位。绝大多数星点取自指数盘，少量年轻星分布在宽旋臂中。修改旋臂时要同时检查星表的 `armAngle` 和 `diffuseMap.ts` 中的相位。
+- 薄盘、厚盘、核球和星晕的空间分布参考 [ESA 的银河结构图](https://www.esa.int/de/media/anatomy-of-the-milky-way)。`stellar.ts` 按星族抽取[恒星类型](https://science.nasa.gov/universe/stars/types/)。[发射云、反射云、行星状星云与超新星遗迹](https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-nebulae/)分别由热星电离区、散射光、壳层和激波亮边表现。为了能在全景下辨认，星云尺寸、光度和抽样比例都做了视觉压缩。
+- `GalaxyDisk.tsx` 在首页和编辑器共用同一份 CPU 星表和 64³ 密度数据。每个 WebGL 上下文独立烘焙弥散星光。上下文恢复时重新烘焙。
+- `diskShaders.ts` 用随半径变化的旋转和保体积的剪切使气体流动。沿视线取样 7 到 32 次，累积弥散星光、散射和消光。星点用三个样本估计前景消光。这里采用程序化流场，未求解流体动力学方程。编辑器和系统减弱动态效果模式下暂停气体流动。
+- `resolution.ts` 控制首页 3D 画布的像素比。持续低于 32 FPS 时降低分辨率，持续高于 54 FPS 时逐步恢复，上限为 1.75 倍。界面文字和按钮不参与缩放。
+- 调亮度时分别检查盘面、恒星与核球，再调整 `GalaxyCanvas.tsx` 的 Bloom。检查俯视、侧视、近景和星区边界。根目录 `export-galaxy.html` 是独立的旧版导出工具。
 
 ## 数据从哪来
 
@@ -146,4 +161,4 @@ npm run build          # tsc -b && vite build，先用它做类型检查
 ## 已知待办
 
 - 数据：物种库 4 条全在「智慧物种」，侧栏的野生物种/敌对物种为空；骑士团 12 个里「云霄」未进侧栏；`docs/贝尔卡编年史.md` 末尾列了 7 条设定冲突待定稿。
-- 代码：首页「俯视」模式（`topDown`）当前没有入口触发；地图编辑器自动保存是逐条 PUT，条目多时请求偏碎；没有测试与 CI。
+- 首页「俯视」模式（`topDown`）当前没有单独按钮。地图编辑器自动保存仍逐条发起 PUT 请求。现有测试覆盖星表和气体密度场，尚无 CI。

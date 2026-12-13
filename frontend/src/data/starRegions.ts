@@ -1,4 +1,4 @@
-/** 星区数据 —— 八个星区，顶点由 RegionEditor 手工描边绘制，存储在 localStorage */
+/** 八个星区的内置配色和离线兜底数据，正式顶点取自 /api/regions */
 export interface StarRegionSection {
   title: string
   body: string

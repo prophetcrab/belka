@@ -1,68 +1,30 @@
-/**
- * 恒星分类表 —— 按真实银河系的恒星统计来定义粒度、颜色与特效。
- *
- * 数据口径（近似，用于视觉，不追求精确）：
- *   - fraction：太阳邻域中该光谱型主序星的数量占比；
- *   - lum：相对太阳的光度（决定它在画面里有多亮/多大）；
- *   - tempK：有效温度范围，颜色由黑体辐射算出，而不是手调；
- *   - size：屏幕上的点径（aSize），这是艺术化参数：
- *     真实半径跨度太大（M 矮星 0.1 R☉ ↔ 红超巨星 1000 R☉），
- *     按真实比例会全部挤成一团，所以这里用「光度感知」的几档来表现。
- *
- * 关键事实：数量上 M 型矮星占约 3/4，但光度贡献几乎全来自极稀有的 O/B 型。
- * 所以画面里应该是「满屏暗红小点 + 零星刺眼蓝白」——这正是真实星空的观感。
+/** 分开描述主序星的光谱型和演化阶段。温度为代表值（K），光度以太阳为单位。
+ *  视觉采样的是能分辨的光源，尺寸和权重经过压缩，不代表星系中的真实数目比例。
  */
-
-export type Population = 'arms' | 'disk' | 'bulge'
-
-export interface StarClass {
-  id: string
-  label: string
-  /** 有效温度范围（K） */
-  tempK: [number, number]
-  /** 数量占比（太阳邻域近似） */
-  fraction: number
-  /** 相对太阳光度 */
+interface StarClass {
+  tempK: number
   lum: number
-  /** 屏幕点径范围 */
   size: [number, number]
-  /** 点径随光度再放大一点的系数 */
-  glow?: number
-  /** 使用十字衍射星芒贴图 */
-  spikes?: boolean
 }
 
-/** 光谱型数据（主序 + 特殊演化阶段） */
-export const STAR_CLASSES: StarClass[] = [
-  { id: 'O', label: 'O 型蓝巨星', tempK: [30000, 50000], fraction: 0.00003, lum: 1e5, size: [6.0, 9.5], spikes: true },
-  { id: 'B', label: 'B 型蓝白星', tempK: [10000, 30000], fraction: 0.0013, lum: 1e3, size: [4.4, 7.0], spikes: true },
-  { id: 'A', label: 'A 型白星', tempK: [7500, 10000], fraction: 0.006, lum: 40, size: [2.6, 4.2] },
-  { id: 'F', label: 'F 型黄白星', tempK: [6000, 7500], fraction: 0.03, lum: 2.5, size: [2.0, 3.2] },
-  { id: 'G', label: 'G 型黄星（类太阳）', tempK: [5200, 6000], fraction: 0.076, lum: 1.0, size: [1.6, 2.5] },
-  { id: 'K', label: 'K 型橙星', tempK: [3700, 5200], fraction: 0.12, lum: 0.3, size: [1.65, 2.4] },
-  { id: 'M', label: 'M 型红矮星', tempK: [2400, 3700], fraction: 0.765, lum: 0.03, size: [1.45, 2.2] },
-  // 演化阶段：数量少，但各自有辨识度
-  { id: 'WD', label: '白矮星', tempK: [9000, 30000], fraction: 0.006, lum: 0.001, size: [1.15, 1.7] },
-  { id: 'RG', label: '红巨星', tempK: [3000, 4500], fraction: 0.01, lum: 120, size: [3.4, 5.6], glow: 1.4 },
-  { id: 'BSG', label: '蓝超巨星', tempK: [15000, 35000], fraction: 0.0001, lum: 3e5, size: [7.0, 10.5], spikes: true },
-]
+const classes = {
+  // O 至 M 型主序星，光度级 V
+  O: { tempK: 38900, lum: 100000, size: [6, 9.5] },
+  B: { tempK: 17000, lum: 1000, size: [4.4, 7] },
+  A: { tempK: 8700, lum: 40, size: [2.6, 4.2] },
+  F: { tempK: 6700, lum: 2.5, size: [2, 3.2] },
+  G: { tempK: 5770, lum: 1, size: [1.6, 2.5] },
+  K: { tempK: 4450, lum: 0.3, size: [1.65, 2.4] },
+  M: { tempK: 3100, lum: 0.03, size: [1.45, 2.2] },
+  // 红巨星、红超巨星、蓝超巨星、白矮星和行星状星云的高温裸核
+  RG: { tempK: 3820, lum: 120, size: [4, 6.4] },
+  RSG: { tempK: 3550, lum: 80000, size: [5.4, 8.5] },
+  BSG: { tempK: 22500, lum: 300000, size: [7, 10.5] },
+  WD: { tempK: 13000, lum: 0.003, size: [1.15, 1.7] },
+  CSPN: { tempK: 90000, lum: 1800, size: [1.5, 2.3] },
+} satisfies Record<string, StarClass>
 
-/** 星族配比。
- *
- *  注意：这里用的是「渲染粒子」的配比，不是恒星个数占比。
- *  一颗渲染粒子代表上亿颗恒星，若照真实个数占比（M 型 76%），画面会变成
- *  满屏暗红小点、没有任何亮星；反过来若照真实光度占比，O/B 又会铺满屏。
- *
- *  这里刻意把巨型星（O/B/蓝超巨星/红巨星）压到千分之几 —— 真实星空中
- *  几十万颗星里才有一颗亮星，之前给到 5% 会让画面全是"大光斑"。
- */
-const POPULATION_WEIGHTS: Record<Population, Record<string, number>> = {
-  arms: { O: 0.5, B: 9, A: 70, F: 200, G: 320, K: 190, M: 180, WD: 2, RG: 1, BSG: 0.05 },
-  disk: { O: 0, B: 1, A: 8, F: 50, G: 180, K: 320, M: 460, WD: 12, RG: 12, BSG: 0 },
-  bulge: { O: 0, B: 0, A: 3, F: 20, G: 80, K: 250, M: 560, WD: 18, RG: 60, BSG: 0 },
-}
-
-const BY_ID = new Map(STAR_CLASSES.map(c => [c.id, c]))
+type StarId = keyof typeof classes
 
 // ── 黑体色温 → RGB（Tanner Helland 近似），比手挑颜色更可信 ──
 function blackbodyRGB(tempK: number): [number, number, number] {
@@ -85,60 +47,34 @@ function blackbodyRGB(tempK: number): [number, number, number] {
   return [clamp(r), clamp(g), clamp(b)]
 }
 
-const COLOR_CACHE = new Map<string, [number, number, number]>()
-
-function colorOf(cls: StarClass): [number, number, number] {
-  const key = cls.id
-  let c = COLOR_CACHE.get(key)
-  if (!c) {
-    // 取温度范围中点，按对数取（恒星的温度跨度是对数尺度）
-    const [lo, hi] = cls.tempK
-    const mid = Math.sqrt(lo * hi)
-    c = blackbodyRGB(mid)
-    COLOR_CACHE.set(key, c)
-  }
-  return c
-}
-
-/** 点径整体缩放：表里是「相对大小」，实际像素还取决于盘面密度。
- *  15 万颗粒子的密度下，0.55 倍才能既保留 O/B 与 M 的尺寸层级、又不糊成 bokeh。 */
-const SIZE_SCALE = 0.46
-
-/** 按星族权重抽一颗星 */
-export function sampleStar(pop: Population): { size: number; r: number; g: number; b: number; spikes: boolean; id: string } {
-  const weights = POPULATION_WEIGHTS[pop]
-  const entries = Object.entries(weights).filter(([, w]) => w > 0)
-  const total = entries.reduce((s, [, w]) => s + w, 0)
-  let acc = Math.random() * total
-  let picked = entries[entries.length - 1][0]
-  for (const [id, w] of entries) {
-    acc -= w
-    if (acc <= 0) { picked = id; break }
-  }
-
-  const cls = BY_ID.get(picked)!
-  const [cr, cg, cb] = colorOf(cls)
-
-  // 点径：类内随机；红巨星按 glow 再放大一点
-  const size = (cls.size[0] + Math.random() * (cls.size[1] - cls.size[0])) * (cls.glow ?? 1) * SIZE_SCALE
-
-  // 亮度：数量多的暗星不该和亮星一样白，这里让暗星按光度压暗
-  const lumFactor = Math.max(0.12, Math.min(1.6, 0.35 + 0.22 * Math.log10(cls.lum + 1e-6)))
-  return {
-    size,
-    r: cr * lumFactor,
-    g: cg * lumFactor,
-    b: cb * lumFactor,
-    spikes: !!cls.spikes,
-    id: cls.id,
+// 在建表时完成色温和相对亮度的转换，粒子循环只查累计分布。
+function distribution(weights: Partial<Record<StarId, number>>) {
+  let total = 0
+  const bins = (Object.keys(weights) as StarId[]).map(id => {
+    const c = classes[id]
+    total += weights[id]!
+    const [r, g, b] = blackbodyRGB(c.tempK)
+    const light = Math.max(0.13, Math.min(1.6, 0.36 + 0.22 * Math.log10(c.lum)))
+    return {
+      id, end: total, r: r * light, g: g * light, b: b * light,
+      min: 0.46 * c.size[0], spread: 0.46 * (c.size[1] - c.size[0]),
+    }
+  })
+  return (random: number) => {
+    const target = random * total
+    for (const bin of bins) if (target < bin.end) return bin
+    return bins[bins.length - 1]
   }
 }
 
-/** 取某光谱型的代表性颜色（给编辑器/图例用） */
-export function starColor(id: string): string {
-  const cls = BY_ID.get(id)
-  if (!cls) return '#ffffff'
-  const [r, g, b] = colorOf(cls)
-  const hex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0')
-  return `#${hex(r)}${hex(g)}${hex(b)}`
+export const pickStar = {
+  thin: distribution({ B: 1, A: 12, F: 60, G: 180, K: 320, M: 460, WD: 12, RG: 10 }),
+  thick: distribution({ F: 10, G: 130, K: 320, M: 490, WD: 25, RG: 18 }),
+  bulge: distribution({ F: 12, G: 80, K: 250, M: 560, WD: 18, RG: 60 }),
+  halo: distribution({ G: 110, K: 310, M: 520, WD: 36, RG: 24 }),
+  young: distribution({ O: 0.5, B: 13, A: 76, F: 200, G: 310, K: 190, M: 180, BSG: 0.18, RSG: 0.26 }),
+  beacon: distribution({ O: 2, B: 10, BSG: 1, RSG: 1 }),
+  ionizing: distribution({ O: 3, BSG: 1 }),
+  illuminating: distribution({ B: 2, A: 1 }),
+  stellarCore: distribution({ CSPN: 1 }),
 }
