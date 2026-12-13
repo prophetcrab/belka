@@ -112,7 +112,7 @@ npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --expe
 
 拖动旋转，滚轮缩放。在「地图图层」中关闭星区可单独观察星盘。世界默认跟随航区或航道，手动切换后独立控制。两个筛选页签分别保存选择。
 
-- `starField.ts` 把设定中的 50 万光年盘径映射到编辑器的 18 个单位。绝大多数星点取自指数盘，少量年轻星分布在宽旋臂中。修改旋臂时要同时检查星表的 `armAngle` 和 `diffuseMap.ts` 中的相位。
+- `starField.ts` 把设定中的 50 万光年盘径映射到编辑器的 18 个单位。大多数星点取自指数盘，另有 1.7 万颗年轻星按旋臂强度分布在两条主臂和两条短臂中。修改旋臂时要同时检查星表的 `armAngle` 和 `diffuseMap.ts` 中的相位。
 - 薄盘、厚盘、核球和星晕的空间分布参考 [ESA 的银河结构图](https://www.esa.int/de/media/anatomy-of-the-milky-way)。`stellar.ts` 按星族抽取[恒星类型](https://science.nasa.gov/universe/stars/types/)。[发射云、反射云、行星状星云与超新星遗迹](https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-nebulae/)分别由热星电离区、散射光、壳层和激波亮边表现。为了能在全景下辨认，星云尺寸、光度和抽样比例都做了视觉压缩。
 - `GalaxyDisk.tsx` 在首页和编辑器共用同一份 CPU 星表和 64³ 密度数据。每个 WebGL 上下文独立烘焙弥散星光。上下文恢复时重新烘焙。
 - `diskShaders.ts` 用随半径变化的旋转和保体积的剪切使气体流动。沿视线取样 7 到 32 次，累积弥散星光、散射和消光。星点用三个样本估计前景消光。这里采用程序化流场，未求解流体动力学方程。编辑器和系统减弱动态效果模式下暂停气体流动。

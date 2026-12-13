@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { DISK_WIDTH, KIND, LIGHT_YEARS_PER_UNIT, getCatalogue, makeCatalogue } from '../src/galaxy/starField.ts'
+import { armAngle, DISK_WIDTH, KIND, LIGHT_YEARS_PER_UNIT, getCatalogue, makeCatalogue } from '../src/galaxy/starField.ts'
 import { MAX_DPR, resolutionLimit } from '../src/galaxy/resolution.ts'
 import { pickStar } from '../src/galaxy/stellar.ts'
 import { gasDensity, createGasVolume, RESOLUTION } from '../src/galaxy/gasVolume.ts'
@@ -32,23 +32,25 @@ test('盘面具有厚度，中心 0.25 单位内的粒子占比不超过 5%', ()
   assert.ok(Math.min(above, below) > size.length * 0.3)
 })
 
-test('各半径带的双臂和四臂密度起伏都较弱', () => {
+test('两条主臂从内到外均有密度对比，同时保留臂间星群', () => {
   assert.equal(DISK_WIDTH * LIGHT_YEARS_PER_UNIT, 500_000)
-  // 每个单位宽的径向带内，按方位角测量 m=2 和 m=4 的相对傅里叶振幅。
-  for (const m of [2, 4]) {
-    const bands = Array.from({ length: 8 }, () => ({ x: 0, y: 0, n: 0 }))
+  // 沿着实际螺旋相位测量，比较主臂及左右各偏转 45° 的等宽扇区。
+  for (const arm of [0, 2]) {
+    const bands = Array.from({ length: 3 }, () => ({ ridge: 0, between: 0 }))
     for (let i = 0; i < kind.length; i++) {
       if (kind[i] !== KIND.star) continue
       const x = position[3*i], z = position[3*i+2]
-      const band = bands[Math.floor(Math.hypot(x, z))]
+      const r = Math.hypot(x, z)
+      const band = bands[Math.floor((r - 1.5) / 2)]
       if (!band) continue
-      const phase = m * Math.atan2(z, x)
-      band.x += Math.cos(phase)
-      band.y += Math.sin(phase)
-      band.n++
+      const delta = Math.atan2(z, x) - armAngle(arm, r)
+      const angle = Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)))
+      if (angle < 0.28) band.ridge++
+      if (Math.abs(angle - Math.PI / 4) < 0.28) band.between++
     }
-    for (const { x, y, n } of bands.slice(1)) {
-      assert.ok(n > 1000 && Math.hypot(x, y) / n < 0.09)
+    for (const { ridge, between } of bands) {
+      const contrast = ridge / (between / 2)
+      assert.ok(contrast > 1.2 && contrast < 2.4, `主臂 ${arm} 的相对密度为 ${contrast}`)
     }
   }
 })

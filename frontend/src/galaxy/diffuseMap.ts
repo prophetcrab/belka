@@ -42,20 +42,21 @@ const fragmentShader = /* glsl */ `
       vec4 a = uArm[i];
       float phase = a.x + a.y*log(r) + 0.10*sin(1.65*r + a.x);
       float delta = theta - phase;
-      float d = atan(sin(delta), cos(delta)) * r / (0.30 + 0.17*r);
-      d += 1.14*warp + 0.44*bands;
-      float weight = a.w * (1.0 - smoothstep(a.z-1.85, a.z+0.32, r));
-      arms += weight * (0.42*bell(d*0.62) + 0.58*bell(d));
+      float d = atan(sin(delta), cos(delta)) * r / (0.22 + 0.12*r);
+      d += 0.88*warp + 0.36*bands;
+      float weight = a.w * (1.0 - smoothstep(a.z-1.5, a.z+0.28, r));
+      // 宽阔的臂肩包住较窄的亮脊，避免短臂和主臂在内圈连成一片。
+      arms += weight * (0.35*bell(d*0.56) + 0.65*bell(d));
     }
     float taper = 1.0 - smoothstep(6.0, 8.9, r);
     float inner = smoothstep(0.48, 1.55, r);
-    float spiral = arms * inner * exp(-r*0.24) * clumps;
+    float spiral = arms * inner * exp(-r*0.225) * (0.40 + 0.60*clumps);
 
     // 年老星盘从内圈暖金渐变到灰蓝，年轻旋臂由冷白和淡青色星云组成。
     vec3 hue = mix(vec3(1.0,0.68,0.43), vec3(0.40,0.54,0.94), smoothstep(0.4,4.5,r));
-    vec3 disk = hue * 0.228 * exp(-r*0.37) * taper * (0.445 + 0.555*clumps);
-    vec3 blue = mix(vec3(0.56,0.72,1.0), vec3(0.18,0.38,1.0), smoothstep(1.8,6.5,r));
-    vec3 light = disk + blue * 0.125 * spiral;
+    vec3 disk = hue * 0.21 * exp(-r*0.385) * taper * (0.5 + 0.5*clumps);
+    vec3 blue = mix(vec3(0.64,0.79,1.0), vec3(0.25,0.47,1.0), smoothstep(1.8,6.5,r));
+    vec3 light = disk + blue * 0.32 * spiral;
     float bar = length(vec2(p.x + p.y*0.25, 1.8*(p.y-p.x*0.25)));
     light += vec3(1.0,0.61,0.32) * 0.56 * exp(-bar*1.55);
     gl_FragColor = vec4(sqrt(max(light,vec3(0))), 1.0);

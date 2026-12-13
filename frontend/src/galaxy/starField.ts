@@ -8,9 +8,9 @@ const THICK_HEIGHT = 6700 / LIGHT_YEARS_PER_UNIT
 export const KIND = { star: 0, beacon: 1, hii: 2, reflection: 3, planetary: 4, remnant: 5 } as const
 export const ARMS = [
   { angle: 0.15, twist: 2.30, end: 8.1, strength: 1 },
-  { angle: 1.76, twist: 2.14, end: 6.6, strength: 0.53 },
+  { angle: 1.76, twist: 2.14, end: 6.6, strength: 0.38 },
   { angle: 3.28, twist: 2.24, end: 7.8, strength: 0.93 },
-  { angle: 4.98, twist: 2.17, end: 6.9, strength: 0.60 },
+  { angle: 4.98, twist: 2.17, end: 6.9, strength: 0.42 },
 ]
 
 export function randomStream(seed: number) {
@@ -23,15 +23,16 @@ export function randomStream(seed: number) {
   }
 }
 
-function armAngle(i: number, r: number) {
+export function armAngle(i: number, r: number) {
   const a = ARMS[i]
   return a.angle + a.twist * Math.log(r) + 0.10 * Math.sin(1.65 * r + a.angle)
 }
 
 const TAU = Math.PI * 2
-const DISK = 171_000
+// 从原有盘面粒子中划出一部分描出旋臂，保持星表总量不变。
+const ARM = 17_000
+const DISK = 178_000 - ARM
 const BULGE = 12_000
-const ARM = 7_000
 const HALO = 3_200
 const CLUSTERS = 106
 const MEMBERS = 52
@@ -46,6 +47,15 @@ export function makeCatalogue() {
   const size = new Float32Array(TOTAL)
   const kind = new Uint8Array(TOTAL)
   const random = randomStream(18035)
+  const armWeight = ARMS.reduce((sum, a) => sum + a.strength, 0)
+  function pickArm() {
+    let t = random() * armWeight
+    for (let i = 0; i < ARMS.length; i++) {
+      t -= ARMS[i].strength
+      if (t < 0) return i
+    }
+    return ARMS.length - 1
+  }
   let n = 0
   function gaussian() {
     return Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(TAU * random())
@@ -96,18 +106,18 @@ export function makeCatalogue() {
     star(x - z * 0.25, gaussian() * s * 0.34, z + x * 0.25, 'bulge', 0.38)
   }
   for (let i = 0; i < ARM; i++) {
-    const arm = i % ARMS.length
+    const arm = pickArm()
     const a = ARMS[arm]
     const r = 0.82 + random() * (a.end - 0.82)
-    const theta = armAngle(arm, r) + gaussian() * (0.19 + 0.34 / r)
-    const light = a.strength * (0.76 + 0.24 * Math.sin(r * 4 + arm)) * Math.min(1, a.end - r)
+    const theta = armAngle(arm, r) + gaussian() * (0.105 + 0.21 / r)
+    const light = (0.87 + 0.13 * Math.sin(r * 4 + arm)) * Math.min(1, a.end - r)
     star(r * Math.cos(theta), gaussian() * THIN_HEIGHT, r * Math.sin(theta), 'young', light)
   }
-  // 年轻星协大多散布在薄盘。发射云和反射云各自配对一颗适合的照明星。
+  // 让年轻星协沿旋臂形成疏密相间的亮结，保留一部分独立的臂间星协。
   for (let i = 0; i < CLUSTERS; i++) {
-    const arm = i % ARMS.length
+    const arm = pickArm()
     const r = 1.15 + random() * (ARMS[arm].end - 1.55)
-    const theta = random() < 0.28 ? armAngle(arm, r) + gaussian() * 0.18 : random() * TAU
+    const theta = random() < 0.72 ? armAngle(arm, r) + gaussian() * 0.12 : random() * TAU
     const x = r * Math.cos(theta), z = r * Math.sin(theta), y = gaussian() * 0.046
     const spread = 0.045 + random() * 0.13
     for (let j = 0; j < MEMBERS; j++) {
