@@ -2,18 +2,24 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createGasVolume } from './gasVolume'
-import { getSky } from './skyField'
+import { association, getSky, tide } from './skyField'
 import { skyVertex, skyFragment, fieldVertex, fieldFragment, galaxyVertex, galaxyFragment } from './skyShaders'
 
 // 使天球的 -Z 方向与首页取景一致，仅定义初始朝向，随后天球在世界坐标系内静止。
 const inclination = -Math.atan2(10.8, 15.6)
 
-/** 最远的天球只受镜头朝向、投影和分辨率影响。缓存当前视野，星盘自转时不重复计算云层。 */
+/** 缓存当前视野。潮汐尾与伴星系处在同一深度，缩放镜头时也要更新视差。 */
 function Nebula({ cloud }: { cloud: THREE.Data3DTexture }) {
   const canvas = useThree(s => s.gl.domElement)
   const sky = useMemo(() => {
     const material = new THREE.ShaderMaterial({
-      uniforms: { uCloud: { value: cloud } }, side: THREE.BackSide, depthWrite: false,
+      uniforms: {
+        uCloud: { value: cloud },
+        uAssociation: { value: new THREE.Vector3(...association) },
+        uSource: { value: new THREE.Vector3(...tide.center) },
+        uNurseries: { value: tide.nurseries.map(k => new THREE.Vector4(...k)) },
+      },
+      side: THREE.BackSide, depthWrite: false,
       vertexShader: skyVertex, fragmentShader: skyFragment,
     })
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), material)
@@ -21,7 +27,8 @@ function Nebula({ cloud }: { cloud: THREE.Data3DTexture }) {
     mesh.updateMatrixWorld()
     return {
       mesh, target: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType }),
-      rotation: new THREE.Quaternion(), projection: new THREE.Matrix4(), size: new THREE.Vector2(), dirty: true,
+      eye: new THREE.Vector3(), rotation: new THREE.Quaternion(),
+      projection: new THREE.Matrix4(), size: new THREE.Vector2(), dirty: true,
     }
   }, [cloud])
 
@@ -38,17 +45,19 @@ function Nebula({ cloud }: { cloud: THREE.Data3DTexture }) {
   }, [canvas, sky])
 
   useFrame(({ gl, camera }) => {
-    const { target, rotation, projection, size } = sky
+    const { target, eye, rotation, projection, size } = sky
     gl.getDrawingBufferSize(size)
     // 限制大屏离屏纹理的显存占用，恒星和星系仍使用实际绘图分辨率。
     size.multiplyScalar(Math.min(1, 2048 / Math.max(size.x, size.y))).round()
     if (!sky.dirty && target.width === size.x && target.height === size.y &&
-        projection.equals(camera.projectionMatrix) && rotation.angleTo(camera.quaternion) < 0.00001) return
+        projection.equals(camera.projectionMatrix) && eye.distanceToSquared(camera.position) < 1e-6 &&
+        rotation.angleTo(camera.quaternion) < 0.00001) return
     const previous = gl.getRenderTarget()
     try {
       target.setSize(size.x, size.y)
       gl.setRenderTarget(target)
       gl.render(sky.mesh, camera)
+      eye.copy(camera.position)
       rotation.copy(camera.quaternion)
       projection.copy(camera.projectionMatrix)
       sky.dirty = false

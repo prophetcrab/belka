@@ -4,7 +4,7 @@ import { armAngle, DISK_WIDTH, KIND, LIGHT_YEARS_PER_UNIT, getCatalogue, makeCat
 import { MAX_DPR, resolutionLimit } from '../src/galaxy/resolution.ts'
 import { pickStar } from '../src/galaxy/stellar.ts'
 import { gasDensity, createGasVolume, RESOLUTION } from '../src/galaxy/gasVolume.ts'
-import { getSky } from '../src/galaxy/skyField.ts'
+import { association, getSky, tide } from '../src/galaxy/skyField.ts'
 
 const { position, color, size, kind } = getCatalogue()
 
@@ -154,6 +154,36 @@ test('深空星表可复用，所有天体均在相机轨道之外，并保留�
   }
   assert.equal(companions, 5)
   assert.ok(nearby > 0 && distant > 0)
+})
+
+test('潮汐尾与一座伴星系对齐，每处电离结内都有同深度的蓝星群', () => {
+  const { galaxies, stars } = getSky()
+  const [cx, cy, cz] = tide.center
+  const close = (a, b) => Math.abs(a - b) < 0.0001
+  assert.ok(galaxies.position.some((x, i, pos) =>
+    i % 3 === 0 && close(x, cx) && close(pos[i+1], cy) && close(pos[i+2], cz)))
+  for (const [x, y, r] of tide.nurseries) {
+    let young = 0
+    for (let i = 0; i < stars.position.length; i += 3) {
+      if (!close(stars.position[i+2], cz) || stars.color[i+2] <= stars.color[i]) continue
+      const dx = (stars.position[i] - cx) / -cz - x
+      const dy = (stars.position[i+1] - cy) / -cz - y
+      if (Math.hypot(dx, dy) < r) young++
+    }
+    assert.ok(young > 10)
+  }
+})
+
+test('风蚀空腔内有明亮的蓝白星，星协集中在云壁以内', () => {
+  const { position, color } = getSky().stars
+  const [x, y, z] = association
+  let members = 0, hot = 0
+  for (let i = 0; i < position.length; i += 3) {
+    if (Math.hypot(position[i] - x, position[i+1] - y, position[i+2] - z) > 0.05 * -z) continue
+    members++
+    if (color[i+2] > color[i] && color[i+2] > 0.7) hot++
+  }
+  assert.ok(members >= 40 && hot >= 3)
 })
 
 test('持续低帧率降分辨率，流畅后恢复，窄屏保留 1 倍像素比', () => {

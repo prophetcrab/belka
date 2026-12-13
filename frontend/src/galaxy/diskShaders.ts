@@ -97,6 +97,7 @@ export const starVertex = gas + /* glsl */ `
   varying vec3 vLight;
   flat varying int vKind;
   varying vec2 vAxis;
+  flat varying float vSlice;
 
   // 星点只需累积它到相机之间的消光。裁掉气体层外的空段，翻到背面也能正确遮挡。
   float opticalDepth(vec3 p, vec3 ray, float distanceToEye) {
@@ -121,6 +122,7 @@ export const starVertex = gas + /* glsl */ `
     float scale = pow(17.0/distanceZ, 0.73);
     float diameter = min(aSize * 1.67 * scale, 8.0) * uPixels;
     vAxis = vec2(1.0,0.0);
+    vSlice = 0.0;
     if (aKind == ${KIND.star}.0) {
       // 保持亚像素恒星的积分亮度，慢速旋转时不会忽明忽暗。
       gl_PointSize = max(2.25, diameter);
@@ -131,6 +133,7 @@ export const starVertex = gas + /* glsl */ `
     } else {
       gl_PointSize = clamp(aSize * 2.6 * scale * uPixels, 3.0, 96.0);
       float angle = dot(position, vec3(3.7, 5.8, 2.7));
+      vSlice = fract(angle);
       // 随相机投影局部壳层的长轴，倾角同时影响投影轴比。
       vec3 normal = vec3(cos(angle), sin(angle*2.5), sin(angle));
       vAxis = (mat3(modelViewMatrix) * normalize(normal)).xy;
@@ -141,19 +144,23 @@ export const starVertex = gas + /* glsl */ `
 `
 
 export const starFragment = /* glsl */ `
+  uniform highp sampler3D uGas;
   varying vec3 vLight;
   flat varying int vKind;
   varying vec2 vAxis;
+  flat varying float vSlice;
   float nebula(vec2 p) {
     float tilt = length(vAxis);
     vec2 axis = tilt > 0.0001 ? vAxis / tilt : vec2(1.0, 0.0);
     vec2 q = mat2(axis, -axis.y, axis.x) * p;
     float r = length(q);
-    float turbulence = sin(13.0*q.y + 2.0*sin(q.x*9.0)) * sin(21.0*q.x - q.y*6.0);
     if (vKind == ${KIND.hii}) {
-      float front = r + 0.095*turbulence;
-      return (0.76 + 0.34*turbulence) * exp(-4.6*front*front);
+      // 热星附近气体较稀，电离前沿随局部密度起伏。每个星协固定使用不同的体素切片。
+      float gas = textureLod(uGas, vec3(q*0.72, vSlice), 0.0).r;
+      float front = (length(q*vec2(1.0,1.28)) + 0.38*(gas-0.5) - 0.28)*5.2;
+      return (0.14 + 0.7*gas) * (0.64*exp(-front*front) + 0.39*exp(-6.0*r*r));
     }
+    float turbulence = sin(13.0*q.y + 2.0*sin(q.x*9.0)) * sin(21.0*q.x - q.y*6.0);
     if (vKind == ${KIND.reflection}) {
       q.y = (q.y + 0.16*sin(q.x*5.0)) * 1.8;
       return (0.92 + 0.4*turbulence) * exp(-3.8*dot(q,q));

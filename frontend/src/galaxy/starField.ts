@@ -176,7 +176,7 @@ export function makeCatalogue() {
     const light = 0.085 + random() * 0.21
     if (random() < 0.58) {
       star(x, y, z, 'ionizing', 1.15)
-      point(x, y, z, light, light * 0.15, light * 0.38, spread * 105, KIND.hii)
+      point(x, y, z, light * 0.87, light * 0.22, light * 0.32, spread * 87, KIND.hii)
     } else {
       star(x, y, z, 'illuminating', 1.25)
       point(x, y, z, light * 0.24, light * 0.52, light, spread * 96, KIND.reflection)

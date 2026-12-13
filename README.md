@@ -116,7 +116,8 @@ npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --expe
 - `starField.ts` 把设定中的 50 万光年盘径映射到编辑器的 18 个单位。大多数星点取自指数盘，另有 1.7 万颗年轻星按旋臂强度分布在两条主臂和两条短臂中。修改旋臂时要同时检查星表的 `armAngle` 和 `diffuseMap.ts` 中的相位。
 - `OUTER_RADII` 按方位定义薄盘边缘，`OUTER_SHEAR` 控制外缘随半径的偏转。星点和弥散光共用这些参数。部分外盘星点组成短支臂，使用独立的随机序列，以便调整外缘时保留内盘与银心的星位。
 - 薄盘、厚盘、核球和星晕的空间分布参考 [ESA 的银河结构图](https://www.esa.int/de/media/anatomy-of-the-milky-way)。`stellar.ts` 按星族抽取[恒星类型](https://science.nasa.gov/universe/stars/types/)。[发射云、反射云、行星状星云与超新星遗迹](https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-nebulae/)分别由热星电离区、散射光、壳层和激波亮边表现。为了能在全景下辨认，星云尺寸、光度和抽样比例都做了视觉压缩。
-- 首页深空背景按方向采样三维噪声。`skyShaders.ts` 控制云带的色彩、暗带和亮边，`skyField.ts` 设置星群、五个伴星系和更远的暗星系。云层固定在天球上，星点和星系分布在不同距离，拖动和缩放时可见视差。
+- 首页的远景用两处局部结构表现不同阶段的恒星形成。左上方的伴星系取材于[设定中 M34 星晕的恒星流](backend/scripts/seed_geography.py#L53)，假想它曾近距离掠过 M34。老恒星向两侧散开，富含气体的一端点缀着[潮汐尾中诞生的年轻星团](https://science.nasa.gov/missions/hubble/nasas-hubble-traces-string-of-pearls-star-clusters-in-galaxy-collisions/)。下方的星协参考 [NGC 3324 的气体空腔](https://science.nasa.gov/missions/webb/nasas-webb-reveals-cosmic-cliffs-glittering-landscape-of-star-birth/)，表现恒星风吹散母云后留下的断续亮边。
+- `skyField.ts` 中的 `tide` 和 `association` 决定这两处结构的位置。`skyShaders.ts` 将视线投到各自的深度平面，让云气和星团共享视差。仅微弱的弥散尘埃固定在远处天球上。`SkySphere.tsx` 缓存当前视野，星盘自转时不重复渲染云层。
 - `GalaxyDisk.tsx` 在首页和编辑器共用同一份 CPU 星表和 64³ 密度数据。每个 WebGL 上下文独立烘焙弥散星光。上下文恢复时重新烘焙。
 - `diskShaders.ts` 用随半径变化的旋转和保体积的剪切使气体流动。沿视线取样 7 到 32 次，累积弥散星光、散射和消光。星点用三个样本估计前景消光。这里采用程序化流场，未求解流体动力学方程。编辑器和系统减弱动态效果模式下暂停气体流动。
 - `resolution.ts` 控制首页 3D 画布的像素比。持续低于 32 FPS 时降低分辨率，持续高于 54 FPS 时逐步恢复，上限为 1.75 倍。界面文字和按钮不参与缩放。
