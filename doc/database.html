@@ -30,7 +30,7 @@
 <body>
 
 <h1>Belka Database Schema</h1>
-<div class="sub">SQLite &middot; <code>backend/data/belka.db</code> &middot; WAL &middot; 迁移至 v28
+<div class="sub">SQLite &middot; <code>backend/data/belka.db</code> &middot; WAL &middot; 迁移至 v30
  &middot; 由 <code>backend/scripts/gen_db_docs.py</code> 生成，勿手改</div>
 
 <div class="table-card">
@@ -56,7 +56,7 @@
 </div>
 <div class="table-card">
   <h2>district</h2>
-  <div class="rows">航区 —— 归属于星区，可绘制多边形 &middot; 25 rows</div>
+  <div class="rows">航区 —— 八个内置星区使用三维空间块，自建星区可绘制多边形 &middot; 2037 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -73,8 +73,9 @@
     <div class="col-name">other_worlds</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">population</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">cell_index</div><div class="col-type">INTEGER</div><div class="col-pk"></div>
   </div>
-  <div class="note">drawn: 0/1 是否已绘制；capital 等字段为区域概况文本</div>
+  <div class="note">cell_index 是星区内从 0 开始的空间块编号。生成种子取各星区的航区数。drawn 和 vertices 只记录手绘平面边界。</div>
   <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/districts</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/regions/:id/districts</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/regions/:id/districts</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/regions/:id/districts/:name</span></span></div>
 </div>
 <div class="table-card">
@@ -95,7 +96,7 @@
 </div>
 <div class="table-card">
   <h2>world</h2>
-  <div class="rows">世界（恒星系）—— 归属于航区，带摆放坐标 &middot; 1 rows</div>
+  <div class="rows">世界（恒星系）—— 归属于航区，带摆放坐标 &middot; 0 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -116,7 +117,7 @@
 </div>
 <div class="table-card">
   <h2>star</h2>
-  <div class="rows">恒星 —— 世界子表 &middot; 1 rows</div>
+  <div class="rows">恒星 —— 世界子表 &middot; 0 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -129,7 +130,7 @@
 </div>
 <div class="table-card">
   <h2>planet</h2>
-  <div class="rows">行星 —— 世界子表 &middot; 5 rows</div>
+  <div class="rows">行星 —— 世界子表 &middot; 0 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -151,7 +152,7 @@
 </div>
 <div class="table-card">
   <h2>satellite</h2>
-  <div class="rows">卫星 —— 行星子表 &middot; 4 rows</div>
+  <div class="rows">卫星 —— 行星子表 &middot; 0 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -173,7 +174,7 @@
 </div>
 <div class="table-card">
   <h2>city</h2>
-  <div class="rows">城市 —— 行星 / 卫星共用 &middot; 3 rows</div>
+  <div class="rows">城市 —— 行星 / 卫星共用 &middot; 0 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>

@@ -1,6 +1,10 @@
-import sqlite3, os
-db_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'belka.db')
-db = sqlite3.connect(db_path)
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.config import Config
+db = sqlite3.connect(Config.DATABASE)
 tables = db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall()
 for t in tables:
     name = t[0]

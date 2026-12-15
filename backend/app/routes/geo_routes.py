@@ -1,11 +1,29 @@
 """星区/航区/世界 API"""
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 from app.models import nation as geo_nation, region as geo_region
 from app.models import district as geo_district, route as geo_route
 from app.models import world as geo_world
+from app.services import geo
 from app.utils.response import success, error
 
 geo_bp = Blueprint('geo', __name__)
+
+
+@geo_bp.errorhandler(geo.InvalidInput)
+def invalid_input(exc):
+    return error(str(exc), 400)
+
+
+@geo_bp.errorhandler(geo.SpatialConflict)
+def spatial_conflict(exc):
+    return error(str(exc), 409)
+
+
+def _body():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise geo.InvalidInput('请求体必须是 JSON 对象')
+    return data
 
 
 # ═══════════════════════════════════════════
@@ -22,7 +40,7 @@ def get_nation(nation_id: str):
 
 @geo_bp.route('/nations/<nation_id>', methods=['PUT'])
 def save_nation(nation_id: str):
-    body = request.get_json(silent=True) or {}
+    body = _body()
     geo_nation.nation_save(nation_id, body.get('name', nation_id), body.get('vertices', []), body.get('color', '#818cf8'))
     return success(None, '保存成功')
 
@@ -49,7 +67,7 @@ def get_region(region_id: str):
 
 @geo_bp.route('/regions/<region_id>', methods=['PUT'])
 def save_region(region_id: str):
-    body = request.get_json(silent=True) or {}
+    body = _body()
     # name / vertices 缺省时传 None，由模型层保持原值（支持仅更新部分字段）
     geo_region.region_save(region_id, body.get('name'), body.get('vertices'),
                     nation_id=body.get('nation_id'), color=body.get('color'))
@@ -70,27 +88,16 @@ def list_districts(region_id: str):
 
 @geo_bp.route('/districts')
 def all_districts():
-    return success(geo_district.district_get_all())
+    return success(geo_district.district_get_all(drawn_only=request.args.get('drawn') == '1'))
 
 @geo_bp.route('/regions/<region_id>/districts', methods=['PUT'])
 def save_district(region_id: str):
-    body = request.get_json(silent=True) or {}
-    name = body.get('name', '').strip()
-    if not name: return error('名称不能为空', 400)
-    geo_district.district_save(region_id, name,
-                      body.get('drawn', False), body.get('vertices', []),
-                      capital=body.get('capital'),
-                      inner_worlds=body.get('inner_worlds'),
-                      outer_worlds=body.get('outer_worlds'),
-                      inhabited_worlds=body.get('inhabited_worlds'),
-                      other_worlds=body.get('other_worlds'),
-                      population=body.get('population'),
-                      description=body.get('description'))
+    geo.save_district(region_id, _body())
     return success(None, '保存成功')
 
 @geo_bp.route('/regions/<region_id>/districts/<name>', methods=['DELETE'])
 def delete_district(region_id: str, name: str):
-    geo_district.district_delete(region_id, name)
+    geo.delete_district(region_id, name)
     return success(None, '删除成功')
 
 
@@ -101,17 +108,14 @@ def delete_district(region_id: str, name: str):
 def list_routes(region_id: str):
     return success(geo_route.route_get_by_region(region_id))
 
+
 @geo_bp.route('/routes')
 def all_routes():
     return success(geo_route.route_get_all())
 
 @geo_bp.route('/regions/<region_id>/routes', methods=['PUT'])
 def save_route(region_id: str):
-    body = request.get_json(silent=True) or {}
-    name = body.get('name', '').strip()
-    if not name: return error('名称不能为空', 400)
-    geo_route.route_save(region_id, name,
-                   body.get('drawn', False), body.get('vertices', []))
+    geo.save_route(region_id, _body())
     return success(None, '保存成功')
 
 @geo_bp.route('/regions/<region_id>/routes/<name>', methods=['DELETE'])
@@ -133,20 +137,13 @@ def list_worlds():
 @geo_bp.route('/worlds', methods=['PUT'])
 def save_world():
     try:
-        body = request.get_json(silent=True) or {}
-        # 向后兼容：如果提供 district_name 但没有 owner_name
-        if 'district_name' in body and 'owner_name' not in body:
-            body['owner_name'] = body['district_name']
-        required = ['region_id', 'owner_name', 'name']
-        for k in required:
-            if not body.get(k, '').strip():
-                return error(f'{k} 不能为空', 400)
-        geo_world.world_save(body)
-        return success(None, '保存成功')
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return error(str(e), 500)
+        geo.save_world(_body())
+    except geo.InvalidInput:
+        raise
+    except Exception:
+        current_app.logger.exception('世界保存失败')
+        return error('世界保存失败', 500)
+    return success(None, '保存成功')
 
 @geo_bp.route('/worlds/<region_id>/<owner_name>/<name>', methods=['DELETE'])
 def delete_world(region_id: str, owner_name: str, name: str):

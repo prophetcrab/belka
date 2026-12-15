@@ -1,10 +1,13 @@
-"""应用配置"""
+"""应用与维护脚本共用的路径配置。"""
 import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+SEED_DIR = BASE_DIR / 'data' / 'seeds'
+MAP_DIR = BASE_DIR.parent / 'shared' / 'map'
 
 
 class Config:
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    DATABASE = os.path.join(BASE_DIR, 'data', 'belka.db')
+    # 相对路径始终以 backend 为基准，避免脚本从不同目录启动时连接到不同的库。
+    DATABASE = str(BASE_DIR / (os.getenv('BELKA_DATABASE') or 'data/belka.db'))
     DEBUG = True
-    # 注意：Flask 2.3 起 JSON_AS_ASCII 已失效，中文输出改由
-    # create_app() 里的 app.json.ensure_ascii = False 控制

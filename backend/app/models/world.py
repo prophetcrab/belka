@@ -17,7 +17,7 @@ def world_save(data: dict):
     """data: { region_id, owner_type, owner_name, name, position, stars, planets, affiliation, description }"""
     db = get_db()
     rid = data['region_id']
-    dname = data.get('owner_name') or data.get('district_name', '')
+    dname = data['owner_name']
     name = data['name']
     pos = json.dumps(data.get('position', [0, 0]), ensure_ascii=False)
     aff = data.get('affiliation', '')

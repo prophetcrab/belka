@@ -6,9 +6,11 @@ from .config import Config
 from .database import init_db, close_db
 
 
-def create_app() -> Flask:
+def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config.from_object(Config)
+    if config:
+        app.config.update(config)
 
     # 中文直接输出，不转义成 \uXXXX（Flask 2.3+ 的正确开关；旧配置项 JSON_AS_ASCII 已无效）
     app.json.ensure_ascii = False
@@ -16,11 +18,9 @@ def create_app() -> Flask:
     # 跨域支持（前端开发时不同端口）
     CORS(app)
 
-    # 初始化数据库
-    init_db()
-
-    # 注册数据库连接清理
     app.teardown_appcontext(close_db)
+    with app.app_context():
+        init_db()
 
     # 注册路由
     from .routes import register_routes

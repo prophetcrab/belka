@@ -9,9 +9,12 @@ district.kind 列和 world.district_name 列）。这里直接读 PRAGMA，表�
 """
 import html
 import sqlite3
+import sys
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parents[1] / 'data' / 'belka.db'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.config import Config
+
 OUT_PATH = Path(__file__).resolve().parents[2] / 'doc' / 'database.html'
 
 # 表 → (一句话说明, 备注, 该表对应的 API)
@@ -23,8 +26,8 @@ TABLE_META = {
          ('DELETE', '/api/regions/:id')],
     ),
     'district': (
-        '航区 —— 归属于星区，可绘制多边形',
-        'drawn: 0/1 是否已绘制；capital 等字段为区域概况文本',
+        '航区 —— 八个内置星区使用三维空间块，自建星区可绘制多边形',
+        'cell_index 是星区内从 0 开始的空间块编号。生成种子取各星区的航区数。drawn 和 vertices 只记录手绘平面边界。',
         [('GET', '/api/districts'), ('GET', '/api/regions/:id/districts'),
          ('PUT', '/api/regions/:id/districts'), ('DELETE', '/api/regions/:id/districts/:name')],
     ),
@@ -201,7 +204,7 @@ def table_card(conn: sqlite3.Connection, table: str) -> str:
 
 
 def main() -> None:
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(Config.DATABASE)
     conn.row_factory = sqlite3.Row
 
     tables = [r[0] for r in conn.execute(
@@ -227,7 +230,7 @@ def main() -> None:
 <body>
 
 <h1>Belka Database Schema</h1>
-<div class="sub">SQLite &middot; <code>backend/data/belka.db</code> &middot; WAL &middot; 迁移至 v{version}
+<div class="sub">SQLite &middot; <code>{html.escape(Path(Config.DATABASE).name)}</code> &middot; WAL &middot; 迁移至 v{version}
  &middot; 由 <code>backend/scripts/gen_db_docs.py</code> 生成，勿手改</div>
 
 {cards}
