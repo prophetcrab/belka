@@ -10,7 +10,7 @@ function minZoom(view: OrbitView) {
   return view.interior > 0 ? MIN_INTERIOR_ZOOM : 1
 }
 
-export function useDistrictOrbit(center: Vector3) {
+export function useDistrictOrbit(center: Vector3, initial: '区内' | '斜视' = '区内') {
   const angles = useMemo(() => ({
     区内: districtOrientation(center),
     斜视: { yaw: -.58, pitch: .5, interior: 0 },
@@ -20,7 +20,7 @@ export function useDistrictOrbit(center: Vector3) {
   const plot = useRef<SVGSVGElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; pan: boolean; start: OrbitView } | null>(null)
   const frame = useRef(0)
-  const [view, setView] = useState({ ...home, ...angles.区内 })
+  const [view, setView] = useState({ ...home, ...angles[initial] })
 
   // 自由旋转若已转过多圈，切回预设时只走最短的角度。
   function orient(angle: typeof angles.区内) {
@@ -92,7 +92,7 @@ export function useDistrictOrbit(center: Vector3) {
   }
 
   return {
-    plot, view, angles, orient, zoomBy, minZoom: minZoom(view), reset: () => orient(angles.区内),
+    plot, view, angles, orient, zoomBy, minZoom: minZoom(view), reset: () => orient(angles[initial]),
     events: {
       onPointerDown: startDrag, onPointerMove: move,
       onLostPointerCapture: () => { drag.current = null },

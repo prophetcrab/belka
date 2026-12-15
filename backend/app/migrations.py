@@ -343,4 +343,21 @@ MIGRATIONS = [
             AND (stats IS NULL OR stats='' OR stats='[]');
         DROP TABLE district_plan;
     """),
+    (31, """
+        BEGIN;
+        ALTER TABLE star ADD COLUMN diameter TEXT NOT NULL DEFAULT '';
+        ALTER TABLE planet ADD COLUMN structure TEXT NOT NULL DEFAULT '';
+        ALTER TABLE satellite ADD COLUMN structure TEXT NOT NULL DEFAULT '';
+        -- 内侧行星数量决定带区位置，同一空隙中可以有多条不同材质的带。
+        CREATE TABLE asteroid_belt (
+            id INTEGER PRIMARY KEY,
+            world_id INTEGER NOT NULL REFERENCES world(id) ON DELETE CASCADE,
+            name TEXT NOT NULL DEFAULT '',
+            material TEXT NOT NULL,
+            inner_planets INTEGER NOT NULL CHECK(inner_planets >= 0),
+            width INTEGER NOT NULL CHECK(width BETWEEN 1 AND 100),
+            density INTEGER NOT NULL CHECK(density BETWEEN 1 AND 100)
+        );
+        CREATE INDEX idx_belt_world ON asteroid_belt(world_id);
+    """),
 ]

@@ -15,11 +15,11 @@ export default function WorldLayer({ districtFilter, routeFilter }: { districtFi
     const filters = [districtFilter, routeFilter].filter((f): f is string[] => f !== undefined)
     for (const world of worlds ?? []) {
       if (!world.position || (filters.length && !filters.some(f => !f.length || f.includes(world.region_id)))) continue
-      const [x, z] = world.position
+      const [x, y, z] = world.position.length === 3 ? world.position : [world.position[0], .42, world.position[1]]
       const stars = world.stars?.length ? world.stars.slice(0, 4) : [{ color: '#ffcc44' }]
       const offsets = STAR_OFFSETS[stars.length - 1]
       stars.forEach((star, i) => {
-        xyz.push(x + offsets[i][0], 0.42, z + offsets[i][1])
+        xyz.push(x + offsets[i][0], y, z + offsets[i][1])
         rgb.push(...new THREE.Color(star.color || '#ffcc44').toArray())
       })
     }

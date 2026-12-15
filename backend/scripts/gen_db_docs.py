@@ -39,23 +39,28 @@ TABLE_META = {
     ),
     'world': (
         '世界（恒星系）—— 归属于航区，带摆放坐标',
-        'position: [x, z]，null 表示尚未放置；恒星/行星在子表中',
+        'position 保存 [x, y, z]，兼容 [x, z]，null 表示尚未放置。新建时 previous_name 传 null，改名时传原名称。',
         [('GET', '/api/worlds'), ('PUT', '/api/worlds'),
-         ('DELETE', '/api/worlds/:region/:owner/:name')],
+         ('PUT', '/api/worlds/:region/:owner/:name/position'), ('DELETE', '/api/worlds/:region/:owner/:name')],
     ),
     'star': (
         '恒星 —— 世界子表',
-        'star_type: O/B/A/F/G/K/M/WD/NS/BH',
+        'star_type 可选 O/B/A/F/G/K/M/WD/NS/BH，diameter 保留输入的直径与单位。',
+        [],
+    ),
+    'asteroid_belt': (
+        '小行星带 —— 世界子表',
+        'inner_planets 对应 API 的 after，表示内侧行星数量。width 和 density 的取值范围均为 1–100。',
         [],
     ),
     'planet': (
         '行星 —— 世界子表',
-        'species 为 JSON 数组；随 world 保存时整体重建',
+        'species 为 JSON 数组，structure 保存人工构造体类型。随 world 保存时整体重建。',
         [],
     ),
     'satellite': (
         '卫星 —— 行星子表',
-        '随 world 保存时整体重建',
+        'structure 保存人工构造体类型。随 world 保存时整体重建。',
         [],
     ),
     'city': (

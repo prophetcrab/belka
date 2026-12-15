@@ -26,7 +26,7 @@ export function groupWorlds(records: WorldRecord[]) {
     const group = worlds[key] ??= []
     group.push({
       name: w.name, position: w.position ?? null, stars: w.stars ?? [], planets: w.planets ?? [],
-      planetCount: 0, population: '', affiliation: w.affiliation || '', description: w.description || '',
+      belts: w.belts ?? [], affiliation: w.affiliation || '', description: w.description || '',
     })
   }
   return worlds
@@ -34,8 +34,7 @@ export function groupWorlds(records: WorldRecord[]) {
 
 export function worldRecord(key: string, world: World): WorldRecord {
   const [region_id, ...owner] = key.split('/')
-  const { name, position, stars, planets, affiliation, description } = world
-  return { region_id, owner_name: owner.join('/'), name, position, stars, planets, affiliation, description }
+  return { ...world, region_id, owner_name: owner.join('/') }
 }
 
 export async function loadEditor(signal: AbortSignal): Promise<EditorData> {

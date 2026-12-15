@@ -129,16 +129,20 @@ def delete_route(region_id: str, name: str):
 # ═══════════════════════════════════════════
 @geo_bp.route('/worlds')
 def list_worlds():
-    region = request.args.get('region')
-    if region:
-        return success(geo_world.world_get_by_region(region))
-    return success(geo_world.world_get_all())
+    return success(geo_world.world_get_all(request.args.get('region')))
+
+
+@geo_bp.route('/worlds/<region_id>/<owner_name>/<name>/position', methods=['PUT'])
+def move_world(region_id: str, owner_name: str, name: str):
+    geo.move_world(region_id, owner_name, name, _body())
+    return success(None, '位置已保存')
+
 
 @geo_bp.route('/worlds', methods=['PUT'])
 def save_world():
     try:
         geo.save_world(_body())
-    except geo.InvalidInput:
+    except (geo.InvalidInput, geo.SpatialConflict):
         raise
     except Exception:
         current_app.logger.exception('世界保存失败')

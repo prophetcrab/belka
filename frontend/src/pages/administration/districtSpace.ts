@@ -75,7 +75,7 @@ export function prepareSpace(space: DistrictSpace) {
     }
     return distance
   }
-  return { center, points: points.map(p => p.clone().sub(center)), radius, edgeDistance }
+  return { center, triangles, points: points.map(p => p.clone().sub(center)), radius, edgeDistance }
 }
 
 // 从外部正交视图推进到边界内侧的透视视图，镜头朝向航区内部。
@@ -106,9 +106,11 @@ export function wireframe(space: DistrictSpace, model: ReturnType<typeof prepare
 
 // 与地图编辑器使用相同的归属键。原点是有效位置，未放置的世界没有坐标。
 export function districtWorlds(records: WorldRecord[], regionId: string, district: string) {
-  return records.flatMap(({ name, region_id, owner_name, district_name, position }) => {
+  return records.flatMap<{ name: string; x: number; y?: number; z: number }>(({ name, region_id, owner_name, district_name, position }) => {
     if (region_id !== regionId || (owner_name || district_name) !== district) return []
-    if (!position || position.length !== 2 || !position.every(Number.isFinite)) return []
-    return [{ name, x: position[0], z: position[1] }]
+    if (!position || ![2, 3].includes(position.length) || !position.every(Number.isFinite)) return []
+    return [position.length === 3
+      ? { name, x: position[0], y: position[1], z: position[2] }
+      : { name, x: position[0], z: position[1] }]
   })
 }

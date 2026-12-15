@@ -20,7 +20,7 @@
 | 内容数据 | `backend/data/`、`shared/map/`、`frontend/src/data/` | 在线内容以 SQLite 为准。导入用的 JSON、共用地图定义、仅前端使用的名单分别维护 |
 | 图片和纹理 | `frontend/public/`、`frontend/src/assets/` | 原图按原路径存放，头像映射和 URL 解析集中在 `assets/urls.ts`。随包发布的徽章由 Vite 处理 |
 
-以地图编辑器为例，`RegionEditorPage.tsx` 负责布局，`useRegionEditor.ts` 处理绘制和选择，`useEditorData.ts` 维护可编辑副本和自动保存，`editorData.ts` 负责字段转换及差异比较，最后由 `api/map.ts` 调用后端。初次读取不会写库。编辑停止 600 毫秒后只提交变化的记录，失败可重试。航区资料与几何分别提交，三维空间块只允许编辑已有资料。
+以地图编辑器为例，`RegionEditorPage.tsx` 负责布局，`useRegionEditor.ts` 管理图层和选择，`useVertexEditor.ts` 处理顶点编辑，`useEditorData.ts` 维护可编辑副本和自动保存，`editorData.ts` 负责字段转换及差异比较，最后由 `api/map.ts` 调用后端。初次读取不会写库。地图绘制停止 600 毫秒后只提交变化的记录，失败可重试。航区资料与几何分别提交。世界资料在点击「保存世界」时提交，移动世界只更新坐标。
 
 ## 目录结构
 
@@ -98,14 +98,16 @@ Belka/
         │   ├── GeographyDetailView.tsx   # 地理自然条目
         │   └── regionEditor/             # 地图编辑器
         │       ├── RegionEditorPage.tsx  # 编辑器入口与布局
-        │       ├── useRegionEditor.ts    # 画笔、图层、选择和世界放置
+        │       ├── useRegionEditor.ts / useVertexEditor.ts  # 图层、选择、顶点编辑与撤销
         │       ├── editorData.ts / useEditorData.ts  # 数据转换、加载与自动保存
         │       ├── useDistrictInfo.ts    # 航区资料草稿与保存
         │       ├── EditorDialog.tsx      # 共用弹窗，样式见 dialog.css
         │       ├── constants.ts          # 工具、图层、场景参数
-        │       ├── EditorScene.tsx       # 3D 编辑器场景
-        │       ├── WorldEditorPopup.tsx / WorldPreviewPopup.tsx
-        │       └── panels/               # 国家/星区/航区/航道 的左右面板与弹窗
+        │       ├── EditorScene.tsx / EditorCamera.tsx / EditorSurface.tsx  # 场景、相机与交互
+        │       ├── DistrictWorkspace.tsx / positionInDistrict.ts  # 立体航区与世界定位
+        │       ├── WorldEditorPopup.tsx / useWorldDraft.ts / WorldInfoPanel.tsx
+        │       ├── system/               # 天体编辑、轨道布局、2D 与 3D 预览
+        │       └── panels/               # 侧栏、顶点检查器和航区资料
         ├── data/                # 前端硬编码数据（骑士团编制、势力、游骑兵名单、星区兜底）
         ├── components/          # 王庭历时钟、玻璃面板渲染、通用卡片
         └── types/
@@ -152,7 +154,7 @@ npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --expe
 | 政务院 | 首页侧栏 | 「行政区划」可从星区地图进入航区地图，按编号或名称定位航区，点击航区查看立体图。按 Esc 逐级返回 |
 | 大书库 | 首页侧栏 | 检索标题、关键词、档号、正文和摘要。用空格分隔的多个词需全部命中同一份档案，可点击标签进一步筛选。旧链接 `/library` 和 `/library?doc=史·023` 仍可打开对应内容 |
 | 画廊 | 首页侧栏 | 在右侧面板浏览缩略图和大图，支持缩放、旋转、翻转、拖拽和键盘操作。旧链接 `/gallery` 仍可打开面板 |
-| 地图绘制 | `/mapdraw` | 国家/星区/航区/航道顶点绘制、世界摆放与编辑、自动保存 |
+| 地图绘制 | `/mapdraw` | 国家/星区/航区/航道绘制与自动保存、立体航区内的世界定位、恒星系编辑与预览 |
 | 骑士团 / 物种库 | 覆盖层 | 由首页侧栏打开，不走路由 |
 
 首页右上角是「王庭历」时钟：1 年 = 7 月 × 60 天 = 420 天，锚点 18035 年 1 月 1 日 ⇔ 2026-10-04。
@@ -170,6 +172,10 @@ npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --expe
 开启「航区」后可按星区筛选三维 Voronoi 空间块。八个星区共 2,037 块，其中王庭 357、磐石 247、引航 544、漩涡 102、边境 155、云霄 302、安东 206、哨卫 124。首页按需在 Web Worker 中生成航区表面。默认留出 5% 的间距，保留每个航区的内壁，原始体积和归属不变。进入 `/mapdraw` 选择「航区」和目标星区，可按名称或编号查找、点选空间块、右键旋转、查看中面剖切和编辑资料。
 
 v29 将王庭航区改为三维分块，v30 新增其余七个星区。每个星区用自己的航区数作固定种子，以从零开始的 `district.cell_index` 绑定资料，界面从 001 开始编号。首页、编辑器和灌库脚本共用 [districtCounts.json](shared/map/districtCounts.json)。变更分块数量时需要同步迁移数据库。调整数量、外轮廓、顶点顺序或算法可能改变编号对应的位置，届时需复核已有世界的归属。王庭世界当前位于第 184 块。
+
+选中立体航区后点击「进入航区」，可在航区内新建或移动世界。新坐标按星盘的 `[x, y, z]` 保存，兼容旧版 `[x, z]`。v31 增加恒星直径、行星和卫星的人工构造体类型，以及小行星带表。2D 和 3D 预览共用轨道布局，按直径压缩显示尺寸，并为小天体保留最小显示半径。轨道间距和公转速度仅用于示意。
+
+调用 `PUT /worlds` 新建世界时传 `previous_name: null`，编辑时传原名，避免误覆盖同名记录。编辑资料时省略 `position` 可保留最新坐标，显式传 `null` 则取消放置。小行星带列表 `belts` 中的 `after` 表示带内侧的行星数量，`width` 和 `density` 均为 1–100 的整数。传空列表会清空带区，旧客户端省略该字段时保留已有带区。
 
 - `starField.ts` 把设定中的 50 万光年盘径映射到编辑器的 18 个单位。大多数星点取自指数盘，另有 1.7 万颗年轻星按旋臂强度分布在两条主臂和两条短臂中。修改旋臂时要同时检查星表的 `armAngle` 和 `diffuseMap.ts` 中的相位。
 - `OUTER_RADII` 按方位定义薄盘边缘，`OUTER_SHEAR` 控制外缘随半径的偏转。星点和弥散光共用这些参数。部分外盘星点组成短支臂，使用独立的随机序列，以便调整外缘时保留内盘与银心的星位。
@@ -203,7 +209,7 @@ v29 将王庭航区改为三维分块，v30 新增其余七个星区。每个星
 | 星区 | `GET /regions`（`?nation=` 过滤）、`GET /regions/:id`、`PUT /regions/:id`、`DELETE /regions/:id` |
 | 航区 | `GET /districts`（按星区分组，`?drawn=1` 仅返回手绘边界）、`GET/PUT /regions/:id/districts`、`DELETE /regions/:id/districts/:name`（三维星区仅允许修改已有航区资料） |
 | 航道 | `GET /routes`、`GET/PUT /regions/:id/routes`、`DELETE /regions/:id/routes/:name` |
-| 世界 | `GET /worlds`（`?region=` 过滤）、`PUT /worlds`、`DELETE /worlds/:region/:owner/:name` |
+| 世界 | `GET /worlds`（`?region=` 过滤）、`PUT /worlds`、`PUT /worlds/:region/:owner/:name/position`、`DELETE /worlds/:region/:owner/:name` |
 | 地理自然 | `GET /geography`、`GET /geography/:id` |
 | 物种 | `GET /species`（`?category=`）、`GET /species/:id`、`POST /species`、`PUT/DELETE /species/:id` |
 | 大书库 | `GET /archive-docs`（`?keyword=`）、`GET /archive-docs/:id`、`POST /archive-docs`、`PUT/DELETE /archive-docs/:id`、`GET /archive-keywords` |

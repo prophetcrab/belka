@@ -1,3 +1,4 @@
+import { STAR_LABELS } from '../../../data/worldOptions'
 import EditorDialog from '../EditorDialog'
 import type { World } from '../../../types/map'
 import { useDistrictInfo } from '../useDistrictInfo'
@@ -14,7 +15,7 @@ function DistrictEditPopup({ districtName, regionId, importantWorlds, onClose }:
   const { values, change, save, loading, error, saving } = useDistrictInfo(regionId, districtName, onClose)
 
   return (
-    <EditorDialog variant="district" onClose={onClose}>
+    <EditorDialog onClose={onClose}>
       {/* 标题栏 */}
       <div className="ed-dialog-header">
         <div className="ed-dialog-title">编辑航区</div>
@@ -81,17 +82,17 @@ function DistrictEditPopup({ districtName, regionId, importantWorlds, onClose }:
             />
           </div>
 
-          {/* 重要世界卡片 */}
+          {/* 重点恒星系卡片 */}
           <div className="ed-district-section">
             <div className="ed-worlds-heading">
-              重要世界
+              重点恒星系
               <span className="ed-world-count">
                 {importantWorlds.length} 个
               </span>
             </div>
 
             {importantWorlds.length === 0 ? (
-              <div className="ed-worlds-empty">暂无世界，请在编辑器中添加</div>
+              <div className="ed-worlds-empty">暂无重点恒星系，选中航区后点击「进入航区」添加</div>
             ) : (
               <div className="ed-stack">
                 {importantWorlds.map((w, i) => {
@@ -102,7 +103,7 @@ function DistrictEditPopup({ districtName, regionId, importantWorlds, onClose }:
                     <div key={i} className="ed-world-row">
                       <span className="ed-world-dot" style={{ background: primaryStar.color || '#ffcc44', boxShadow: `0 0 8px ${primaryStar.color || '#ffcc44'}60` }} />
                       <span className="ed-world-label">{w.name || '(未命名)'}</span>
-                      <span className="ed-star-type">{primaryStar.type}型{starCount > 1 ? ` +${starCount - 1}` : ''}</span>
+                      <span className="ed-star-type">{STAR_LABELS[primaryStar.type] ?? primaryStar.type}{starCount > 1 ? ` +${starCount - 1}` : ''}</span>
                       {planetCount > 0 && (
                         <span className="ed-planet-total">
                           {planetCount} 颗行星

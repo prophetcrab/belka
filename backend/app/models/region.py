@@ -2,6 +2,7 @@
 import json
 from app.database import get_db
 from ._helpers import row_to_dict
+from .world import clear_world_cities
 
 
 def region_get_all():
@@ -58,7 +59,10 @@ def region_save(region_id: str, name: str = None, vertices: list = None, subtitl
              nation_id or '', color or ''))
     db.commit()
 
+
 def region_delete(region_id: str):
-    db = get_db()
-    db.execute("DELETE FROM star_region WHERE region_id = ?", (region_id,))
-    db.commit()
+    with get_db() as db:
+        db.execute('BEGIN IMMEDIATE')
+        for row in db.execute("SELECT id FROM world WHERE region_id=?", (region_id,)):
+            clear_world_cities(db, row['id'])
+        db.execute("DELETE FROM star_region WHERE region_id=?", (region_id,))

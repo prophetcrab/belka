@@ -30,7 +30,7 @@
 <body>
 
 <h1>Belka Database Schema</h1>
-<div class="sub">SQLite &middot; <code>backend/data/belka.db</code> &middot; WAL &middot; 迁移至 v30
+<div class="sub">SQLite &middot; <code>belka.db</code> &middot; WAL &middot; 迁移至 v31
  &middot; 由 <code>backend/scripts/gen_db_docs.py</code> 生成，勿手改</div>
 
 <div class="table-card">
@@ -96,7 +96,7 @@
 </div>
 <div class="table-card">
   <h2>world</h2>
-  <div class="rows">世界（恒星系）—— 归属于航区，带摆放坐标 &middot; 0 rows</div>
+  <div class="rows">世界（恒星系）—— 归属于航区，带摆放坐标 &middot; 1 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -112,12 +112,12 @@
     <div class="col-name">updated_at</div><div class="col-type">DATETIME default CURRENT_TIMESTAMP</div><div class="col-pk"></div>
     <div class="col-name">owner_type</div><div class="col-type">TEXT default &#x27;district&#x27;</div><div class="col-pk"></div>
   </div>
-  <div class="note">position: [x, z]，null 表示尚未放置；恒星/行星在子表中</div>
-  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/worlds</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/worlds</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/worlds/:region/:owner/:name</span></span></div>
+  <div class="note">position 保存 [x, y, z]，兼容 [x, z]，null 表示尚未放置。新建时 previous_name 传 null，改名时传原名称。</div>
+  <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/worlds</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/worlds</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/worlds/:region/:owner/:name/position</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/worlds/:region/:owner/:name</span></span></div>
 </div>
 <div class="table-card">
   <h2>star</h2>
-  <div class="rows">恒星 —— 世界子表 &middot; 0 rows</div>
+  <div class="rows">恒星 —— 世界子表 &middot; 1 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -125,12 +125,28 @@
     <div class="col-name">name</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">star_type</div><div class="col-type">TEXT default &#x27;G&#x27;</div><div class="col-pk"></div>
     <div class="col-name">color</div><div class="col-type">TEXT default &#x27;#ffcc44&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">diameter</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
   </div>
-  <div class="note">star_type: O/B/A/F/G/K/M/WD/NS/BH</div>
+  <div class="note">star_type 可选 O/B/A/F/G/K/M/WD/NS/BH，diameter 保留输入的直径与单位。</div>
+</div>
+<div class="table-card">
+  <h2>asteroid_belt</h2>
+  <div class="rows">小行星带 —— 世界子表 &middot; 0 rows</div>
+  <div class="cols">
+    <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
+    <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
+    <div class="col-name">world_id</div><div class="col-type">INTEGER</div><div class="col-pk">FK → world.id</div>
+    <div class="col-name">name</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">material</div><div class="col-type">TEXT</div><div class="col-pk"></div>
+    <div class="col-name">inner_planets</div><div class="col-type">INTEGER</div><div class="col-pk"></div>
+    <div class="col-name">width</div><div class="col-type">INTEGER</div><div class="col-pk"></div>
+    <div class="col-name">density</div><div class="col-type">INTEGER</div><div class="col-pk"></div>
+  </div>
+  <div class="note">inner_planets 对应 API 的 after，表示内侧行星数量。width 和 density 的取值范围均为 1–100。</div>
 </div>
 <div class="table-card">
   <h2>planet</h2>
-  <div class="rows">行星 —— 世界子表 &middot; 0 rows</div>
+  <div class="rows">行星 —— 世界子表 &middot; 5 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -147,12 +163,13 @@
     <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">magic_density</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">magic_attribute</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">structure</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
   </div>
-  <div class="note">species 为 JSON 数组；随 world 保存时整体重建</div>
+  <div class="note">species 为 JSON 数组，structure 保存人工构造体类型。随 world 保存时整体重建。</div>
 </div>
 <div class="table-card">
   <h2>satellite</h2>
-  <div class="rows">卫星 —— 行星子表 &middot; 0 rows</div>
+  <div class="rows">卫星 —— 行星子表 &middot; 4 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -169,12 +186,13 @@
     <div class="col-name">species</div><div class="col-type">TEXT (JSON) default &#x27;[]&#x27;</div><div class="col-pk"></div>
     <div class="col-name">magic_density</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">magic_attribute</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
+    <div class="col-name">structure</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
   </div>
-  <div class="note">随 world 保存时整体重建</div>
+  <div class="note">structure 保存人工构造体类型。随 world 保存时整体重建。</div>
 </div>
 <div class="table-card">
   <h2>city</h2>
-  <div class="rows">城市 —— 行星 / 卫星共用 &middot; 0 rows</div>
+  <div class="rows">城市 —— 行星 / 卫星共用 &middot; 3 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>

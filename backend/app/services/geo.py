@@ -1,4 +1,6 @@
 """星图写入规则。空间块由分区算法生成，编辑资料时不能修改几何。"""
+from sys import float_info
+
 from app.models import district, route, world
 
 
@@ -43,6 +45,39 @@ def save_route(region_id: str, data: dict):
     route.route_save(region_id, _name(data), data.get('drawn', False), data.get('vertices', []))
 
 
+def _check_position(position):
+    if (not isinstance(position, list) or len(position) not in (2, 3)
+            or not all(type(n) in (float, int) and abs(n) <= float_info.max for n in position)):
+        raise InvalidInput('世界坐标应为 XZ 或 XYZ 数值')
+
+
+def move_world(region_id: str, owner_name: str, name: str, data: dict):
+    position = data.get('position')
+    _check_position(position)
+    if not world.world_move(region_id, owner_name, name, position):
+        raise SpatialConflict('原世界已被改名或删除，请刷新后重试')
+
+
+def _check_bodies(bodies, *, allow_moons=False):
+    if not isinstance(bodies, list):
+        raise InvalidInput('天体应为列表')
+    for body in bodies:
+        if not isinstance(body, dict):
+            raise InvalidInput('天体数据格式错误')
+        if body.get('structure', '') not in ('', '太空港', '居住体', '海军舰队基地', '轨道船坞', '恒星能源站', '深空观测站'):
+            raise InvalidInput('未知的人工构造体类型')
+        if type(body.get('diameter', '')) not in (str, int, float):
+            raise InvalidInput('直径应为文本或数值')
+        species = body.get('species', [])
+        cities = body.get('cities', [])
+        if not isinstance(species, list) or not all(isinstance(item, str) for item in species):
+            raise InvalidInput('适应物种应为名称列表')
+        if not isinstance(cities, list) or not all(isinstance(city, dict) for city in cities):
+            raise InvalidInput('城市应为对象列表')
+        if allow_moons:
+            _check_bodies(body.get('satellites', []))
+
+
 def save_world(data: dict):
     # 兼容旧版编辑器的 district_name 字段。
     if 'district_name' in data and 'owner_name' not in data:
@@ -50,4 +85,24 @@ def save_world(data: dict):
     for key in ('region_id', 'owner_name', 'name'):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise InvalidInput(f'{key} 不能为空')
-    world.world_save(data)
+    previous = data.get('previous_name')
+    if previous is not None and (not isinstance(previous, str) or not previous.strip()):
+        raise InvalidInput('原世界名称无效')
+    if data.get('position') is not None:
+        _check_position(data['position'])
+    planets = data.get('planets', [])
+    _check_bodies(data.get('stars', []))
+    _check_bodies(planets, allow_moons=True)
+    belts = data.get('belts', [])
+    if not isinstance(belts, list):
+        raise InvalidInput('小行星带应为列表')
+    for belt in belts:
+        if (not isinstance(belt, dict) or not isinstance(belt.get('name', ''), str)
+                or belt.get('material') not in ('硅酸岩', '金属', '水冰', '碳质', '晶簇', '混合')
+                or type(belt.get('after')) is not int or not 0 <= belt['after'] <= len(planets)
+                or any(type(belt.get(k)) is not int or not 1 <= belt[k] <= 100 for k in ('width', 'density'))):
+            raise InvalidInput('请检查小行星带的材质、位置、宽度和密度')
+    try:
+        world.world_save(data)
+    except world.WorldConflict as exc:
+        raise SpatialConflict(str(exc)) from exc

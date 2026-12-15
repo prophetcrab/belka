@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { request, ApiError } from '../src/api/client.ts'
-import { saveDistrictInfo, deleteWorld } from '../src/api/map.ts'
+import { saveDistrictInfo, deleteWorld, moveWorld, saveWorld } from '../src/api/map.ts'
 import { listSpecies } from '../src/api/content.ts'
 import { createDoc } from '../src/api/archive.ts'
 import { groupWorlds, worldRecord, loadEditor, saveChanges } from '../src/pages/regionEditor/editorData.ts'
@@ -87,4 +87,24 @@ test('兼容旧世界归属，原点和未放置坐标分别往返', async t => 
   assert.ok(!('planetCount' in a))
   await deleteWorld('r', '北部', 'A?B')
   assert.equal(calls[0].url, '/api/worlds/r/' + encodeURIComponent('北部') + '/A%3FB')
+})
+
+test('移动世界只提交 XYZ，按星区、归属和名称分别编码路径', async t => {
+  const calls = mockApi(t)
+  const position = [0, -.01, 2.3]
+  await moveWorld('r', '北部', '甲 #1', position)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, '/api/worlds/r/' + encodeURIComponent('北部') + '/' + encodeURIComponent('甲 #1') + '/position')
+  assert.equal(calls[0].method, 'PUT')
+  assert.deepEqual(calls[0].body, { position })
+})
+
+test('新建世界提交初始坐标，编辑已有资料不回写旧坐标', async t => {
+  const calls = mockApi(t)
+  const data = { name: '新名称', owner_name: '航区', region_id: 'r', position: [2, 1, 3] }
+  await saveWorld({ ...data, previous_name: null })
+  await saveWorld({ ...data, previous_name: '原名称' })
+  assert.deepEqual(calls[0].body.position, data.position)
+  assert.equal(calls[1].body.previous_name, '原名称')
+  assert.ok(!('position' in calls[1].body))
 })

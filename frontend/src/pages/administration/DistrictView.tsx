@@ -7,6 +7,7 @@ import { projectDistrict, type DistrictFrame } from './districtCamera'
 import { districtSpace, districtWorlds, prepareSpace, type DistrictSpace } from './districtSpace'
 import { useDistrictOrbit } from './useDistrictOrbit'
 import type { DistrictCell } from './useDistrictPlan'
+import DistrictWire from './DistrictWire'
 import DistrictBackdrop from './DistrictBackdrop'
 import { Scale } from './MapLayers'
 import MapControls from './MapControls'
@@ -22,7 +23,7 @@ function WorldPositions({ regionId, district }: { regionId: string; district: st
     <details className="atlas-worlds">
       <summary>世界坐标 · {worlds.length}</summary>
       <ul>
-        {worlds.map(({ name, x, z }) => <li key={name}><strong>{name}</strong> X {x}　Z {z}</li>)}
+        {worlds.map(({ name, x, y, z }) => <li key={name}><strong>{name}</strong> X {x}{y != null && '　Y ' + y}　Z {z}</li>)}
       </ul>
     </details>
   )
@@ -41,14 +42,7 @@ function SpacePlot(props: Props & { space: DistrictSpace }) {
         <DistrictBackdrop lens={lens} />
         <svg ref={orbit.plot} className="atlas-orbit" role="img" aria-label={cell.name + '立体地图'}
           viewBox={`0 0 ${width} ${height}`} {...orbit.events}>
-          <g transform={`translate(${lens.x} ${lens.y})`} fill="none" strokeLinecap="round" strokeDasharray="7 5">
-            {paths.map((path, i) => path && (
-              <g key={i} opacity={.56 + .14 * i}>
-                <path d={path} stroke="#20ccff" strokeWidth="5" opacity=".2" />
-                <path d={path} stroke="#a4f7ff" strokeWidth={1.35 + i * .19} />
-              </g>
-            ))}
-          </g>
+          <DistrictWire paths={paths} lens={lens} />
         </svg>
         <div className="atlas-caption">
           <span>{region}{cell.named && cell.code && '  /  ' + cell.code}</span>
