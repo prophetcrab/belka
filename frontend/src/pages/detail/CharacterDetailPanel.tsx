@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { CharacterDetail } from '../../data/characters'
-import CharacterDetailView from '../CharacterDetailView'
+import type { StarRangerMember } from '../../data/starRanger'
+import ImperialDossier, { DossierMasthead } from './ImperialDossier'
 
-export default function CharacterDetailPanel({ memberId }: { memberId: string }) {
+export default function CharacterDetailPanel({ member, unit, onBack }: {
+  member: StarRangerMember
+  unit: string
+  onBack: () => void
+}) {
+  const memberId = member.id
   const [detail, setDetail] = useState<CharacterDetail | null>(null)
   const [message, setMessage] = useState('加载中…')
 
@@ -27,7 +33,16 @@ export default function CharacterDetailPanel({ memberId }: { memberId: string })
     return () => controller.abort()
   }, [memberId])
 
-  return detail
-    ? <CharacterDetailView data={detail} />
-    : <p role="status" className="detail-message">{message}</p>
+  return (
+    <>
+      <div className="detail-heading">
+        <button className="detail-back" onClick={onBack}>◂ 返回</button>
+        <DossierMasthead unit={unit} />
+      </div>
+      <div className="detail-scroll">
+        {!detail ? <p role="status" className="detail-message">{message}</p>
+          : <ImperialDossier data={detail} avatar={member.avatar} unit={unit} />}
+      </div>
+    </>
+  )
 }

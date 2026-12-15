@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { CharacterDetail } from '../data/characters'
 import { Card, CardTitle, HoverCell } from '../components/DetailCards'
+import CombatRadar from './detail/CombatRadar'
 
 // ============================================================
 // 立绘展示卡片
@@ -183,13 +184,13 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
       </div>
 
       {/* 属性网格 */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+      <div className="character-facts">
         {basic.attrs.map((a) => (
           <HoverCell key={a.label}>
             <div style={{ fontSize: 14, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', marginBottom: 2 }}>
               {a.label}
             </div>
-            <div style={{ fontSize: 16, color: 'rgba(220,240,255,0.9)', letterSpacing: '0.04em' }}>
+            <div style={{ color: 'rgba(220,240,255,0.9)', letterSpacing: '0.04em' }}>
               {a.value}
             </div>
           </HoverCell>
@@ -214,7 +215,7 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
 // ============================================================
 // 通用正文卡片（简介、战斗风格等）
 // ============================================================
-function SectionCard({ title, body, items }: { title: string; body: string; items?: string[] }) {
+function SectionCard({ title, body, items, entries }: CharacterDetail['sections'][number]) {
   return (
     <Card>
       <CardTitle>{title}</CardTitle>
@@ -230,7 +231,7 @@ function SectionCard({ title, body, items }: { title: string; body: string; item
             </div>
           ))}
         </div>
-      ) : (
+      ) : body && (
         <div style={{
           fontSize: 15, lineHeight: 2, letterSpacing: '0.04em',
           color: 'rgba(200,225,240,0.82)',
@@ -239,6 +240,12 @@ function SectionCard({ title, body, items }: { title: string; body: string; item
           {body}
         </div>
       )}
+      {entries?.map(entry => (
+        <section className="character-entry" key={entry.title}>
+          <h4>{entry.title}</h4>
+          <p>{entry.body}</p>
+        </section>
+      ))}
     </Card>
   )
 }
@@ -391,15 +398,17 @@ export default function CharacterDetailView({ data }: { data: CharacterDetail })
       display: 'flex', flexDirection: 'column', gap: 10,
       paddingBottom: 20,
     }}>
-      {/* 立绘 */}
-      <PortraitCard portraits={data.portraits} />
+      <div className="character-overview">
+        <PortraitCard portraits={data.portraits} />
+        {data.combatRatings && <Card><CombatRadar ratings={data.combatRatings} /></Card>}
+      </div>
 
       {/* 基本信息 */}
       <BasicInfoCard data={data} />
 
       {/* 通用分区（简介、战斗风格） */}
       {data.sections.map((s) => (
-        <SectionCard key={s.id} title={s.title} body={s.body} items={s.items} />
+        <SectionCard key={s.id} {...s} />
       ))}
 
       {/* 魔装 */}
@@ -407,14 +416,14 @@ export default function CharacterDetailView({ data }: { data: CharacterDetail })
 
       {/* 附录（血魔法等专题文章，放在魔装之后） */}
       {data.appendix?.map((s) => (
-        <SectionCard key={s.id} title={s.title} body={s.body} items={s.items} />
+        <SectionCard key={s.id} {...s} />
       ))}
 
       {/* 生平时间轴 */}
       {data.timeline.length > 0 && <TimelineCard events={data.timeline} />}
 
       {/* 台词 */}
-      <QuotesCard quotes={data.quotes} />
+      {data.quotes.length > 0 && <QuotesCard quotes={data.quotes} />}
     </div>
   )
 }

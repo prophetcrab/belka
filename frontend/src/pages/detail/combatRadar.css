@@ -1,0 +1,63 @@
+.combat-radar {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  background: radial-gradient(ellipse at 50% 55%, #087ba22b, transparent 67%);
+}
+.combat-radar-heading {
+  font-size: 16px;
+  font-weight: 600;
+  color: #82e9ff;
+  letter-spacing: .08em;
+  border-bottom: 1px solid #67ddff26;
+  padding-bottom: 8px;
+}
+.combat-radar svg { display: block; width: 100%; max-width: 294px; margin: auto; }
+.combat-radar-profile { filter: drop-shadow(0 0 5px #15cafa70); }
+
+.radar-axis {
+  --lit: 0;
+  cursor: pointer;
+  color: #76f1ff;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.radar-axis:focus { outline: none; }
+.radar-axis:focus-visible rect { stroke: #bcf5ff; stroke-width: 1.5; }
+.radar-axis[aria-pressed=true] { --lit: 1; color: var(--gold, #ebd2a3); }
+.combat-radar svg:not([data-pinned]) .radar-axis:focus-visible { --lit: 1; }
+@media (hover: hover) {
+  .combat-radar svg:not([data-pinned]) .radar-axis:hover { --lit: 1; }
+}
+.radar-highlight { opacity: var(--lit); }
+.radar-beam { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--lit)); }
+.radar-axis text {
+  transform: scale(calc(1 + var(--lit) * .09));
+  pointer-events: none;
+}
+.radar-axis[aria-pressed=true] text { fill: #fff2cf; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .radar-grid-ring { animation: radar-grid-in .32s ease-out backwards; }
+  .combat-radar-profile {
+    transform-origin: center;
+    animation: radar-unfold .52s .09s cubic-bezier(.2,.75,.32,1) backwards;
+  }
+  .radar-axis { transition: color .18s; }
+  .radar-axis text { transition: transform .18s ease-out, fill .18s; }
+  .radar-highlight { transition: opacity .16s; }
+  .radar-beam { transition: stroke-dashoffset .24s ease-out; }
+  .radar-reticle {
+    transform: rotate(calc(var(--lit) * 45deg)) scale(calc(.5 + var(--lit) * .5));
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform .26s ease-out;
+  }
+}
+@keyframes radar-grid-in {
+  from { opacity: 0; }
+  55% { stroke: #daffff; stroke-opacity: .45; }
+}
+@keyframes radar-unfold { from { opacity: 0; transform: scale(.05); } }

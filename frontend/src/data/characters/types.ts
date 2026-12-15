@@ -23,6 +23,7 @@ export interface CharacterSection {
   subtitle?: string          // 卡片副标题，如"月之影"
   body: string               // 正文（纯文本，支持 \n）
   items?: string[]           // 列表项，逐行展示
+  entries?: { title: string; body: string }[]  // 含独立标题和说明的条目，如代表魔法
 }
 
 export interface CharacterEquipmentItem {
@@ -50,9 +51,22 @@ export interface CharacterQuote {
   context?: string           // 说话场景 / 脚注
 }
 
+/** 高阶魔法对抗能力，按雷达图从正上方顺时针排列，各项 0–10 分。 */
+export const combatAxes = [
+  ['magic', '魔力'],
+  ['spellcraft', '术式'],
+  ['tactics', '战术'],
+  ['speed', '速度'],
+  ['scale', '规模'],
+  ['uniqueness', '特殊性'],
+] as const
+
+export type CombatRatings = Record<typeof combatAxes[number][0], number>
+
 export interface CharacterDetail {
   id: string
   portraits: CharacterPortrait[]
+  combatRatings?: CombatRatings
   basic: CharacterBasicInfo
   sections: CharacterSection[]      // 通用分区（简介、战斗风格等）
   appendix?: CharacterSection[]    // 附录（渲染在魔装之后、台词之前）

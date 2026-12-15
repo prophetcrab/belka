@@ -75,9 +75,17 @@ function makePanel(source: GalaxyImage, detail: boolean) {
   const face = sheet(true)
   let compact = false
   let dirty = true
+  // 详情内切换档案时，面板尺寸会改变，但视口和挂载节点不变。
+  let resized = false
+  const observer = new ResizeObserver(() => { resized = true })
 
   function layout(el: HTMLElement, width: number, height: number) {
-    anchor = el
+    if (anchor !== el) {
+      observer.disconnect()
+      observer.observe(el)
+      anchor = el
+    }
+    resized = false
     viewportWidth = width
     viewportHeight = height
     const rect = el.getBoundingClientRect()
@@ -115,11 +123,12 @@ function makePanel(source: GalaxyImage, detail: boolean) {
 
   function draw(el: HTMLElement | null, state: RootState, target: THREE.Vector2, delta: number) {
     if (!el || el.inert) {
+      if (anchor) observer.disconnect()
       anchor = null
       return
     }
     const { gl, camera: galaxyCamera, size: { width, height } } = state
-    if (anchor !== el || width !== viewportWidth || height !== viewportHeight) layout(el, width, height)
+    if (resized || anchor !== el || width !== viewportWidth || height !== viewportHeight) layout(el, width, height)
     update(el, target, delta)
     gl.getDrawingBufferSize(screen)
     core.set(0, 0, 0).project(galaxyCamera)
@@ -128,8 +137,10 @@ function makePanel(source: GalaxyImage, detail: boolean) {
   }
 
   function dispose() {
+    observer.disconnect()
     anchor?.removeAttribute('data-rendered')
     anchor?.style.removeProperty('--tilt')
+    anchor = null
     base.material.dispose()
     face.material.dispose()
     geometry.dispose()

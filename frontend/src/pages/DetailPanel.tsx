@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useState } from 'react'
 import { getKnight } from '../data/knights'
 import { getFaction } from '../data/factions'
 import type { GeographyData } from '../data/geography'
@@ -7,7 +7,8 @@ import GeographyDetailView from './GeographyDetailView'
 import CharacterDetailPanel from './detail/CharacterDetailPanel'
 import { factionMenuConfig, knightMenuConfig, type MenuConfig } from './detail/menuConfig'
 import RightPanelContent from './detail/RightPanelContent'
-import './detail/detail.css'
+import DetailFrame, { type PanelProps } from './detail/DetailFrame'
+import UnitBadge from './detail/UnitBadge'
 
 function DetailNavigation({ menu, selected, onSelect }: {
   menu: MenuConfig
@@ -52,11 +53,9 @@ function DetailNavigation({ menu, selected, onSelect }: {
   )
 }
 
-export default function DetailPanel({ anchor, knightId, panelLabel, onClose }: {
-  anchor: RefObject<HTMLDivElement | null>
+export default function DetailPanel({ anchor, knightId, panelLabel, onClose }: PanelProps & {
   knightId: string
   panelLabel?: string
-  onClose: () => void
 }) {
   const knight = getKnight(knightId)
   const faction = getFaction(knightId)
@@ -79,35 +78,33 @@ export default function DetailPanel({ anchor, knightId, panelLabel, onClose }: {
   if (geography) return <GeographyDetailView data={geography} onClose={onClose} />
 
   return (
-    <div className="detail-stage" ref={anchor}>
-      <section className="detail-face" aria-labelledby="detail-title">
-        <header className="detail-header">
-          <h2 id="detail-title">{knight?.name ?? faction?.name ?? panelLabel}</h2>
-          <button className="detail-close" aria-label="关闭详情" onClick={onClose}>✕</button>
-        </header>
-
-        <div className="detail-body">
-          {menu && menu.topItems.length > 1 && (
-            <DetailNavigation menu={menu} selected={selected} onSelect={label => {
-              setSelected(label)
-              setMember(null)
-            }} />
-          )}
-          <section className="detail-section">
+    <DetailFrame anchor={anchor} title={knight?.name ?? faction?.name ?? panelLabel ?? '详情'}
+      onClose={onClose} onEscape={member ? () => setMember(null) : onClose}>
+      {menu && menu.topItems.length > 1 && (
+        <DetailNavigation menu={menu} selected={selected} onSelect={label => {
+          setSelected(label)
+          setMember(null)
+        }} />
+      )}
+      <section className="detail-section">
+        {member ? (
+          <CharacterDetailPanel key={member.id} member={member} unit={selected} onBack={() => setMember(null)} />
+        ) : (
+          <>
             <div className="detail-heading">
-              {member && <button className="detail-back" onClick={() => setMember(null)}>◂ 返回</button>}
-              <h3>{member?.name ?? selected}</h3>
+              <UnitBadge unit={selected} />
+              <h3>{selected}</h3>
             </div>
-            <div className="detail-scroll" key={member?.id ?? selected}>
-              {member ? <CharacterDetailPanel memberId={member.id} /> : faction ? (
+            <div className="detail-scroll" key={selected}>
+              {faction ? (
                 <p className="detail-description">{faction.description}</p>
               ) : (
                 <RightPanelContent knight={knight} selected={selected} onSelectMember={setMember} />
               )}
             </div>
-          </section>
-        </div>
+          </>
+        )}
       </section>
-    </div>
+    </DetailFrame>
   )
 }
