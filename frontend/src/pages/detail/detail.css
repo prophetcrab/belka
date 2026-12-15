@@ -135,6 +135,19 @@
   height: auto;
   filter: drop-shadow(0 2px 3px #00101ea3);
 }
+.collection-list:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.collection-count {
+  margin-left: auto;
+  color: #9fd1e5;
+  font-size: 13px;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
 .detail-heading h3 {
   font-size: clamp(15px, 1.05vw, 20px);
   font-weight: 550;

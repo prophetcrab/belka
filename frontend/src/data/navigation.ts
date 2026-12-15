@@ -1,6 +1,15 @@
 /** 侧边栏子菜单数据（写死，方便随时修改和扩展） */
 import type { ModuleConfig } from '../types'
 
+export const GOVERNMENT_ITEMS = [
+  { id: 'gov_overview',  label: '帝国概览',   route: '', geometry: 'icosahedron', color: '#0891b2', accentColor: '#67e8f9' },
+  { id: 'gov_divisions', label: '行政区划',   route: '', geometry: 'map',         color: '#0891b2', accentColor: '#67e8f9' },
+  { id: 'gov_bulletins', label: '政令公报',   route: '', geometry: 'bulletin',    color: '#0891b2', accentColor: '#67e8f9' },
+  { id: 'gov_structure', label: '政务院结构', route: '', geometry: 'hierarchy',   color: '#0891b2', accentColor: '#67e8f9' },
+] as const satisfies ModuleConfig[]
+
+export type GovernmentItem = typeof GOVERNMENT_ITEMS[number]
+
 // ---- 骑士团列表 ----
 export const KNIGHTS_ITEMS: ModuleConfig[] = [
   { id: 'k_yang',     label: '卡兰谷地的耀阳',   route: '/knights/yang',    geometry: 'icosahedron', color: '#f59e0b', accentColor: '#fbbf24' },
@@ -26,6 +35,7 @@ export const SPECIES_ITEMS: ModuleConfig[] = [
 /** 子菜单 key → 条目映射表。
  *  key 规则：顶级用模块 id（knights），下级用路径拼接 */
 export const SUB_MENUS: Record<string, ModuleConfig[]> = {
+  government: GOVERNMENT_ITEMS,
   knights: KNIGHTS_ITEMS,
   species: SPECIES_ITEMS,
 }

@@ -1,15 +1,16 @@
-import { useMemo, useCallback, useRef } from 'react'
-import type { ThreeEvent } from '@react-three/fiber'
+import { useEffect, useMemo, useCallback, useRef } from 'react'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import { OrbitControls, Line } from '@react-three/drei'
 import * as THREE from 'three'
 import GalaxyDisk from '../../galaxy/GalaxyDisk'
-import { REGION_COLORS, SUBREGION_COLORS, Y_EDIT } from './types'
-import type { Nation, SubRegion, World } from './types'
+import RegionBorders from '../../galaxy/RegionBorders'
+import DistrictVolume from '../../galaxy/wangting/DistrictVolume'
+import { districtCount } from '../../data/districts'
+import type { ReadoutRef } from '../../galaxy/wangting/DistrictReadout'
+import { REGION_NAMES, REGION_COLORS, SUBREGION_COLORS, Y_EDIT } from './constants'
+import type { Nation, SubRegion, World } from '../../types/map'
 import { haloTex32Bright, dotTex32, STAR_OFFSETS } from '../../galaxy/utils'
-
-let orbitRef: any = null
-export function getOrbitRef() { return orbitRef }
 
 // ── 发光顶点标记（绘制用，比展示用更大更亮） ──
 function GlowVertex({ pos, color, isLast }: { pos: THREE.Vector3; color: string; isLast: boolean }) {
@@ -34,11 +35,12 @@ function VertexMarker({ pos, color }: { pos: THREE.Vector3; color: string }) {
 }
 
 // ── 多边形描边 ──
-function PolygonLine({ points, color, yOffset = 0.02, closed = true }: { points: THREE.Vector3[]; color: string; yOffset?: number; closed?: boolean }) {
+function PolygonLine({ points, color, yOffset = 0.02, closed = true, context = false }: { points: THREE.Vector3[]; color: string; yOffset?: number; closed?: boolean; context?: boolean }) {
   if (points.length < 2) return null
-  const raw = points.map(p => [p.x, Y_EDIT + yOffset, p.z] as [number, number, number])
+  const raw = points.map(p => [p.x, context ? 0 : Y_EDIT + yOffset, p.z] as [number, number, number])
   const pts = closed && points.length >= 3 ? [...raw, raw[0]] : raw
-  return <Line points={pts} color={color} lineWidth={3} transparent opacity={0.65} depthTest />
+  return <Line points={pts} color={color} lineWidth={context ? 1.2 : 3} transparent
+    opacity={context ? 0.36 : 0.65} depthWrite={!context} />
 }
 
 // ── 绘制中的多边形 ──
@@ -83,7 +85,12 @@ function ClickPlane({ onPoint }: { onPoint: (v: THREE.Vector3) => void }) {
 }
 
 // ═══════════════════════════════════════════
-export default function EditorScene({ regionId, allVertices, districts, routes, worlds, nations, drawingVertices, drawingColor, regionVertices, regionColor, highlightedRegionId, regionColors, distVertices, distColor, routeVertices, routeColor, onPoint, showLayers }: {
+export default function EditorScene({ orbitRef, readout, regionId, allVertices, districts, routes, worlds, nations, drawingVertices, drawingColor, regionVertices, regionColor, highlightedRegionId, regionColors, distVertices, distColor, routeVertices, routeColor, onPoint, showLayers, selectedCell, onCellSelect, section }: {
+  orbitRef: React.RefObject<React.ComponentRef<typeof OrbitControls> | null>
+  readout: ReadoutRef
+  section: boolean
+  selectedCell?: number | null
+  onCellSelect?: (index: number) => void
   regionId: string
   allVertices: Record<string, [number, number][]>
   districts: Record<string, SubRegion[]>
@@ -104,6 +111,33 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
   showLayers: Record<string, boolean>
 }) {
   const distList = districts[regionId] ?? []
+  const spatial = districtCount(regionId) > 0
+  const outline = allVertices[regionId]
+  const inspect = !!onCellSelect && showLayers.district
+  const outlines = useMemo(() => Object.entries(allVertices).map(([id, vertices]) => ({
+    id, vertices, color: regionColors?.[id] || REGION_COLORS[id]?.fill || '#fff',
+  })), [allVertices, regionColors])
+  const size = useThree(s => s.size)
+  useEffect(() => {
+    const controls = orbitRef.current
+    if (!inspect || !controls || !(controls.object instanceof THREE.PerspectiveCamera) || !outline?.length) return
+    const target = controls.target.clone(), position = controls.object.position.clone()
+    const bounds = new THREE.Box2().setFromPoints(outline.map(([x, z]) => new THREE.Vector2(x, z)))
+    const center = bounds.getCenter(new THREE.Vector2())
+    // 在左右工具栏之间留出边距，退出空间块选择时恢复绘图视角。
+    const width = Math.max(size.width - 710, size.width * 0.44)
+    const span = bounds.getSize(new THREE.Vector2())
+    const distance = Math.max(span.x * size.height / width, span.y * .9 + .6) * 1.25 /
+      (2 * Math.tan(THREE.MathUtils.degToRad(controls.object.fov / 2))) + span.y * .17
+    controls.target.set(center.x, 0, center.y)
+    controls.object.position.copy(controls.target).add(new THREE.Vector3(0, 0.74, 0.67).multiplyScalar(distance))
+    controls.update()
+    return () => {
+      controls.target.copy(target)
+      controls.object.position.copy(position)
+      controls.update()
+    }
+  }, [inspect, outline, size.height, size.width, orbitRef])
   const routeList = routes[regionId] ?? []
   const worldHalo = useMemo(() => haloTex32Bright(), [])
   const drawVectors = (drawingVertices || []).map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
@@ -124,9 +158,9 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
         if (!n.vertices.length) return null
         const vecs = n.vertices.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
         return (
-          <group key={n.nation_id}>
-            <PolygonLine points={vecs} color={n.color || '#818cf8'} yOffset={0.07} />
-            {vecs.map((v, i) => (
+          <group key={n.nation_id} renderOrder={inspect ? 3 : 0}>
+            <PolygonLine points={vecs} color={n.color || '#818cf8'} yOffset={0.07} context={inspect} />
+            {!inspect && vecs.map((v, i) => (
               <VertexMarker key={i} pos={v} color={n.color || '#818cf8'} />
             ))}
           </group>
@@ -144,21 +178,8 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
       )}
 
       {/* 星区 */}
-      {showLayers.region && Object.entries(allVertices).map(([id, pts]) => {
-        const regColors = REGION_COLORS[id] ?? { fill: '#fff', edge: '#fff' }
-        const customColor = regionColors?.[id] || regColors.fill
-        const isHighlighted = id === highlightedRegionId
-        const color = isHighlighted ? (regionColor || '#f87171') : customColor
-        const vecs = pts.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
-        return (
-          <group key={id}>
-            <PolygonLine points={vecs} color={color} yOffset={isHighlighted ? 0.06 : 0.02} />
-            {vecs.map((v, i) => (
-              <VertexMarker key={i} pos={v} color={isHighlighted ? '#fca5a5' : color} />
-            ))}
-          </group>
-        )
-      })}
+      {showLayers.region && <RegionBorders outlines={outlines} mode={inspect ? 'context' : 'edit'}
+        height={inspect ? 0 : Y_EDIT + 0.06} omit={inspect ? regionId : highlightedRegionId ?? undefined} />}
 
       {/* 星区 — 正在绘制 */}
       {regionVertices && regionVertices.length > 0 && (
@@ -184,7 +205,11 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
       })()}
 
       {/* 航区 */}
-      {showLayers.district && distList.map((sr, si) => {
+      {showLayers.district && spatial && outline && (
+        <DistrictVolume readout={readout} name={REGION_NAMES[regionId]} regionId={regionId} outline={outline} active={selectedCell ?? undefined} section={section}
+          onPick={onPoint ? undefined : onCellSelect} />
+      )}
+      {showLayers.district && !spatial && distList.map((sr, si) => {
         const colors = SUBREGION_COLORS.district
         const vecs = sr.vertices.map(([x, z]) => new THREE.Vector3(x, Y_EDIT, z))
         return (
@@ -243,8 +268,8 @@ export default function EditorScene({ regionId, allVertices, districts, routes, 
       {onPoint && <ClickPlane onPoint={onPoint} />}
 
       <OrbitControls
-        ref={(r: any) => { orbitRef = r }}
-        enableRotate={false}
+        ref={orbitRef}
+        enableRotate={inspect && !onPoint}
         enableZoom={true}
         enablePan={true}
         mouseButtons={{ LEFT: 2, MIDDLE: 1, RIGHT: 0 }}

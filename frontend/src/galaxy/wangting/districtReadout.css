@@ -1,0 +1,48 @@
+.district-readout {
+  position: fixed;
+  z-index: 12;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.district-readout::before {
+  content: '';
+  position: absolute;
+  top: -26px;
+  left: 6px;
+  width: 19px;
+  height: 19px;
+  background: linear-gradient(to bottom right, transparent 47%, #9cf5ffbd 49% 51%, transparent 53%);
+}
+.district-readout::after {
+  content: attr(data-caption);
+  position: absolute;
+  left: 24px;
+  bottom: 25px;
+  padding: 6px 11px 5px;
+  background: linear-gradient(100deg, #10374bf5, #061623ed);
+  border-bottom: 1px solid #95edffb8;
+  border-radius: 4px 5px 3px 0;
+  box-shadow: inset 0 1px #b4faff40, inset 0 -6px 13px #56dbff0a, 0 3px 12px #0005;
+  color: #dbfaff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+  text-shadow: 0 0 8px #97ecff54;
+  line-height: 18px;
+  white-space: nowrap;
+  transform: translateY(3px);
+  transition: transform 170ms ease-out;
+}
+.district-readout[data-visible] { opacity: 1 }
+.district-readout[data-visible]::after { transform: none }
+.district-readout[data-left]::before { left: -25px; transform: scaleX(-1) }
+.district-readout[data-left]::after { left: auto; right: 24px }
+.district-readout[data-below]::before { top: 7px; scale: 1 -1 }
+.district-readout[data-below]::after { top: 25px; bottom: auto }
+@media (prefers-reduced-motion: reduce) {
+  .district-readout, .district-readout::after { transition: none }
+}

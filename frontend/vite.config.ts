@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
+    // 只额外暴露共享星图，避免开发服务器读到后端数据库。
+    fs: { allow: ['.', '../shared/map'] },
     proxy: {
       '/api': {
         target: 'http://localhost:5000',

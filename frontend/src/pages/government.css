@@ -1,0 +1,21 @@
+.government-content {
+  font-size: clamp(14px, 2cqw, 17px);
+  font-variant-numeric: tabular-nums;
+}
+.government-content > .detail-description + .detail-heading {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #75d6f433;
+}
+.government-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 24px;
+  padding: 18px 0;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #1585ab20, transparent);
+  border-block: 1px solid #75d6f433;
+}
+.government-stats div + div { border-left: 1px solid #75d6f433; }
+.government-stats dt { color: #a4ccdd; letter-spacing: .08em; }
+.government-stats dd { color: #a4f3ff; font-size: clamp(18px, 4cqw, 32px); }

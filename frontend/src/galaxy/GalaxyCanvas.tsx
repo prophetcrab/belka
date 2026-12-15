@@ -5,9 +5,13 @@ import type * as THREE from 'three'
 import { MAX_DPR, resolutionLimit } from './resolution'
 import SkySphere from './SkySphere'
 import GalaxyDisk from './GalaxyDisk'
-import StarRegions, { useRegions } from './StarRegions'
+import StarRegions from './StarRegions'
+import type { StarRegion } from '../types/map'
 import { useMapLayers } from './mapLayers'
 import NavigationOverlay, { NationOverlay } from './NavigationOverlay'
+import DistrictHologram from './wangting/DistrictHologram'
+import DistrictReadout from './wangting/DistrictReadout'
+import { useDistrictShells } from './wangting/useDistrictShells'
 import WorldLayer from './WorldLayer'
 import CameraController from './CameraController'
 import ScreenEdges, { useHeadingScale } from './ScreenEdges'
@@ -64,7 +68,8 @@ function RotatingDisk({ children, paused }: { children: React.ReactNode; paused:
 }
 
 /** 银河主画布（memo 防止父组件重渲染时 Canvas 重置） */
-const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown, sidebar, detail, panelOpen }: GlassAnchors & {
+const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown, sidebar, detail, panelOpen, regions }: GlassAnchors & {
+  regions: StarRegion[]
   panelOpen: boolean
   topDown?: boolean
   onExitTopDown?: () => void
@@ -77,14 +82,19 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
   const [closingRegion, setClosingRegion] = useState(false)
   const [expandedStat, setExpandedStat] = useState<string | null>(null)
 
-  const regions = useRegions()
   const region = regions.find(r => r.id === selectedRegion)
+  const { models, visibleIds } = useDistrictShells(regions, layers.district, filters.district)
+  const readout = useRef<HTMLDivElement>(null)
   const next = useRef<string | null>(null)
 
   const handleCloseRegion = (nextId: string | null = null) => {
     next.current = nextId
     setClosingRegion(true)
     setExpandedStat(null)
+  }
+  const selectRegion = (id: string) => {
+    if (!region) setSelectedRegion(id)
+    else if (region.id !== id) handleCloseRegion(id)
   }
   useEffect(() => {
     if (!closingRegion) return
@@ -126,14 +136,19 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
           <SkySphere />
 
           <RotatingDisk paused={topDown || !!region}>
-            <GalaxyDisk light={region ? 0.44 : layers.district || layers.route ? 0.72 : 1} />
+            <GalaxyDisk light={region ? 0.44 : layers.route ? 0.72 : layers.district ? 0.88 : 1} />
             {layers.nation && <NationOverlay />}
             {layers.region && (
-              <StarRegions regions={regions} selectedRegionId={selectedRegion} onRegionClick={id => {
-                if (!region) setSelectedRegion(id)
-                else if (region.id !== id) handleCloseRegion(id)
-              }} />
+              <StarRegions regions={regions} volumeIds={visibleIds}
+                selectedRegionId={selectedRegion} onRegionClick={selectRegion} />
             )}
+            {regions.map(r => {
+              const model = models.get(r.id)
+              return model && <DistrictHologram key={r.id} geometry={model.geometry}
+                name={r.name} readout={readout} interactive={!region && !panelOpen}
+                visible={visibleIds.has(r.id)} tint={r.id === 'wangting' ? undefined : r.edgeColor}
+                onSelect={layers.region ? () => selectRegion(r.id) : undefined} />
+            })}
             {layers.district && <NavigationOverlay kind="district" filter={filters.district} />}
             {layers.route && <NavigationOverlay kind="route" filter={filters.route} />}
             {layers.world && (
@@ -149,6 +164,7 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
         </Canvas>
       </Suspense>
 
+      <DistrictReadout ref={readout} />
       <ScreenEdges ticks={ticks} compact={panelOpen || topDown || !!region}>
         {!panelOpen && (
           <MapToolbar regions={regions} map={map} onHideRegions={() => { if (region) handleCloseRegion() }} />
@@ -157,12 +173,12 @@ const GalaxyCanvas = memo(function GalaxyCanvas({ topDown = false, onExitTopDown
 
       {/* 星区信息浮层 */}
       {region && (
-        <div className="fixed inset-0 z-30 pointer-events-none flex items-center justify-center" style={{ paddingTop: '4vh' }}>
+        <div className="fixed inset-0 z-30 pointer-events-none flex items-center justify-center pt-[4vh]">
           <RegionInfoPanel key={region.id} region={region} onClose={() => handleCloseRegion()} closing={closingRegion}
             expandedStat={expandedStat} onToggleStat={setExpandedStat}
             sidebarOpen={expandedStat === '航区' || expandedStat === '航道'} />
           {(expandedStat === '航区' || expandedStat === '航道') && (
-            <HangquSidebar title={expandedStat} onClose={() => setExpandedStat(null)} />
+            <HangquSidebar title={expandedStat} region={region} onClose={() => setExpandedStat(null)} />
           )}
         </div>
       )}

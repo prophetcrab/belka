@@ -2,9 +2,15 @@ import { tide } from './skyField.ts'
 
 const dimCenter = /* glsl */ `
   float visibility(vec3 mv) {
+    #ifdef INSIDE_DISK
+    // 从航区向外看时，银心不再固定在画面中央，沿盘面方向减弱透过星带的远光。
+    vec3 direction = normalize(mv) * mat3(viewMatrix);
+    return mix(0.16, 0.82, smoothstep(0.0, 0.18, abs(direction.y)));
+    #else
     // 靠近盘面时，避免透明星盘背后的伴星系穿过尘埃，显得浮在旋臂上。
     float distanceFade = smoothstep(3.0, 17.0, length(cameraPosition));
     return mix(0.05,1.0,smoothstep(0.12,0.37,length(normalize(mv).xy))) * distanceFade;
+    #endif
   }
 `
 

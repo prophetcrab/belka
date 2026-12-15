@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-const badgeUrl = new URL('../../assets/astral-ranger.png', import.meta.url).href
+import { badgeUrl } from '../../assets/urls'
 
 export default function UnitBadge({ unit }: { unit: string }) {
   const clip = useId()

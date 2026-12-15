@@ -1,3 +1,5 @@
+import './characterDetailView.css'
+import { assetUrl } from '../assets/urls'
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { CharacterDetail } from '../data/characters'
@@ -11,28 +13,16 @@ function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
   return createPortal(
     <div
       onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 100,
-        background: 'rgba(2,6,14,0.85)',
-        backdropFilter: 'blur(12px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
+      className="character-detail-lightbox"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          maxWidth: '82vw', maxHeight: '88vh',
-          borderRadius: 14, overflow: 'hidden',
-          border: '1px solid rgba(6,182,212,0.35)',
-          boxShadow: '0 0 60px -16px rgba(6,182,212,0.3), 0 20px 60px -20px rgba(0,0,0,0.6)',
-          background: 'rgba(4,14,22,0.6)',
-          backdropFilter: 'blur(8px)',
-        }}
+        className="character-detail-viewport"
       >
         <img
           src={src}
           alt="立绘"
-          style={{ maxWidth: '82vw', maxHeight: '86vh', display: 'block', objectFit: 'contain' }}
+          className="character-detail-image"
         />
       </div>
     </div>,
@@ -70,62 +60,35 @@ function PortraitCard({ portraits }: { portraits: CharacterDetail['portraits'] }
   return (
     <Card>
       {!current ? (
-        <div style={{
-          height: 320, borderRadius: 8,
-          border: '1px dashed rgba(6,182,212,0.15)',
-          background: 'rgba(6,182,212,0.03)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          <span style={{ fontSize: 14, color: 'rgba(6, 182, 212, 0.55)', letterSpacing: '0.08em' }}>
+        <div className="character-detail-empty">
+          <span className="character-detail-empty-label">
             暂无立绘
           </span>
         </div>
       ) : (
       <>
-      <style>{`
-        @keyframes slideInRight {
-          from { opacity: 0.6; transform: translateX(30px); }
-          to   { opacity: 1;   transform: translateX(0); }
-        }
-      `}</style>
-      <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', height: 320, marginBottom: portraits.length > 1 ? 6 : 0 }}>
+      <div className="character-detail-portrait" data-multiple={portraits.length > 1}>
         <img
           key={idx}
-          src={current.src}
+          src={assetUrl(current.src)}
           alt={current.label ?? '立绘'}
           onClick={() => setLightbox(true)}
-          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', opacity: 0.85, cursor: 'pointer', animation: 'slideInRight 0.35s ease' }}
+          className="character-detail-slide"
         />
         {/* 底部蒙版 */}
-        <div style={{
-          position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%',
-          background: 'linear-gradient(to top, rgba(4,14,22,0.5), transparent)',
-          pointerEvents: 'none',
-        }} />
+        <div className="character-detail-mask" />
         {/* 左右翻页按钮 */}
         {portraits.length > 1 && (
           <>
             <button
               onClick={(e) => { e.stopPropagation(); goTo((idx - 1 + portraits.length) % portraits.length) }}
-              style={{
-                position: 'absolute', left: 6, top: '50%', transform: 'translateY(-50%)',
-                width: 28, height: 28, borderRadius: '50%',
-                background: 'rgba(2,10,18,0.55)', border: '1px solid rgba(6,182,212,0.2)',
-                color: 'rgba(6, 182, 212, 0.76)', fontSize: 14, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
+              className="character-detail-prev"
             >
               ◂
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); goTo((idx + 1) % portraits.length) }}
-              style={{
-                position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
-                width: 28, height: 28, borderRadius: '50%',
-                background: 'rgba(2,10,18,0.55)', border: '1px solid rgba(6,182,212,0.2)',
-                color: 'rgba(6, 182, 212, 0.76)', fontSize: 14, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
+              className="character-detail-next"
             >
               ▸
             </button>
@@ -133,23 +96,18 @@ function PortraitCard({ portraits }: { portraits: CharacterDetail['portraits'] }
         )}
       </div>
       {portraits.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
+        <div className="character-detail-pagination">
           {portraits.map((p, i) => (
             <button
               key={i}
               onClick={() => goTo(i)}
               title={p.label}
-              style={{
-                width: i === idx ? 8 : 6, height: i === idx ? 8 : 6,
-                borderRadius: '50%', border: 'none', cursor: 'pointer',
-                background: i === idx ? 'rgba(6,182,212,0.85)' : 'rgba(6,182,212,0.2)',
-                transition: 'all 0.25s',
-              }}
+              className="character-detail-dot" data-current={i === idx}
             />
           ))}
         </div>
       )}
-      {lightbox && <Lightbox src={current.src} onClose={() => setLightbox(false)} />}
+      {lightbox && <Lightbox src={assetUrl(current.src)} onClose={() => setLightbox(false)} />}
       </>
       )}
     </Card>
@@ -164,20 +122,13 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
   return (
     <Card>
       {/* 名字 */}
-      <h2 style={{
-        fontSize: 22, fontWeight: 700, letterSpacing: '0.08em',
-        color: '#e8f4ff', marginBottom: 4,
-        textShadow: '0 0 16px rgba(6,182,212,0.25), 0 1px 2px rgba(0,0,0,0.5)',
-      }}>
+      <h2 className="character-detail-name">
         {basic.name}
       </h2>
       {/* 头衔 */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+      <div className="character-detail-titles">
         {basic.titles.map((t) => (
-          <span key={t} style={{
-            fontSize: 12, letterSpacing: '0.06em',
-            color: 'rgba(6, 182, 212, 0.88)',
-          }}>
+          <span key={t} className="character-detail-title">
             {t}
           </span>
         ))}
@@ -187,10 +138,10 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
       <div className="character-facts">
         {basic.attrs.map((a) => (
           <HoverCell key={a.label}>
-            <div style={{ fontSize: 14, color: 'rgba(6, 182, 212, 0.76)', letterSpacing: '0.06em', marginBottom: 2 }}>
+            <div className="character-detail-attr-key">
               {a.label}
             </div>
-            <div style={{ color: 'rgba(220,240,255,0.9)', letterSpacing: '0.04em' }}>
+            <div className="character-detail-attr-value">
               {a.value}
             </div>
           </HoverCell>
@@ -198,13 +149,11 @@ function BasicInfoCard({ data }: { data: CharacterDetail }) {
       </div>
 
       {/* 认证 */}
-      <div style={{
-        display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8,
-      }}>
+      <div className="character-detail-certs">
         {basic.certs.map((c) => (
           <HoverCell key={c.label} compact>
-            <span style={{ color: 'rgba(6, 182, 212, 0.76)', fontSize: 13 }}>{c.label} </span>
-            <span style={{ fontWeight: 500, fontSize: 13, color: 'rgba(220,240,255,0.85)' }}>{c.value}</span>
+            <span className="character-detail-cert-key">{c.label} </span>
+            <span className="character-detail-cert-value">{c.value}</span>
           </HoverCell>
         ))}
       </div>
@@ -220,23 +169,15 @@ function SectionCard({ title, body, items, entries }: CharacterDetail['sections'
     <Card>
       <CardTitle>{title}</CardTitle>
       {items ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="character-detail-list">
           {items.map((item, i) => (
-            <div key={i} style={{
-              fontSize: 15, lineHeight: 1.7, letterSpacing: '0.04em',
-              color: 'rgba(200,225,240,0.82)',
-              paddingLeft: 10, borderLeft: '2px solid rgba(6,182,212,0.25)',
-            }}>
+            <div key={i} className="character-detail-item">
               {item}
             </div>
           ))}
         </div>
       ) : body && (
-        <div style={{
-          fontSize: 15, lineHeight: 2, letterSpacing: '0.04em',
-          color: 'rgba(200,225,240,0.82)',
-          whiteSpace: 'pre-line',
-        }}>
+        <div className="character-detail-body">
           {body}
         </div>
       )}
@@ -261,47 +202,28 @@ function EquipmentCard({ data }: { data: CharacterDetail }) {
     <Card>
       <CardTitle>{eq.title}</CardTitle>
       {eq.subtitle && (
-        <div style={{
-          fontSize: 16, letterSpacing: '0.06em', color: 'rgba(6, 182, 212, 0.76)', marginBottom: 8,
-        }}>
+        <div className="character-detail-subtitle">
           {eq.subtitle}
         </div>
       )}
       {eq.intro && (
-        <div style={{
-          fontSize: 16, lineHeight: 1.9, letterSpacing: '0.04em',
-          color: 'rgba(190, 215, 230, 0.88)',
-          whiteSpace: 'pre-line', marginBottom: 10,
-        }}>
+        <div className="character-detail-intro">
           {eq.intro}
         </div>
       )}
       {eq.items.map((item) => (
-        <div key={item.name} style={{
-          borderRadius: 6, padding: '8px 10px', marginBottom: 6,
-          background: 'rgba(6,182,212,0.04)',
-          border: '1px solid rgba(6,182,212,0.08)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 2 }}>
-            <span style={{
-              fontSize: 17, fontWeight: 500, letterSpacing: '0.04em',
-              color: 'rgba(225,242,255,0.88)',
-            }}>
+        <div key={item.name} className="character-detail-equipment">
+          <div className="character-detail-equipment-heading">
+            <span className="character-detail-equipment-name">
               {item.name}
             </span>
             {item.code && (
-              <span style={{
-                fontSize: 14, letterSpacing: '0.08em',
-                color: 'rgba(6, 182, 212, 0.76)',
-              }}>
+              <span className="character-detail-code">
                 {item.code}
               </span>
             )}
           </div>
-          <div style={{
-            fontSize: 15, lineHeight: 1.7, letterSpacing: '0.03em',
-            color: 'rgba(180, 215, 230, 0.88)',
-          }}>
+          <div className="character-detail-description">
             {item.desc}
           </div>
         </div>
@@ -317,33 +239,15 @@ function TimelineCard({ events }: { events: CharacterDetail['timeline'] }) {
   return (
     <Card>
       <CardTitle>角色生平</CardTitle>
-      <div style={{
-        borderLeft: '1px solid rgba(6,182,212,0.15)',
-        paddingLeft: 14,
-        maxHeight: 320, overflowY: 'auto',
-      }}>
+      <div className="character-detail-timeline">
         {events.map((ev, i) => (
-          <div key={i} style={{
-            position: 'relative', paddingBottom: i < events.length - 1 ? 10 : 0,
-          }}>
+          <div key={i} className="character-detail-event" data-has-next={i < events.length - 1}>
             {/* 时间轴圆点 */}
-            <div style={{
-              position: 'absolute', left: -19, top: 4,
-              width: 7, height: 7, borderRadius: '50%',
-              background: 'rgba(6,182,212,0.4)',
-              border: '1px solid rgba(6,182,212,0.25)',
-            }} />
-            <div style={{
-              fontSize: 12, letterSpacing: '0.06em',
-              color: 'rgba(6, 182, 212, 0.66)',
-              marginBottom: 1,
-            }}>
+            <div className="character-detail-marker" />
+            <div className="character-detail-year">
               王庭历{ev.year}年 · {ev.age}岁
             </div>
-            <div style={{
-              fontSize: 15, lineHeight: 1.7, letterSpacing: '0.03em',
-              color: 'rgba(200, 225, 240, 0.88)',
-            }}>
+            <div className="character-detail-event-text">
               {ev.event}
             </div>
           </div>
@@ -360,25 +264,14 @@ function QuotesCard({ quotes }: { quotes: CharacterDetail['quotes'] }) {
   return (
     <Card>
       <CardTitle>台词</CardTitle>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="character-detail-quotes">
         {quotes.map((q, i) => (
-          <div key={i} style={{
-            borderLeft: '2px solid rgba(6,182,212,0.18)',
-            paddingLeft: 10,
-          }}>
-            <div style={{
-              fontSize: 15, lineHeight: 1.8, letterSpacing: '0.03em',
-              color: 'rgba(215, 235, 248, 0.88)',
-              fontStyle: 'italic',
-            }}>
+          <div key={i} className="character-detail-quote">
+            <div className="character-detail-quote-text">
               {q.text}
             </div>
             {q.context && (
-              <div style={{
-                fontSize: 12, letterSpacing: '0.04em',
-                color: 'rgba(6, 182, 212, 0.66)',
-                marginTop: 3,
-              }}>
+              <div className="character-detail-context">
                 {q.context}
               </div>
             )}
@@ -394,10 +287,7 @@ function QuotesCard({ quotes }: { quotes: CharacterDetail['quotes'] }) {
 // ============================================================
 export default function CharacterDetailView({ data }: { data: CharacterDetail }) {
   return (
-    <div style={{
-      display: 'flex', flexDirection: 'column', gap: 10,
-      paddingBottom: 20,
-    }}>
+    <div className="character-detail-column">
       <div className="character-overview">
         <PortraitCard portraits={data.portraits} />
         {data.combatRatings && <Card><CombatRadar ratings={data.combatRatings} /></Card>}

@@ -2,17 +2,12 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { STAR_OFFSETS } from './utils'
-import { useLayerData } from './mapLayers'
-
-interface World {
-  region_id: string
-  position: [number, number] | null
-  stars: { color: string }[]
-}
+import { listWorlds } from '../api/map'
+import { useResource } from '../hooks/useResource'
 
 /** 星核和定位环合批绘制，角直径固定，缩远后仍能辨认世界。 */
 export default function WorldLayer({ districtFilter, routeFilter }: { districtFilter?: string[]; routeFilter?: string[] }) {
-  const worlds = useLayerData<World[]>('worlds')
+  const { data: worlds } = useResource(listWorlds)
   const material = useRef<THREE.ShaderMaterial>(null)
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uDpr: { value: 1 } }), [])
   const { positions, colors } = useMemo(() => {

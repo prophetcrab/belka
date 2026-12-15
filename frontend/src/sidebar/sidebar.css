@@ -99,7 +99,7 @@
   text-wrap: balance;
   text-shadow: 0 1px 3px #001226;
 }
-.sidebar-tile:is(:hover, :focus-visible) {
+.sidebar-tile:is(:hover, :focus-visible, [aria-current]) {
   color: #e6ffff;
   background-color: #1698b93b;
   border-color: #8cefff9e;
@@ -120,6 +120,11 @@
 /* 与 CameraController 的窄屏断点对齐。星盘居中时，菜单移到星盘下方。 */
 @media (max-width: 1000px) {
   [data-detail-open] .sidebar-stage { visibility: hidden; }
+  /* 窄屏主菜单只有一行可用，给第五个入口补一列，保留底部地图绘制。 */
+  .sidebar-face:has(.sidebar-foot) .sidebar-grid:has(> :nth-child(5):last-child) {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
   .sidebar-stage {
     top: auto;
     bottom: 3vh;

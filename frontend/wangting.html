@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>王庭星区 · 三维航区预览</title>
+  <link rel="stylesheet" href="/src/galaxy/wangting/preview.css">
+</head>
+<body>
+  <main>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="map" aria-label="王庭星区三维航区图"></canvas>
+    <header>
+      <div>
+        <small>贝尔卡帝国　 /　 航区划分预览</small>
+        <h1>王庭星区</h1>
+        <p id="summary" role="status">正在读取星区边界…</p>
+      </div>
+      <nav aria-label="观察角度">
+        <button data-view="orbit" aria-pressed="true">立体</button>
+        <button data-view="top">俯视</button>
+        <button data-view="side">侧视</button>
+      </nav>
+    </header>
+    <aside id="marker" hidden></aside>
+    <section id="selection" hidden>
+      <div>
+        <select id="district" aria-label="定位航区"></select>
+        <p id="measure"></p>
+      </div>
+      <button id="isolate">单独查看</button>
+    </section>
+    <footer hidden>
+      <div class="tools">
+        <label>剖切高度 <output id="altitude" for="slice"></output>
+          <input id="slice" type="range" min="-95" max="100" value="100" aria-label="剖切高度">
+        </label>
+        <label>块间距 <output id="distance" for="gap"></output>
+          <input id="gap" type="range" min="0" max="48" aria-label="块间距">
+        </label>
+        <button id="shuffle" title="重新生成全部航区">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.7-1 4-2.6M14 8.6C15.3 7 16.5 6 18 6h3m-3-3 3 3-3 3"/>
+          </svg>重新划分
+        </button>
+      </div>
+      <div class="notes">
+        <span>拖动旋转　·　滚轮缩放　·　点击选区</span>
+        <span id="scheme"></span>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="/src/galaxy/wangting/preview.ts"></script>
+</body>
+</html>

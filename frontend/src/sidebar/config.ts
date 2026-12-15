@@ -5,6 +5,14 @@ import type { ModuleConfig } from '../types'
  *  网格固定 4 列，不足 4 的倍数时自动补空位。 */
 export const MODULES: ModuleConfig[] = [
   {
+    id: 'government',
+    label: '政务院',
+    route: '',
+    geometry: 'government',
+    color: '#0891b2',
+    accentColor: '#67e8f9',
+  },
+  {
     id: 'knights',
     label: '骑士团',
     route: '',

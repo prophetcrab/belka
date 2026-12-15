@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getKnight } from '../data/knights'
 import { getFaction } from '../data/factions'
-import type { GeographyData } from '../data/geography'
+import { getGeography } from '../api/content'
+import { useResource } from '../hooks/useResource'
 import type { StarRangerMember } from '../data/starRanger'
 import GeographyDetailView from './GeographyDetailView'
 import CharacterDetailPanel from './detail/CharacterDetailPanel'
@@ -62,23 +63,14 @@ export default function DetailPanel({ anchor, knightId, panelLabel, onClose }: P
   const menu = knightMenuConfig[knightId] ?? factionMenuConfig[knightId]
   const [selected, setSelected] = useState(menu?.topItems[0] ?? '骑士团概述')
   const [member, setMember] = useState<StarRangerMember | null>(null)
-  const [geography, setGeography] = useState<GeographyData>()
   const isGeography = knightId.startsWith('g_') && !knight && !faction
 
-  useEffect(() => {
-    if (!isGeography) return
-    const controller = new AbortController()
-    fetch(`/api/geography/${knightId}`, { signal: controller.signal })
-      .then(r => r.json())
-      .then(j => { if (j.code === 200 && j.data) setGeography(j.data) })
-      .catch(() => setGeography(undefined))
-    return () => controller.abort()
-  }, [knightId, isGeography])
+  const { data: geography } = useResource(getGeography, isGeography ? knightId : null)
 
   if (geography) return <GeographyDetailView data={geography} onClose={onClose} />
 
   return (
-    <DetailFrame anchor={anchor} title={knight?.name ?? faction?.name ?? panelLabel ?? '详情'}
+    <DetailFrame anchor={anchor} title={knight?.name ?? panelLabel ?? faction?.name ?? '详情'}
       onClose={onClose} onEscape={member ? () => setMember(null) : onClose}>
       {menu && menu.topItems.length > 1 && (
         <DetailNavigation menu={menu} selected={selected} onSelect={label => {
@@ -93,7 +85,7 @@ export default function DetailPanel({ anchor, knightId, panelLabel, onClose }: P
           <>
             <div className="detail-heading">
               <UnitBadge unit={selected} />
-              <h3>{selected}</h3>
+              <h3>{faction && panelLabel && panelLabel !== faction.name ? faction.name : selected}</h3>
             </div>
             <div className="detail-scroll" key={selected}>
               {faction ? (

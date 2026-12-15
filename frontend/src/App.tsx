@@ -1,10 +1,8 @@
-import { useState } from 'react'
-import { Routes, Route, useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { Routes, Route } from 'react-router-dom'
 import HomePage from './pages/HomePage'
-import RegionEditorPage from './pages/regionEditor/RegionEditorPage'
-import LibraryPage from './pages/LibraryPage'
-import GalleryPage from './pages/GalleryPage'
-import TransitionOverlay from './components/TransitionOverlay'
+
+const RegionEditorPage = lazy(() => import('./pages/regionEditor/RegionEditorPage'))
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -20,35 +18,15 @@ function Placeholder({ title }: { title: string }) {
 
 export default function App() {
   const [topDown, setTopDown] = useState(false)
-  const [transitionActive, setTransitionActive] = useState(false)
-  const navigate = useNavigate()
-
-  /** 复合转场：覆盖层播完扫屏后跳转，随后覆盖层淡出露出新页面 */
-  const runPageTransition = (to: string) => {
-    if (transitionActive) return
-    setTransitionActive(true)
-    setTimeout(() => navigate(to), 700)
-    setTimeout(() => setTransitionActive(false), 1500)
-  }
+  const home = <HomePage topDown={topDown} onExitTopDown={() => setTopDown(false)} />
 
   return (
-    <>
-      <Routes>
-        <Route path="/" element={
-          <HomePage
-            onOpenLibrary={() => runPageTransition('/library')}
-            onOpenGallery={() => runPageTransition('/gallery')}
-            topDown={topDown}
-            onExitTopDown={() => setTopDown(false)}
-          />
-        } />
-        <Route path="/mapdraw" element={<RegionEditorPage />} />
-        <Route path="/library" element={<LibraryPage onExit={() => runPageTransition('/')} />} />
-        <Route path="/gallery" element={<GalleryPage onExit={() => runPageTransition('/')} />} />
-        <Route path="*" element={<Placeholder title="未知页面" />} />
-      </Routes>
-
-      <TransitionOverlay active={transitionActive} />
-    </>
+    <Routes>
+      <Route path="/" element={home} />
+      <Route path="/library" element={home} />
+      <Route path="/gallery" element={home} />
+      <Route path="/mapdraw" element={<Suspense fallback={null}><RegionEditorPage /></Suspense>} />
+      <Route path="*" element={<Placeholder title="未知页面" />} />
+    </Routes>
   )
 }

@@ -1,12 +1,14 @@
+import { assetUrl, avatarPath } from '../../assets/urls'
 import { useState } from 'react'
 import type { StarRangerMember } from '../../data/starRanger'
 
 export function MemberCard({ member, onClick }: { member: StarRangerMember; onClick: () => void }) {
+  const avatar = avatarPath(member.id)
   const [unavailable, setUnavailable] = useState(false)
   return (
     <button className="member-card" onClick={onClick} aria-label={member.name}>
-      {member.avatar && !unavailable ? (
-        <img src={member.avatar} alt="" onError={() => setUnavailable(true)} />
+      {avatar && !unavailable ? (
+        <img src={assetUrl(avatar)} alt="" onError={() => setUnavailable(true)} />
       ) : (
         <span className="member-initial" aria-hidden="true">{member.name[0]}</span>
       )}

@@ -4,7 +4,6 @@ export interface StarRangerMember {
   id: string
   name: string
   role?: string    // 队内职务，如"队长"
-  avatar?: string  // public 目录下的路径，暂缺时显示占位
 }
 
 const MEMBERS: (StarRangerMember | undefined)[] = [
@@ -12,22 +11,18 @@ const MEMBERS: (StarRangerMember | undefined)[] = [
     id: 'erika',
     name: '艾莉卡·凯恩·维拉莉丝',
     role: '队长',
-    avatar: '/Character/StarRanger/erika_head.png',
   },
   {
     id: 'talyana',
     name: '塔莉雅娜·维斯塔梅拉',
-    avatar: '/Character/StarRanger/taliana_head.png',
   },
   {
     id: 'karol',
     name: '卡萝尔·格蕾·格罗勒斯',
-    avatar: '/Character/StarRanger/Karol_head.png',
   },
   {
     id: 'eliza',
     name: '伊莉莎·弗洛斯卡',
-    avatar: '/Character/StarRanger/Eliza_Head.png',
   },
   {
     id: 'haila',

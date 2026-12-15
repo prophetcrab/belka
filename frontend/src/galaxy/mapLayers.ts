@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export const names = { nation: '国家', region: '星区', district: '航区', route: '航道', world: '世界' }
 export type Layer = keyof typeof names
@@ -26,17 +26,4 @@ export function useMapLayers() {
     })
   }
   return { layers, filters, toggle, filter }
-}
-
-/** 图层挂载后按需读取，卸载时取消请求。 */
-export function useLayerData<T>(path: string) {
-  const [data, setData] = useState<T | null>(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch('/api/' + path, { signal: controller.signal }).then(r => r.json()).then(result => {
-      if (!controller.signal.aborted && result.code === 200) setData(result.data)
-    }).catch(e => { if (!controller.signal.aborted) console.warn('图层读取失败', path, e) })
-    return () => controller.abort()
-  }, [path])
-  return data
 }

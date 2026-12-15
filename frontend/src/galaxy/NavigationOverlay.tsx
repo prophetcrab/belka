@@ -1,5 +1,5 @@
-import { useLayerData } from './mapLayers'
-import type { SubRegion, Nation } from '../pages/regionEditor/types'
+import { listDrawnDistricts, listRoutes, listNations } from '../api/map'
+import { useResource } from '../hooks/useResource'
 import MapShape from './MapShape'
 
 function hue(name: string) {
@@ -12,7 +12,7 @@ export default function NavigationOverlay({ kind, filter }: {
   kind: 'district' | 'route'
   filter: string[]
 }) {
-  const data = useLayerData<Record<string, SubRegion[]>>(kind + 's')
+  const { data } = useResource(kind === 'district' ? listDrawnDistricts : listRoutes)
   return Object.entries(data ?? {}).map(([id, entries]) => {
     if (filter.length && !filter.includes(id)) return null
     return entries.map(({ name, drawn, vertices }, index) => {
@@ -25,7 +25,7 @@ export default function NavigationOverlay({ kind, filter }: {
 }
 
 export function NationOverlay() {
-  const nations = useLayerData<Nation[]>('nations')
+  const { data: nations } = useResource(listNations)
   return nations?.map((n, index) => n.vertices?.length >= 3 && (
     <MapShape key={n.nation_id} kind="nation" vertices={n.vertices} index={index} color={n.color} edge={n.color} />
   ))

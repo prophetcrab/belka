@@ -3,6 +3,7 @@ import test from 'node:test'
 import { armAngle, DISK_WIDTH, KIND, LIGHT_YEARS_PER_UNIT, getCatalogue, makeCatalogue } from '../src/galaxy/starField.ts'
 import { MAX_DPR, resolutionLimit } from '../src/galaxy/resolution.ts'
 import { pickStar } from '../src/galaxy/stellar.ts'
+import { makeSystems, SYSTEM } from '../src/galaxy/stellarSystems.ts'
 import { gasDensity, createGasVolume, RESOLUTION } from '../src/galaxy/gasVolume.ts'
 import { association, getSky, tide } from '../src/galaxy/skyField.ts'
 
@@ -108,6 +109,64 @@ test('老年星族不生成短寿命的大质量热星，年轻星协保留冷�
   assert.deepEqual(ids('ionizing'), new Set(['O','BSG']))
   assert.deepEqual(ids('illuminating'), new Set(['A','B']))
   assert.deepEqual(ids('stellarCore'), new Set(['CSPN']))
+})
+
+test('特殊天体保留五种形态、总量稀少，分布可复现', () => {
+  const systems = makeSystems()
+  assert.deepEqual(systems, makeSystems(makeCatalogue()))
+  const { position: p, axis, params } = systems
+  const count = new Map(Object.values(SYSTEM).map(id => [id, 0]))
+  assert.equal(p.length, axis.length)
+  assert.equal(p.length / 3, params.length / 4)
+  for (let i = 0; i < p.length / 3; i++) {
+    const [kind, diameter, phase, gain] = params.slice(i * 4, i * 4 + 4)
+    assert.ok(count.has(kind))
+    count.set(kind, count.get(kind) + 1)
+    assert.ok(diameter > 0 && gain > 0 && Number.isFinite(phase))
+    assert.ok(Math.abs(Math.hypot(...axis.slice(3*i, 3*i+3)) - 1) < 1e-6)
+    const [x, y, z] = p.slice(3*i, 3*i+3)
+    assert.ok(Math.hypot(x, z) >= 2.35 && Math.hypot(x, z) <= 7.6 && Math.abs(y) < 0.4)
+  }
+  assert.equal(count.get(SYSTEM.wolfRayet), 1)
+  assert.equal(count.get(SYSTEM.protostar), 3)
+  assert.equal(count.get(SYSTEM.pulsar), 2)
+  assert.equal(count.get(SYSTEM.binary), 3)
+  assert.equal(count.get(SYSTEM.blackHole), 1)
+})
+
+test('特殊天体在盘面上有局部聚集也有孤立个体', () => {
+  const { position: p } = makeSystems()
+  const nearest = []
+  for (let i = 0; i < p.length; i += 3) {
+    let distance = Infinity
+    for (let j = 0; j < p.length; j += 3) {
+      if (i !== j) distance = Math.min(distance, Math.hypot(p[i] - p[j], p[i + 2] - p[j + 2]))
+    }
+    nearest.push(distance)
+  }
+  assert.ok(nearest.every(d => d >= 0.42))
+  assert.ok(nearest.filter(d => d < 1.1).length >= nearest.length / 2)
+  assert.ok(nearest.some(d => d > 2))
+})
+
+test('风泡与电离源同心、脉冲星位于超新星遗迹内、原恒星落在反射云边缘', () => {
+  const systems = makeSystems()
+  const hosts = new Map([
+    [SYSTEM.wolfRayet, KIND.hii], [SYSTEM.pulsar, KIND.remnant], [SYSTEM.protostar, KIND.reflection],
+  ])
+  for (let i = 0; i < systems.params.length / 4; i++) {
+    const type = systems.params[4*i]
+    const host = hosts.get(type)
+    if (host === undefined) continue
+    const [x, y, z] = systems.position.slice(3*i, 3*i+3)
+    let matched = false
+    for (let j = kind.indexOf(host); j >= 0; j = kind.indexOf(host, j+1)) {
+      const radius = Math.hypot(position[3*j] - x, position[3*j+2] - z)
+      const expected = type === SYSTEM.protostar ? size[j] * 1.6 / 96 : 0
+      if (position[3*j+1] === y && Math.abs(radius - expected) < 1e-6) matched = true
+    }
+    assert.ok(matched)
+  }
 })
 
 test('气体体素随三个方向变化，纹理独立分配并复用 CPU 密度场', () => {

@@ -90,14 +90,13 @@ export const diskFragment = gas + /* glsl */ `
   }
 `
 
-export const starVertex = gas + /* glsl */ `
-  attribute vec3 aColor;
-  attribute float aSize;
-  attribute float aKind;
-  varying vec3 vLight;
-  flat varying int vKind;
-  varying vec2 vAxis;
-  flat varying float vSlice;
+export const stellarGas = gas + /* glsl */ `
+  // 遮除当前航区包围球内的背景星和特殊天体，给真实世界坐标留空。
+  uniform vec4 uExclude;
+  float backgroundWeight(vec3 p) {
+    if (uExclude.w <= 0.0) return 1.0;
+    return smoothstep(0.0, 0.12, distance(p, uExclude.xyz) - uExclude.w);
+  }
 
   // 星点只需累积它到相机之间的消光。裁掉气体层外的空段，翻到背面也能正确遮挡。
   float opticalDepth(vec3 p, vec3 ray, float distanceToEye) {
@@ -111,6 +110,16 @@ export const starVertex = gas + /* glsl */ `
     p += ray * (enter + ds * 0.5);
     return ds * (extinction(p) + extinction(p + ray * ds) + extinction(p + ray * ds * 2.0));
   }
+`
+
+export const starVertex = stellarGas + /* glsl */ `
+  attribute vec3 aColor;
+  attribute float aSize;
+  attribute float aKind;
+  varying vec3 vLight;
+  flat varying int vKind;
+  varying vec2 vAxis;
+  flat varying float vSlice;
 
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -139,7 +148,7 @@ export const starVertex = gas + /* glsl */ `
       vAxis = (mat3(modelViewMatrix) * normalize(normal)).xy;
     }
     vKind = int(aKind);
-    vLight = light * smoothstep(0.2, 1.6, distanceZ);
+    vLight = light * smoothstep(0.2, 1.6, distanceZ) * backgroundWeight(position);
   }
 `
 
@@ -154,24 +163,25 @@ export const starFragment = /* glsl */ `
     vec2 axis = tilt > 0.0001 ? vAxis / tilt : vec2(1.0, 0.0);
     vec2 q = mat2(axis, -axis.y, axis.x) * p;
     float r = length(q);
+    float weight = 0.0;
+    float turbulence = sin(13.0*q.y + 2.0*sin(q.x*9.0)) * sin(21.0*q.x - q.y*6.0);
     if (vKind == ${KIND.hii}) {
       // 热星附近气体较稀，电离前沿随局部密度起伏。每个星协固定使用不同的体素切片。
       float gas = textureLod(uGas, vec3(q*0.72, vSlice), 0.0).r;
       float front = (length(q*vec2(1.0,1.28)) + 0.38*(gas-0.5) - 0.28)*5.2;
-      return (0.14 + 0.7*gas) * (0.64*exp(-front*front) + 0.39*exp(-6.0*r*r));
-    }
-    float turbulence = sin(13.0*q.y + 2.0*sin(q.x*9.0)) * sin(21.0*q.x - q.y*6.0);
-    if (vKind == ${KIND.reflection}) {
+      weight = (0.14 + 0.7*gas) * (0.64*exp(-front*front) + 0.39*exp(-6.0*r*r));
+    } else if (vKind == ${KIND.reflection}) {
       q.y = (q.y + 0.16*sin(q.x*5.0)) * 1.8;
-      return (0.92 + 0.4*turbulence) * exp(-3.8*dot(q,q));
-    }
-    if (vKind == ${KIND.planetary}) {
+      weight = (0.92 + 0.4*turbulence) * exp(-3.8*dot(q,q));
+    } else if (vKind == ${KIND.planetary}) {
       float shell = (length(q*vec2(1.0,1.0+0.64*tilt*tilt))-0.58)*5.2;
-      return 0.62*exp(-shell*shell) + 0.28*exp(-4.0*r*r);
+      weight = 0.62*exp(-shell*shell) + 0.28*exp(-4.0*r*r);
+    } else {
+      // 超新星遗迹的激波前缘呈断续的丝状亮边。
+      float shock = (r - 0.65 - 0.085*turbulence - 0.065*sin(12.0*q.x))*12.0;
+      weight = exp(-shock*shock) * (0.12 + 0.88*smoothstep(-0.45,0.72,sin(9.0*q.x+11.0*q.y)));
     }
-    // 超新星遗迹的激波前缘呈断续的丝状亮边。
-    float shock = (r - 0.65 - 0.085*turbulence - 0.065*sin(12.0*q.x))*12.0;
-    return exp(-shock*shock) * (0.12 + 0.88*smoothstep(-0.45,0.72,sin(9.0*q.x+11.0*q.y)));
+    return weight;
   }
   void main() {
     vec2 p = gl_PointCoord * 2.0 - 1.0;
@@ -191,9 +201,12 @@ export const starFragment = /* glsl */ `
 // 朝向相机的核球剖面。不同半径的亮度独立衰减，让核心在侧视时仍然有厚度。
 export const coreVertex = /* glsl */ `
   varying vec2 vOffset;
+  varying float vCore;
   void main() {
     vOffset = position.xy;
     vec4 mv = modelViewMatrix[3];
+    // 进入核球时逐渐交给体积星光，避免贴近相机的光晕平面铺满视野。
+    vCore = smoothstep(0.4, 1.6, -mv.z);
     mv.xy += vOffset;
     gl_Position = projectionMatrix * mv;
   }
@@ -201,11 +214,12 @@ export const coreVertex = /* glsl */ `
 
 export const coreFragment = shared + /* glsl */ `
   varying vec2 vOffset;
+  varying float vCore;
   void main() {
     float r = length(vOffset);
     vec3 core = vec3(1.0,0.94,0.82) * 3.2 * exp(-r*22.0);
     core += vec3(1.0,0.77,0.49) * 1.04 * exp(-r*4.7);
     core += vec3(1.0,0.52,0.21) * 0.19 * exp(-r*2.2);
-    gl_FragColor = vec4(core * uLight * (1.0-0.6*uNear) * (1.0-smoothstep(1.65,2.0,r)),1.0);
+    gl_FragColor = vec4(core * vCore * uLight * (1.0-0.6*uNear) * (1.0-smoothstep(1.65,2.0,r)),1.0);
   }
 `

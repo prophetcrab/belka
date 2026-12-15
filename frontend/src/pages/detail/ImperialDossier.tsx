@@ -1,3 +1,4 @@
+import { assetUrl } from '../../assets/urls'
 import { useId, useRef, useState } from 'react'
 import type { CharacterDetail } from '../../data/characters'
 import CombatRadar from './CombatRadar'
@@ -41,7 +42,7 @@ function DossierPortrait({ data, avatar }: { data: CharacterDetail; avatar?: str
         viewer.current?.showModal()
         setViewing(true)
       }}>
-        <img key={photo.src} src={photo.src} alt={data.basic.name} data-headshot={photo.src === avatar || undefined} />
+        <img key={photo.src} src={assetUrl(photo.src)} alt={data.basic.name} data-headshot={photo.src === avatar || undefined} />
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M3 8V3H8M12 3H17V8M17 12V17H12M8 17H3V12" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>
@@ -52,7 +53,7 @@ function DossierPortrait({ data, avatar }: { data: CharacterDetail; avatar?: str
         onKeyDown={event => event.stopPropagation()}
         onClick={event => { if (event.target === event.currentTarget) viewer.current?.close() }}>
         <button className="detail-close" aria-label="关闭影像" onClick={() => viewer.current?.close()}>✕</button>
-        {viewing && <PortraitViewport key={photo.src} src={photo.src} label={label} />}
+        {viewing && <PortraitViewport key={photo.src} src={assetUrl(photo.src)} label={label} />}
         {controls}
       </dialog>
     </div>

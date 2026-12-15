@@ -7,12 +7,16 @@ import { skyVertex, skyFragment, fieldVertex, fieldFragment, galaxyVertex, galax
 
 // 使天球的 -Z 方向与首页取景一致，仅定义初始朝向，随后天球在世界坐标系内静止。
 const inclination = -Math.atan2(10.8, 15.6)
+const insideDisk = { INSIDE_DISK: 1 }
+const outsideDisk = {}
+const starlight = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }
 
 /** 缓存当前视野。潮汐尾与伴星系处在同一深度，缩放镜头时也要更新视差。 */
-function Nebula({ cloud }: { cloud: THREE.Data3DTexture }) {
+function Nebula({ cloud, defines }: { cloud: THREE.Data3DTexture; defines: Record<string, number> }) {
   const canvas = useThree(s => s.gl.domElement)
   const sky = useMemo(() => {
     const material = new THREE.ShaderMaterial({
+      defines,
       uniforms: {
         uCloud: { value: cloud },
         uAssociation: { value: new THREE.Vector3(...association) },
@@ -30,7 +34,7 @@ function Nebula({ cloud }: { cloud: THREE.Data3DTexture }) {
       eye: new THREE.Vector3(), rotation: new THREE.Quaternion(),
       projection: new THREE.Matrix4(), size: new THREE.Vector2(), dirty: true,
     }
-  }, [cloud])
+  }, [cloud, defines])
 
   useEffect(() => {
     const invalidate = () => { sky.dirty = true }
@@ -68,8 +72,9 @@ function Nebula({ cloud }: { cloud: THREE.Data3DTexture }) {
   return <primitive attach="background" object={sky.target.texture} />
 }
 
-export default function SkySphere() {
+export default function SkySphere({ local = false }: { local?: boolean }) {
   const { stars, galaxies } = getSky()
+  const defines = local ? insideDisk : outsideDisk
   const nebula = useMemo(() => ({ uCloud: { value: createGasVolume() } }), [])
   const field = useMemo(() => ({ uTime: { value: 0 }, uDpr: { value: 1 } }), [])
   const galaxy = useMemo(() => ({ ...nebula, uViewport: { value: new THREE.Vector2() } }), [nebula])
@@ -77,17 +82,18 @@ export default function SkySphere() {
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
   useEffect(() => () => nebula.uCloud.value.dispose(), [nebula])
 
-  useFrame(({ gl }, dt) => {
+  useFrame(({ gl, size }, dt) => {
     if (!material.current) return
     const u = material.current.uniforms
-    u.uDpr.value = gl.getPixelRatio()
+    const scale = local ? THREE.MathUtils.clamp(size.height / 850, 0.74, 1) : 1
+    u.uDpr.value = gl.getPixelRatio() * scale
     gl.getDrawingBufferSize(galaxy.uViewport.value)
-    if (!reducedMotion.matches) u.uTime.value += Math.min(dt, 0.1)
+    if (!local && !reducedMotion.matches) u.uTime.value += Math.min(dt, 0.1)
   })
 
   return (
     <>
-      <Nebula cloud={nebula.uCloud.value} />
+      <Nebula cloud={nebula.uCloud.value} defines={defines} />
       {/* 四边形按边缘裁剪。转动镜头时，星系中心离开画面后仍能看到外围星光。 */}
       <mesh rotation={[inclination, 0, 0]} renderOrder={-1} frustumCulled={false}>
         <instancedBufferGeometry instanceCount={galaxies.position.length / 3}>
@@ -97,8 +103,8 @@ export default function SkySphere() {
           <instancedBufferAttribute attach="attributes-aColor" args={[galaxies.color, 3]} />
           <instancedBufferAttribute attach="attributes-aShape" args={[galaxies.shape, 3]} />
         </instancedBufferGeometry>
-        <shaderMaterial uniforms={galaxy} transparent blending={THREE.AdditiveBlending}
-          depthWrite={false} vertexShader={galaxyVertex} fragmentShader={galaxyFragment} />
+        <shaderMaterial {...starlight} uniforms={galaxy} defines={defines}
+          vertexShader={galaxyVertex} fragmentShader={galaxyFragment} />
       </mesh>
       <points rotation={[inclination, 0, 0]} renderOrder={-1}>
         <bufferGeometry>
@@ -106,8 +112,8 @@ export default function SkySphere() {
           <bufferAttribute attach="attributes-aColor" args={[stars.color, 3]} />
           <bufferAttribute attach="attributes-aShape" args={[stars.shape, 3]} />
         </bufferGeometry>
-        <shaderMaterial ref={material} uniforms={field} transparent blending={THREE.AdditiveBlending}
-          depthWrite={false} vertexShader={fieldVertex} fragmentShader={fieldFragment} />
+        <shaderMaterial {...starlight} ref={material} uniforms={field} defines={defines}
+          vertexShader={fieldVertex} fragmentShader={fieldFragment} />
       </points>
     </>
   )

@@ -1,0 +1,103 @@
+@keyframes characterDetailView-slideInRight {
+  from { opacity: 0.6; transform: translateX(30px); }
+  to   { opacity: 1;   transform: translateX(0); }
+}
+
+.character-detail-lightbox {
+  position: fixed; inset: 0; z-index: 100; background: rgba(2,6,14,0.85);
+  backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center;
+}
+.character-detail-viewport {
+  max-width: 82vw; max-height: 88vh; border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(6,182,212,0.35);
+  box-shadow: 0 0 60px -16px rgba(6,182,212,0.3), 0 20px 60px -20px rgba(0,0,0,0.6);
+  background: rgba(4,14,22,0.6); backdrop-filter: blur(8px);
+}
+.character-detail-image { max-width: 82vw; max-height: 86vh; display: block; object-fit: contain; }
+.character-detail-empty {
+  height: 320px; border-radius: 8px; border: 1px dashed rgba(6,182,212,0.15);
+  background: rgba(6,182,212,0.03); display: flex; align-items: center; justify-content: center;
+}
+.character-detail-empty-label { font-size: 14px; color: rgba(6, 182, 212, 0.55); letter-spacing: 0.08em; }
+.character-detail-portrait { position: relative; border-radius: 8px; overflow: hidden; height: 320px; }
+.character-detail-slide {
+  width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0.85; cursor: pointer;
+  animation: characterDetailView-slideInRight 0.35s ease;
+}
+.character-detail-mask {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 30%;
+  background: linear-gradient(to top, rgba(4,14,22,0.5), transparent); pointer-events: none;
+}
+.character-detail-prev {
+  position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px;
+  border-radius: 50%; background: rgba(2,10,18,0.55); border: 1px solid rgba(6,182,212,0.2);
+  color: rgba(6, 182, 212, 0.76); font-size: 14px; cursor: pointer; display: flex;
+  align-items: center; justify-content: center;
+}
+.character-detail-next {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px;
+  height: 28px; border-radius: 50%; background: rgba(2,10,18,0.55);
+  border: 1px solid rgba(6,182,212,0.2); color: rgba(6, 182, 212, 0.76); font-size: 14px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.character-detail-pagination { display: flex; justify-content: center; gap: 6px; }
+.character-detail-dot { border-radius: 50%; border: none; cursor: pointer; transition: all 0.25s; }
+.character-detail-name {
+  font-size: 22px; font-weight: 700; letter-spacing: 0.08em; color: #e8f4ff; margin-bottom: 4px;
+  text-shadow: 0 0 16px rgba(6,182,212,0.25), 0 1px 2px rgba(0,0,0,0.5);
+}
+.character-detail-titles { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.character-detail-title { font-size: 12px; letter-spacing: 0.06em; color: rgba(6, 182, 212, 0.88); }
+.character-detail-attr-key { font-size: 14px; color: rgba(6, 182, 212, 0.76); letter-spacing: 0.06em; margin-bottom: 2px; }
+.character-detail-attr-value { color: rgba(220,240,255,0.9); letter-spacing: 0.04em; }
+.character-detail-certs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.character-detail-cert-key { color: rgba(6, 182, 212, 0.76); font-size: 13px; }
+.character-detail-cert-value { font-weight: 500; font-size: 13px; color: rgba(220,240,255,0.85); }
+.character-detail-list { display: flex; flex-direction: column; gap: 6px; }
+.character-detail-item {
+  font-size: 15px; line-height: 1.7; letter-spacing: 0.04em; color: rgba(200,225,240,0.82);
+  padding-left: 10px; border-left: 2px solid rgba(6,182,212,0.25);
+}
+.character-detail-body {
+  font-size: 15px; line-height: 2; letter-spacing: 0.04em; color: rgba(200,225,240,0.82);
+  white-space: pre-line;
+}
+.character-detail-subtitle { font-size: 16px; letter-spacing: 0.06em; color: rgba(6, 182, 212, 0.76); margin-bottom: 8px; }
+.character-detail-intro {
+  font-size: 16px; line-height: 1.9; letter-spacing: 0.04em; color: rgba(190, 215, 230, 0.88);
+  white-space: pre-line; margin-bottom: 10px;
+}
+.character-detail-equipment {
+  border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; background: rgba(6,182,212,0.04);
+  border: 1px solid rgba(6,182,212,0.08);
+}
+.character-detail-equipment-heading { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.character-detail-equipment-name { font-size: 17px; font-weight: 500; letter-spacing: 0.04em; color: rgba(225,242,255,0.88); }
+.character-detail-code { font-size: 14px; letter-spacing: 0.08em; color: rgba(6, 182, 212, 0.76); }
+.character-detail-description { font-size: 15px; line-height: 1.7; letter-spacing: 0.03em; color: rgba(180, 215, 230, 0.88); }
+.character-detail-timeline {
+  border-left: 1px solid rgba(6,182,212,0.15); padding-left: 14px; max-height: 320px;
+  overflow-y: auto;
+}
+.character-detail-event { position: relative; }
+.character-detail-marker {
+  position: absolute; left: -19px; top: 4px; width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(6,182,212,0.4); border: 1px solid rgba(6,182,212,0.25);
+}
+.character-detail-year { font-size: 12px; letter-spacing: 0.06em; color: rgba(6, 182, 212, 0.66); margin-bottom: 1px; }
+.character-detail-event-text { font-size: 15px; line-height: 1.7; letter-spacing: 0.03em; color: rgba(200, 225, 240, 0.88); }
+.character-detail-quotes { display: flex; flex-direction: column; gap: 8px; }
+.character-detail-quote { border-left: 2px solid rgba(6,182,212,0.18); padding-left: 10px; }
+.character-detail-quote-text {
+  font-size: 15px; line-height: 1.8; letter-spacing: 0.03em; color: rgba(215, 235, 248, 0.88);
+  font-style: italic;
+}
+.character-detail-context { font-size: 12px; letter-spacing: 0.04em; color: rgba(6, 182, 212, 0.66); margin-top: 3px; }
+.character-detail-column { display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; }
+
+.character-detail-portrait { margin-bottom: 0; }
+.character-detail-portrait[data-multiple="true"] { margin-bottom: 6px; }
+.character-detail-dot { width: 6px; height: 6px; background: rgba(6,182,212,0.2); }
+.character-detail-dot[data-current="true"] { width: 8px; height: 8px; background: rgba(6,182,212,0.85); }
+.character-detail-event { padding-bottom: 0; }
+.character-detail-event[data-has-next="true"] { padding-bottom: 10px; }

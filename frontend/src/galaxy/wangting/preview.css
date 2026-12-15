@@ -1,0 +1,86 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: #e5f6ff;
+  font: 14px/1.5 "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  background: radial-gradient(ellipse at 50% 47%, #0f223c, #050e1c 54%, #020610 87%);
+  --margin: clamp(22px, 4vw, 88px);
+  --aqua: #89deef;
+  --line: #80d5ff38;
+  --bottom: clamp(20px, 4.5vh, 54px);
+}
+main, canvas { position: absolute; inset: 0; overflow: hidden }
+#sky { pointer-events: none }
+#map { cursor: grab; outline: none }
+#map:active { cursor: grabbing }
+header, section, footer { position: absolute; inset-inline: var(--margin); pointer-events: none }
+header, section, nav, .notes, .tools, button { display: flex; align-items: center }
+header { top: var(--bottom); justify-content: space-between; align-items: flex-start }
+small, p, .notes { font-size: 12px; color: #91afc6; letter-spacing: .07em; margin: 0 }
+small { color: var(--aqua); letter-spacing: .22em }
+h1 { font-size: clamp(26px, 2.65vw, 46px); font-weight: 550; margin: 3px 0 5px; letter-spacing: .14em }
+nav, button, select, input { pointer-events: auto }
+nav { padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: #051220bb }
+button, select {
+  white-space: nowrap;
+  background: none;
+  color: #b5ccdc;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 8px clamp(12px, 1.4vw, 24px);
+  font: inherit;
+  letter-spacing: .08em;
+  gap: 8px;
+  cursor: pointer;
+}
+button:hover, button[aria-pressed=true], select:hover { color: #edfdff; background: #61c8ff20; border-color: var(--line) }
+button:disabled, label:has(:disabled) { opacity: .32; pointer-events: none }
+section { bottom: calc(var(--bottom) + 125px); gap: 20px; width: fit-content }
+select { font-size: 18px; color: #ffdc9e; padding: 0 4px 0 0; margin: 0 0 5px -2px; max-width: 15em }
+option, optgroup { color: #e5f6ff; background: #081522; font-size: 14px }
+#isolate, #shuffle { border-color: var(--line); color: var(--aqua) }
+#marker {
+  position: absolute; white-space: nowrap; pointer-events: none;
+  transform: translate(28px, calc(-100% - 28px));
+  padding: 4px 10px; letter-spacing: .08em;
+  background: #071322ed; color: #ffdfab; border-bottom: 1px solid #ffd89e;
+}
+#marker::before, #marker::after { position: absolute; content: ""; background: #ffd89e }
+#marker::before { width: 40px; height: 1px; left: 0; bottom: -1px; transform-origin: left; transform: rotate(135deg) }
+#marker::after { width: 6px; height: 6px; border-radius: 50%; left: -31px; bottom: -31px; box-shadow: 0 0 9px 2px #ffbb63 }
+footer { bottom: var(--bottom) }
+.tools { border-block: 1px solid var(--line); background: linear-gradient(90deg,#091b2ca8, #06111ed1); padding: 16px 20px; gap: 5vw }
+label { display: flex; align-items: center; flex: 1; letter-spacing: .08em; white-space: nowrap }
+output { font: 13px ui-monospace, Consolas, monospace; letter-spacing: 0; color: var(--aqua); min-width: 4em; margin-inline: 12px }
+#altitude { min-width: 7em }
+input { width: 100%; height: 4px; accent-color: #8af0ff; cursor: pointer; min-width: 0 }
+.notes { margin-top: 14px; display: flex; justify-content: space-between }
+@media (max-width: 800px) {
+  nav { position: absolute; right: 0; top: 8px }
+  .tools { padding: 12px 0; gap: 12px; flex-wrap: wrap }
+  label { flex: 1 0 60% }
+  #shuffle { font-size: 12px; padding: 6px; position: absolute; right: 0; top: -42px }
+  #isolate { padding: 6px; font-size: 12px }
+  section { display: block; bottom: calc(var(--bottom) + 109px) }
+  section p { margin-bottom: 6px }
+  .notes { font-size: 11px; margin-top: 9px }
+  .notes span:first-child { display: none }
+  select { font-size: 16px }
+  nav button { font-size: 12px; padding: 6px 7px }
+  small { font-size: 10px; letter-spacing: .08em }
+}
+@media (max-width: 360px) {
+  body { --margin: 14px }
+  small { letter-spacing: 0 }
+  nav button { padding: 5px }
+  #summary, #scheme { letter-spacing: 0; font-size: 10px }
+}
+@media (max-height: 580px) {
+  body { --bottom: 10px }
+  .notes, header small { display: none }
+  h1 { font-size: 22px }
+  section { bottom: 92px }
+  .tools { padding-block: 6px }
+}
