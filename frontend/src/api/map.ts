@@ -51,8 +51,10 @@ export function regionRoutes(signal: AbortSignal, id: string) {
   return request<SubRegion[]>(`${regionPath(id)}/routes`, { signal })
 }
 
-export function saveDistrictInfo(id: string, name: string, info: DistrictInfo) {
-  return request<null>(`${regionPath(id)}/districts`, { method: 'PUT', body: { name, ...info } })
+export function saveDistrictInfo(id: string, name: string, info: Partial<DistrictInfo>, previousName?: string) {
+  return request<null>(`${regionPath(id)}/districts`, {
+    method: 'PUT', body: { name, previous_name: previousName, ...info },
+  })
 }
 
 export function saveShape(id: string, kind: 'districts' | 'routes', { name, drawn, vertices }: SubRegion) {

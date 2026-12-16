@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { districtCount } from '../../data/districts'
-import type { StarRegion } from '../../types/map'
+import type { StarRegion, World } from '../../types/map'
 import DetailFrame, { type PanelProps } from '../detail/DetailFrame'
 import { bounds } from './mapGeometry'
 import { useChart, useFlight } from './useChart'
@@ -12,13 +12,15 @@ import MapControls from './MapControls'
 import GalaxyBackdrop from './GalaxyBackdrop'
 import './administrativeMap.css'
 
-function Chart({ regions, focus, detail, open, district, inspect }: {
+function Chart({ regions, focus, detail, open, district, inspect, world, setWorld }: {
   regions: StarRegion[]
   focus?: StarRegion
   detail: boolean
   open: (id: string) => void
   district: number | null
   inspect: (index: number) => void
+  world: World | null
+  setWorld: (world: World | null) => void
 }) {
   const region = detail ? focus : undefined
   const empire = useMemo(() => bounds(regions.flatMap(r => r.controlPoints)), [regions])
@@ -120,6 +122,7 @@ function Chart({ regions, focus, detail, open, district, inspect }: {
         <MapControls zoom={chart.zoom} zoomBy={chart.zoomBy} reset={() => locate(null)} />
       </div>
       {inSpace && target && focus && <DistrictView key={target.code || target.name} cell={target}
+        world={world} setWorld={setWorld}
         region={focus.name} regionId={focus.id} width={chart.width} height={chart.height} progress={progress}
         originX={originX} originY={originY} />}
     </div>
@@ -130,26 +133,33 @@ export default function AdministrativeMap({ regions, anchor, onClose }: PanelPro
   // 返回时保留刚才的航区图，供退场动画使用。
   const [layer, setLayer] = useState<{ id: string | null; detail: boolean }>({ id: null, detail: false })
   const [district, setDistrict] = useState<number | null>(null)
+  const [world, setWorld] = useState<World | null>(null)
   const mapped = useMemo(() => regions.filter(r => r.controlPoints.length >= 3), [regions])
   const focus = mapped.find(r => r.id === layer.id)
   const detail = layer.detail && !!focus
-  const toPlan = () => setDistrict(null)
+  const toDistrict = () => setWorld(null)
+  const toPlan = () => { toDistrict(); setDistrict(null) }
   const back = () => {
     toPlan()
     setLayer(prev => ({ ...prev, detail: false }))
   }
   return (
-    <DetailFrame anchor={anchor} title="行政区划" onClose={onClose} onEscape={district !== null ? toPlan : detail ? back : onClose}
+    <DetailFrame anchor={anchor} title="行政区划" onClose={onClose}
+      onEscape={world ? toDistrict : district !== null ? toPlan : detail ? back : onClose}
       headerActions={
         <div className="atlas-level">
           {detail ? <button onClick={back} aria-label="返回星区地图">星区地图</button> : <span>星区地图</span>}
           {detail && (district !== null ? <>
             <button onClick={toPlan} aria-label="返回航区地图">航区地图</button>
-            <span>立体地图</span>
+            {world ? <>
+              <button onClick={toDistrict} aria-label="返回立体地图">立体地图</button>
+              <span>星系图</span>
+            </> : <span>立体地图</span>}
           </> : <span>航区地图</span>)}
         </div>
       }>
       {mapped.length ? <Chart focus={focus} detail={detail} regions={mapped} district={district} inspect={setDistrict}
+        world={world} setWorld={setWorld}
         open={id => setLayer({ id, detail: true })} />
         : <p className="detail-message">暂无星区边界</p>}
     </DetailFrame>

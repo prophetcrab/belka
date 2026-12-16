@@ -1,29 +1,15 @@
-import { districtCount } from '../data/districts'
 import type { GovernmentItem } from '../data/navigation'
 import type { StarRegion } from '../types/map'
 import DetailFrame, { type PanelProps } from './detail/DetailFrame'
 import AdministrativeMap from './administration/AdministrativeMap'
+import EmpireTerritory from './administration/EmpireTerritory'
+import GalaxyProfile from './administration/GalaxyProfile'
 import './government.css'
 
 function GovernmentContent({ item, regions }: { item: GovernmentItem; regions: StarRegion[] }) {
-  const districts = regions.reduce((sum, region) => sum + districtCount(region.id), 0)
-  const total = districts.toLocaleString('zh-CN')
-
   switch (item.id) {
     case 'gov_overview':
-      return (
-        <>
-          <div className="detail-heading"><h3>贝尔卡帝国</h3></div>
-          <p className="detail-description">
-            贝尔卡帝国的版图覆盖母星系约六成的盘面。王庭星区的贝尔卡行星是帝国的政治、军事与文化中心。
-          </p>
-          <dl className="government-stats">
-            <div><dt>母星系</dt><dd>M34</dd></div>
-            <div><dt>星区</dt><dd>{regions.length}</dd></div>
-            <div><dt>航区</dt><dd>{total}</dd></div>
-          </dl>
-        </>
-      )
+      return <EmpireTerritory regions={regions} />
     case 'gov_bulletins':
       return <p className="detail-message">暂无政令公报</p>
     case 'gov_structure':
@@ -38,19 +24,22 @@ function GovernmentContent({ item, regions }: { item: GovernmentItem; regions: S
   }
 }
 
-export default function GovernmentPanel({ item, regions, anchor, onClose }: PanelProps & {
+export default function GovernmentPanel({ item, regions, anchor, onClose, onBack }: PanelProps & {
   item: GovernmentItem
   regions: StarRegion[]
+  onBack?: () => void
 }) {
   if (item.id === 'gov_divisions') {
     return <AdministrativeMap anchor={anchor} onClose={onClose} regions={regions} />
   }
   return (
-    <DetailFrame anchor={anchor} title={item.label} onClose={onClose}>
+    <DetailFrame anchor={anchor} title={onBack ? '天文档案' : item.label} onClose={onClose} onEscape={onBack}
+      headerActions={onBack && <button autoFocus className="detail-back" onClick={onBack}>← 返回帝国概览</button>}>
       <section className="detail-section">
-        <div className="detail-scroll government-content">
+        <div className="detail-scroll government-content" hidden={!!onBack}>
           <GovernmentContent item={item} regions={regions} />
         </div>
+        {onBack && <GalaxyProfile regions={regions} />}
       </section>
     </DetailFrame>
   )

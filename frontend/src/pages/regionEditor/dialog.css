@@ -1,16 +1,18 @@
-.editor-backdrop {
-  position: absolute;
+.editor-backdrop[open] {
+  position: fixed;
   inset: 0;
-  z-index: 50;
+  max-width: none; max-height: none; width: 100%; height: 100%;
+  margin: 0; padding: 0; color: inherit; border: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 50%);
+  background: transparent;
 }
+.editor-backdrop::backdrop { background: rgb(0 0 0 / 50%); }
 
 .editor-dialog {
   --accent: 6 182 212;
-  width: 560px;
+  width: min(560px, 96vw);
   position: relative;
   perspective: 900px;
 }
@@ -109,4 +111,4 @@ textarea.district-input { resize: vertical; height: 160px; font-family: inherit;
   background: rgba(6,182,212,0.12); color: rgba(6,182,212,0.8); font-size: 14px; font-weight: 500;
 }
 .ed-tight-stack { display: flex; flex-direction: column; gap: 4px; }
-.ed-save:disabled { cursor: wait; opacity: 0.5; }
+.ed-save:disabled { cursor: not-allowed; opacity: 0.5; }

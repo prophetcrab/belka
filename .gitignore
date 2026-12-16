@@ -3,4 +3,7 @@ dist/
 .venv/
 __pycache__/
 *.tsbuildinfo
+backend/data/*.db-shm
+backend/data/*.db-wal
+backend/data/*.db-journal
 gui-test-screenshots/

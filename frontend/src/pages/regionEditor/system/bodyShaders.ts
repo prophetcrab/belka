@@ -109,10 +109,10 @@ export const bodyFragment = /* glsl */ `
         float band = p.y * 53. + 1.9 * b + 4.2 * a;
         float t = .5 + .27 * sin(band) * (1. - smoothstep(.04, .16, pixel));
         t += detail * (.12 * sin(band * 3.5) + .085 * sin(band * 10.));
-        base = mix(vec3(.17,.055,.031), vec3(.99,.81,.53), t);
+        base = mix(uTint * .18, mix(uTint, vec3(1.), .36), t);
         base = mix(base, vec3(.79,.84,.96), smoothstep(.58,.76,a) * .76);
         float storm = length((p.xy - vec2(.22,-.24)) * vec2(1.,2.3)) + .036 * b;
-        if (p.z > 0.) base = mix(vec3(.61,.12,.044) * (.8 + .26 * sin(storm * 150.)), base, smoothstep(.135,.16,storm));
+        if (p.z > 0.) base = mix(uTint * uTint * (.8 + .26 * sin(storm * 150.)), base, smoothstep(.135,.16,storm));
         air = .72;
       } else if (uType == 4) {
         float cracks = abs(terrain(q * 5. + .68*b) - .52);

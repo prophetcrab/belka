@@ -45,7 +45,18 @@ export async function loadEditor(signal: AbortSignal): Promise<EditorData> {
   return { nations, regions, districts: shapes(districts), routes: shapes(routes), worlds: groupWorlds(worlds) }
 }
 
-type Drawing = Omit<EditorData, 'worlds'>
+export type Drawing = Omit<EditorData, 'worlds'>
+
+export function renameDistrict(data: Pick<EditorData, 'districts' | 'worlds'>, region: string, from: string, to: string) {
+  const districts = {
+    ...data.districts,
+    [region]: data.districts[region].map(d => d.name === from ? { ...d, name: to } : d),
+  }
+  const key = region + '/' + from
+  if (!data.worlds[key]) return { districts, worlds: data.worlds }
+  const { [key]: owned, ...rest } = data.worlds
+  return { districts, worlds: { ...rest, [region + '/' + to]: owned } }
+}
 
 // React 编辑操作以不可变方式替换单条记录。加载、切换选中项和展开面板均不触发写入。
 export async function saveChanges(before: Drawing, after: Drawing) {

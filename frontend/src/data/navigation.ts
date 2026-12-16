@@ -1,6 +1,8 @@
 /** 侧边栏子菜单数据（写死，方便随时修改和扩展） */
 import type { ModuleConfig } from '../types'
 
+export const M34_PATH = '/government/m34'
+
 export const GOVERNMENT_ITEMS = [
   { id: 'gov_overview',  label: '帝国概览',   route: '', geometry: 'icosahedron', color: '#0891b2', accentColor: '#67e8f9' },
   { id: 'gov_divisions', label: '行政区划',   route: '', geometry: 'map',         color: '#0891b2', accentColor: '#67e8f9' },

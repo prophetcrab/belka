@@ -1,16 +1,22 @@
 import { useMemo, useState } from 'react'
 import type { AsteroidBelt, Planet, Satellite, World, WorldStar } from '../../types/map'
-import { emptyBelt, emptyPlanet, emptySatellite, emptyStar, removePlanet, samplePlanets } from './worldDraft'
-import { layoutSystem } from './system/layout'
+import { ROYAL_WORLD } from '../../data/worldOptions'
+import { emptyBelt, emptyPlanet, emptySatellite, emptyStar, removePlanet, royalWorld, samplePlanets } from './worldDraft'
+import { layoutSystem, systemOverview } from './system/layout'
 
 export function useWorldDraft(world: World) {
   const [initial] = useState(() => world.stars.length ? world : { ...world, stars: [emptyStar()] })
   const [draft, setDraft] = useState(initial)
-  const [active, setActive] = useState('')
+  const { stars, planets, belts } = draft
+  const overview = useMemo(() => systemOverview({ stars, planets, belts }), [stars, planets, belts])
+  const [active, setActive] = useState(() => {
+    if (overview) return ''
+    const index = initial.planets.findIndex(p => p.type === ROYAL_WORLD)
+    return index < 0 ? '' : 'p' + index
+  })
   const [info, setInfo] = useState(false)
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState<'discard' | 'remove' | null>(null)
-  const { stars, planets, belts } = draft
   const system = useMemo(() => layoutSystem({ stars, planets, belts }), [stars, planets, belts])
   const selected = system.bodies.find(body => body.id === active)
   const planetIndex = selected?.parent ?? (selected?.kind === 'planet' ? selected.index : -1)
@@ -47,9 +53,9 @@ export function useWorldDraft(world: World) {
     patch({ belts: belts.map((b, i) => i === selected?.index ? { ...b, ...change } : b) })
   }
 
-  function addPlanet(station = false) {
-    const next = emptyPlanet()
-    if (station) {
+  function addPlanet(preset?: 'station' | 'royal') {
+    const next = preset === 'royal' ? royalWorld() : emptyPlanet()
+    if (preset === 'station') {
       next.type = '人工构造体'
       next.structure = '太空港'
     }
@@ -57,8 +63,8 @@ export function useWorldDraft(world: World) {
     select('p' + planets.length)
   }
 
-  function addMoon() {
-    updatePlanet({ satellites: [...planet.satellites, emptySatellite()] })
+  function addMoon(next = emptySatellite()) {
+    updatePlanet({ satellites: [...planet.satellites, next] })
     select('p' + planetIndex + 'm' + planet.satellites.length)
   }
 
@@ -91,7 +97,7 @@ export function useWorldDraft(world: World) {
   }
 
   return {
-    draft, dirty: draft !== initial, system, active, selected, select, planetIndex, moon, body, canRemove,
+    draft, dirty: draft !== initial, system, overview, active, selected, select, planetIndex, moon, body, canRemove,
     info, setInfo, error, setError, confirm, setConfirm, patch, updateStar, updateBody, changeBelt,
     addStar, addPlanet, addMoon, addBelt, remove, shift, addSamples: () => patch({ planets: samplePlanets() }),
   }

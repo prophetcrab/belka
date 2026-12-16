@@ -21,18 +21,27 @@ def _name(data):
 
 def save_district(region_id: str, data: dict):
     name = _name(data)
+    if '/' in name:
+        raise InvalidInput('航区名称不能包含 /')
+    previous = data.get('previous_name')
+    if 'previous_name' in data and (not isinstance(previous, str) or not previous.strip()):
+        raise InvalidInput('原航区名称无效')
     if district.has_spatial_districts(region_id):
         if data.get('vertices') or data.get('drawn'):
             raise SpatialConflict('该星区的航区由三维分区生成，无法写入平面边界')
-        if not district.has_cell(region_id, name):
-            raise SpatialConflict('请编辑已有的航区')
-    district.district_save(
-        region_id, name, data.get('drawn'), data.get('vertices'),
-        capital=data.get('capital'), inner_worlds=data.get('inner_worlds'),
-        outer_worlds=data.get('outer_worlds'), inhabited_worlds=data.get('inhabited_worlds'),
-        other_worlds=data.get('other_worlds'), population=data.get('population'),
-        description=data.get('description'),
-    )
+        previous = previous or name
+        if not district.has_cell(region_id, previous):
+            raise SpatialConflict('航区不存在或已改名，请刷新后重试')
+    try:
+        district.district_save(
+            region_id, name, data.get('drawn'), data.get('vertices'),
+            capital=data.get('capital'), inner_worlds=data.get('inner_worlds'),
+            outer_worlds=data.get('outer_worlds'), inhabited_worlds=data.get('inhabited_worlds'),
+            other_worlds=data.get('other_worlds'), population=data.get('population'),
+            description=data.get('description'), previous_name=previous,
+        )
+    except district.DistrictConflict as exc:
+        raise SpatialConflict(str(exc)) from exc
 
 
 def delete_district(region_id: str, name: str):

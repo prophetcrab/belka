@@ -1,4 +1,25 @@
-import type { AsteroidBelt, Structure } from '../../../types/map.ts'
+import type { AsteroidBelt, Satellite, Structure } from '../../../types/map.ts'
+
+export function bodyTypeLabel(type: string, cityType?: string) {
+  return type === '都市' && cityType === '都市世界' ? cityType : type
+}
+
+export function beltPosition(after: number) {
+  return after ? '第 ' + after + ' 轨道外' : '恒星外围'
+}
+
+export function bodyStats(body: Satellite) {
+  const rows: [string, string][] = [
+    ['直径', body.diameter && diameterLabel(body.diameter)],
+    ['温度', body.tempRange && body.tempRange + '°C'],
+    ['宜居性', body.habitability],
+    ['人口', body.population],
+    ['魔力浓度', body.magicDensity && body.magicDensity + ' mu'],
+    ['魔力属性', body.magicAttribute],
+    ['城市类型', body.cityType],
+  ]
+  return rows.filter(([, value]) => value)
+}
 
 export const structures: Record<Structure, { tint: string; icon: string }> = {
   太空港: { tint: '#6edbff', icon: 'M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 10l3-2 3 2v4l-3 2-3-2Z' },

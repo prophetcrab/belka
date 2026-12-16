@@ -7,6 +7,11 @@ export function assetUrl(path: string): string {
 }
 
 export const badgeUrl = new URL('./astral-ranger.png', import.meta.url).href
+export const royalModels = {
+  planet: new URL('./models/belka.glb', import.meta.url).href,
+  orbit: new URL('./models/crown-orbit.glb', import.meta.url).href,
+  fortress: new URL('./models/sentemus.glb', import.meta.url).href,
+}
 
 const avatars: Record<string, string> = {
   erika: '/Character/StarRanger/erika_head.png',

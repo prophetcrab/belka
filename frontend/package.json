@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "models:royal": "node --experimental-strip-types scripts/buildRoyalModels.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:galaxy": "node --experimental-strip-types --test tests/galaxy.test.mjs",
     "build": "tsc -b && vite build",

@@ -130,6 +130,31 @@ class BoundaryTest(unittest.TestCase):
         moon = rows[0]['planets'][0]['satellites'][0]
         self.assertEqual(moon['cities'][0]['name'], '月城')
 
+    def test_world_affiliation_paths(self):
+        self.client.put('/api/regions/test', json={'name': '测试'})
+        path = '贝尔卡帝国-王庭-维多利亚公爵'
+        moon = {
+            'name': '索斯', 'type': '都市', 'diameter': '1300', 'cityType': '都市世界',
+            'magicDensity': '28000', 'population': '1400 亿', 'species': ['贝尔卡人'],
+            'affiliation': path, 'cities': [{'name': '甲城', 'affiliation': path + '-甲城'}],
+        }
+        record = {
+            'region_id': 'test', 'owner_name': '航区', 'name': '测试星系', 'affiliation': '贝尔卡帝国',
+            'planets': [{'type': '王庭世界', 'affiliation': '贝尔卡帝国-王庭', 'satellites': [
+                {'type': '王庭轨道群'}, moon,
+            ]}],
+        }
+        self.assertEqual(self.client.put('/api/worlds', json=record).status_code, 200)
+        saved = self.client.get('/api/worlds?region=test').json['data'][0]
+        self.assertEqual(saved['affiliation'], record['affiliation'])
+        planet = saved['planets'][0]
+        self.assertEqual(planet['affiliation'], '贝尔卡帝国-王庭')
+        orbit, sos = planet['satellites']
+        self.assertEqual(orbit['type'], '王庭轨道群')
+        self.assertEqual(sos['cities'][0]['affiliation'], path + '-甲城')
+        for key in moon.keys() - {'cities'}:
+            self.assertEqual(sos[key], moon[key])
+
     def test_orbits_structures_and_belts(self):
         self.client.put('/api/regions/test', json={'name': '测试'})
         url = '/api/worlds'

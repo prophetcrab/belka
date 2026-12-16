@@ -114,7 +114,8 @@ export default function EditorSidebar({ editor, focus }: Props) {
             {nested && <Icon name={tool} />}
             <span>{row.name}</span>
             {!spatial && <small>{row.vertices.length} 点</small>}
-            {row.cell != null && !row.name.startsWith('航区 ') && <small>#{String(row.cell + 1).padStart(3, '0')}</small>}
+            {row.cell != null && row.name !== '航区 ' + String(row.cell + 1).padStart(3, '0') &&
+              <small>#{String(row.cell + 1).padStart(3, '0')}</small>}
           </button>
           {tool === 'region' && <IconButton title="重命名星区" icon="edit"
             onClick={() => setDialog({ title: '重命名星区', name: row.name, id: row.id })} />}

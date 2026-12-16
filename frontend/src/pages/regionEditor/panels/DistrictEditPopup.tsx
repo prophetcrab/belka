@@ -1,28 +1,33 @@
 import { STAR_LABELS } from '../../../data/worldOptions'
 import EditorDialog from '../EditorDialog'
 import type { World } from '../../../types/map'
-import { useDistrictInfo } from '../useDistrictInfo'
+import { useDistrictInfo, type SaveDistrict } from '../useDistrictInfo'
+import { affiliationLabel } from '../affiliations'
 import { FieldRow } from './shared'
 
 type Props = {
   districtName: string
   regionId: string
   importantWorlds: World[]
+  onSave: SaveDistrict
   onClose: () => void
 }
 
-function DistrictEditPopup({ districtName, regionId, importantWorlds, onClose }: Props) {
-  const { values, change, save, loading, error, saving } = useDistrictInfo(regionId, districtName, onClose)
+function DistrictEditPopup({ districtName, regionId, importantWorlds, onSave, onClose }: Props) {
+  const { title, changeTitle, values, change, save, loading, error, nameError, saveError, saving } =
+    useDistrictInfo(regionId, districtName, onSave)
 
   return (
-    <EditorDialog onClose={onClose}>
+    <EditorDialog onClose={() => { if (!saving) onClose() }} onSave={save} title="编辑航区">
       {/* 标题栏 */}
       <div className="ed-dialog-header">
         <div className="ed-dialog-title">编辑航区</div>
-        <span className="ed-subtitle">— {districtName}</span>
+        <span className="ed-subtitle" title={districtName}>— {districtName}</span>
         <div className="ed-grow" />
-        <button onClick={onClose} className="ed-cancel">取消</button>
-        <button onClick={save} disabled={loading || !!error || saving} className="ed-save">保存</button>
+        <button type="button" onClick={onClose} disabled={saving} className="ed-cancel">取消</button>
+        <button type="submit" disabled={loading || !!error || !!nameError || saving} className="ed-save">
+          {saving ? '保存中…' : '保存'}
+        </button>
       </div>
 
       {error ? <div role="alert">航区资料加载失败</div> : loading ? (
@@ -30,10 +35,17 @@ function DistrictEditPopup({ districtName, regionId, importantWorlds, onClose }:
           加载中...
         </div>
       ) : (
-        <div className="ed-district-content">
+        <div className="ed-district-content" inert={saving}>
           {/* 基本信息卡片 */}
           <div className="ed-district-card">
             <div className="ed-district-heading">基本信息</div>
+
+            <FieldRow label="航区名称">
+              <input aria-label="航区名称" value={title} onChange={e => changeTitle(e.target.value)}
+                placeholder="请输入航区名称" className="district-input" aria-invalid={!!nameError}
+              />
+              {(nameError || saveError) && <span role="alert">{nameError || saveError}</span>}
+            </FieldRow>
 
             <FieldRow label="航区首府">
               <input value={values.capital} onChange={e => change('capital', e.target.value)}
@@ -111,7 +123,7 @@ function DistrictEditPopup({ districtName, regionId, importantWorlds, onClose }:
                       )}
                       {w.affiliation && (
                         <span className="ed-world-owner">
-                          {w.affiliation}
+                          {affiliationLabel(w.affiliation)}
                         </span>
                       )}
                     </div>

@@ -1,26 +1,39 @@
 import { useEffect, useRef, useState } from 'react'
 import type { World } from '../../types/map'
-import { STAR_LABELS } from '../../data/worldOptions'
+import { ROYAL_ORBIT, ROYAL_WORLD, STAR_LABELS } from '../../data/worldOptions'
 import { Icon, IconButton } from './EditorIcon'
 import WorldInfoPanel from './WorldInfoPanel'
 import { useWorldDraft } from './useWorldDraft'
+import { isBlankPlanet, royalOrbit, royalWorld } from './worldDraft'
+import type { AffiliationSource } from './affiliations'
+import AffiliationField, { AffiliationProvider } from './system/AffiliationField'
+import { bodyTypeLabel } from './system/appearance'
 import { BeltFields, PlanetFields, StarFields, StructureIcon } from './system/BodyFields'
 import type { Body } from './system/layout'
 import SystemPreview from './system/SystemPreview'
 import './worldEditorPopup.css'
 
-type Props = { district: string; world: World; onSave: (w: World) => Promise<void>; onClose: () => void }
+type Props = {
+  district: string
+  world: World
+  source: AffiliationSource
+  onSave: (w: World) => Promise<void>
+  onClose: () => void
+}
 
-export default function WorldEditorPopup({ district, world, onSave, onClose }: Props) {
+export default function WorldEditorPopup({ district, world, source, onSave, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [wide, setWide] = useState(false)
   const [saving, setSaving] = useState(false)
   const {
-    draft, dirty, system, active, selected, select, planetIndex, moon, body, canRemove,
+    draft, dirty, system, overview, active, selected, select, planetIndex, moon, body, canRemove,
     info, setInfo, error, setError, confirm, setConfirm, patch, updateStar, updateBody, changeBelt,
     addStar, addPlanet, addMoon, addBelt, remove, shift, addSamples,
   } = useWorldDraft(world)
   const { stars, planets, belts } = draft
+  const parent = planets[planetIndex]
+  const canAddOrbit = parent?.type === ROYAL_WORLD && !parent.satellites.some(s => s.type === ROYAL_ORBIT)
+  const hasRoyalWorld = planets.some(p => p.type === ROYAL_WORLD)
 
   useEffect(() => {
     const el = dialog.current!
@@ -63,10 +76,16 @@ export default function WorldEditorPopup({ district, world, onSave, onClose }: P
   const titles = { star: '恒星', planet: '行星', moon: '卫星', belt: '小行星带' }
 
   function row(item: Body) {
+    const label = item.structure || STAR_LABELS[item.type] || bodyTypeLabel(item.type, item.cityType)
+    const count = overview && item.kind === 'planet' ? planets[item.index].satellites.length : 0
     return <button key={item.id} className="sys-node" data-kind={item.kind}
+      aria-expanded={count ? planetIndex === item.index : undefined}
       aria-pressed={item.id === active && !info} onClick={() => select(item.id)}>
+      {overview && item.kind === 'planet' && <b>{String(item.index + 1).padStart(2, '0')}</b>}
       {item.structure ? <StructureIcon kind={item.structure} /> : <i style={{ color: item.tint }} />}
-      <span>{item.name}</span><small>{item.structure || STAR_LABELS[item.type] || item.type}</small>
+      <span title={item.name}>{item.name}</span>
+      <small>{item.type === ROYAL_ORBIT ? '组合卫星' : label}</small>
+      {!!count && <em title="卫星与设施">{count}</em>}
     </button>
   }
 
@@ -95,33 +114,42 @@ export default function WorldEditorPopup({ district, world, onSave, onClose }: P
         {system.bodies.filter(b => b.kind === 'star').map(row)}
         <div className="sys-section">行星 · {planets.length}
           <div>
-            <IconButton icon="station" title="添加人工构造体" onClick={() => addPlanet(true)} />
+            <IconButton icon="station" title="添加人工构造体" onClick={() => addPlanet('station')} />
             <IconButton icon="plus" title="添加行星" onClick={() => addPlanet()} />
           </div>
         </div>
-        {system.bodies.filter(b => b.kind === 'planet' || b.kind === 'moon').map(row)}
+        {overview ? overview.bodies.filter(b => b.kind === 'planet').map(planet =>
+          <div key={planet.id}>
+            {row(planet)}
+            {planet.index === planetIndex && !!parent.satellites.length && <div className="sys-satellites">
+              {system.bodies.filter(b => b.parent === planetIndex).map(row)}
+            </div>}
+          </div>
+        ) : system.bodies.filter(b => b.kind === 'planet' || b.kind === 'moon').map(row)}
         {!planets.length && <div className="sys-starter">
           <p>可逐个添加行星，也可以从四颗示例行星开始编辑。</p>
           <button className="ed-action" onClick={addSamples}>添加示例行星</button>
         </div>}
+        {!hasRoyalWorld && <button className="sys-root" onClick={() => addPlanet('royal')}
+          title="添加贝尔卡主星及轨道建筑群"><Icon name="plus" />王庭世界</button>}
         <div className="sys-section">小行星带 · {belts.length}
           <IconButton icon="plus" title="添加小行星带" onClick={addBelt} />
         </div>
         {system.bodies.filter(b => b.kind === 'belt').map(row)}
       </nav>
 
-      <SystemPreview system={system} selected={selected} select={item => select(item.id)}
+      <SystemPreview system={system} overview={overview} selected={selected} select={item => select(item.id)}
         wide={wide} expand={() => setWide(!wide)} />
 
       <aside className="sys-inspector" key={info ? 'info' : active}>
-        {info ? <WorldInfoPanel world={draft} /> : <>
+        {info ? <WorldInfoPanel world={draft} /> : <AffiliationProvider source={source} draft={draft}>
           <div className="sys-heading">
             <h2>{selected ? titles[selected.kind] : '星系设置'}</h2>
             {selected && canRemove && <IconButton icon="trash" title={selected.belt ? '移除小行星带' : '移除天体'} data-danger onClick={() => setConfirm('remove')} />}
           </div>
           {!selected && <>
             <label>恒星系名称<input placeholder="输入世界名称" value={draft.name} onChange={e => patch({ name: e.target.value })} /></label>
-            <label>势力归属<input placeholder="所属势力" value={draft.affiliation} onChange={e => patch({ affiliation: e.target.value })} /></label>
+            <AffiliationField value={draft.affiliation} change={affiliation => patch({ affiliation })} />
             <label>世界简介<textarea placeholder="记录该恒星系的特征与历史" rows={5} value={draft.description}
               onChange={e => patch({ description: e.target.value })} /></label>
             {draft.position && <div className="sys-position">星盘坐标
@@ -136,10 +164,14 @@ export default function WorldEditorPopup({ district, world, onSave, onClose }: P
               <IconButton icon="left" title="向内移动" disabled={!planetIndex} onClick={() => shift(-1)} />
               <IconButton icon="right" title="向外移动" disabled={planetIndex === planets.length - 1} onClick={() => shift(1)} />
             </div>
-            <button className="ed-action" onClick={addMoon}>＋ 添加卫星</button>
+            {!hasRoyalWorld && isBlankPlanet(parent) && <button className="ed-action" onClick={() => updateBody(royalWorld())}>
+              在此轨道套用王庭世界
+            </button>}
+            <button className="ed-action" onClick={() => addMoon()}>＋ 添加卫星</button>
+            {canAddOrbit && <button className="ed-action" onClick={() => addMoon(royalOrbit())}>＋ 添加轨道建筑群</button>}
           </>}
-          {body && <PlanetFields body={body} moon={moon} change={updateBody} />}
-        </>}
+          {body && <PlanetFields body={body} moon={moon} canAddOrbit={canAddOrbit} change={updateBody} />}
+        </AffiliationProvider>}
       </aside>
     </div>
     {error && <div className="editor-error" role="alert">{error}<button onClick={() => setError('')}>关闭</button></div>}

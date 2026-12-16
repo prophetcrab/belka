@@ -1,0 +1,39 @@
+.af-field { display: grid; min-width: 0; gap: 6px; font-size: 12px; color: #98bad2; }
+.af-heading, .af-trigger, .af-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.af-heading button { color: #8cabbd; font-size: 11px; }
+.af-heading button:hover, .af-name:hover, .af-new:hover { color: var(--ed-accent); }
+.af-trigger, .af-picker {
+  border-radius: 6px; background: #041421; border: 1px solid #284559; padding: 8px 10px; text-align: left;
+}
+.af-trigger { font-size: 13px; }
+.af-trigger:hover, .af-trigger[aria-expanded=true] { border-color: #4eb4c7; }
+.af-trigger > span > span {
+  position: relative; display: flex; align-items: center; gap: 7px; min-height: 20px; overflow-wrap: anywhere;
+}
+.af-trigger > span > span:last-child { color: #abf4ff; }
+.af-trigger > span > span + span { padding-left: 10px; }
+.af-trigger > span > span + span::before {
+  content: ''; position: absolute; left: -6px; top: -1px; width: 11px; height: 11px;
+  border: solid #427894; border-width: 0 0 1px 1px; border-bottom-left-radius: 4px;
+}
+.af-field .ed-icon { width: 15px; height: 15px; flex: none; }
+.af-trigger > .ed-icon { transform: rotate(90deg); }
+.af-trigger[aria-expanded=true] > .ed-icon { transform: rotate(-90deg); }
+.af-picker { min-width: 0; background: #081e30; padding: 5px; }
+.af-picker ul { margin: 0; padding: 0; list-style: none; }
+.af-picker > ul { overflow: auto; max-height: 220px; }
+.af-picker ul ul { margin-left: 13px; padding-left: 6px; border-left: 1px solid #295372; }
+.af-row { display: flex; align-items: center; border-radius: 4px; color: #bfd7ea; }
+.af-row:hover { background: #0f3044; }
+.af-row[data-active=true] { background: #123c50; color: #8ff0ff; }
+.af-row .ed-icon-btn, .af-point { width: 26px; height: 28px; flex: none; color: #80bacf; }
+.af-row .ed-icon-btn[aria-expanded=true] .ed-icon { transform: rotate(90deg); }
+.af-point { display: grid; place-items: center; }
+.af-point::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.af-name { flex: 1; min-width: 0; padding: 7px 3px; text-align: left; overflow-wrap: anywhere; }
+.af-new {
+  display: flex; align-items: center; padding: 8px 5px 4px; gap: 6px; width: 100%;
+  border-top: 1px solid #244458; color: #92c8dc; margin-top: 4px;
+}
+.af-picker form { display: grid; gap: 7px; padding: 5px; overflow-wrap: anywhere; }
+.af-picker form > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }

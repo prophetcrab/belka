@@ -1,5 +1,6 @@
 import { Box3, Ray, Triangle, Vector3, type Matrix4 } from 'three'
-import type { WorldRecord } from '../../types/map.ts'
+import type { WorldPosition, WorldRecord } from '../../types/map.ts'
+import { LIGHT_YEARS_PER_UNIT } from '../../galaxy/starField.ts'
 import { surface, type District } from '../../galaxy/wangting/partition.ts'
 
 type Face = { vertices: number[]; normal: number[] }
@@ -55,6 +56,23 @@ export function districtSpace(cell: District): DistrictSpace {
   return { site: cell.point.toArray(), points, faces, edges, volume: cell.volume }
 }
 
+// 多面体的最远两点一定可以取在顶点上。使用完整外壳，包含线框省略的上下表面顶点。
+export function measureSpace({ points, volume }: Pick<DistrictSpace, 'points' | 'volume'>) {
+  let maxSquared = 0
+  for (let i = 0; i < points.length; i++) {
+    const [x, y, z] = points[i]
+    for (let j = 0; j < i; j++) {
+      const p = points[j]
+      const squared = (x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2
+      maxSquared = Math.max(maxSquared, squared)
+    }
+  }
+  return {
+    cubicLightYears: volume * LIGHT_YEARS_PER_UNIT ** 3,
+    spanLightYears: Math.sqrt(maxSquared) * LIGHT_YEARS_PER_UNIT,
+  }
+}
+
 // 仅用面计算视点到边界的距离。凹形航区的包围盒中心可能在外部，此时使用内部生成点。
 export function prepareSpace(space: DistrictSpace) {
   const points = space.points.map(p => new Vector3().fromArray(p))
@@ -105,12 +123,15 @@ export function wireframe(space: DistrictSpace, model: ReturnType<typeof prepare
 }
 
 // 与地图编辑器使用相同的归属键。原点是有效位置，未放置的世界没有坐标。
+export function placedWorlds(records: WorldRecord[], regionId: string, district: string) {
+  return records.filter((w): w is WorldRecord & { position: WorldPosition } =>
+    w.region_id === regionId && (w.owner_name || w.district_name) === district &&
+    !!w.position && [2, 3].includes(w.position.length) && w.position.every(Number.isFinite))
+}
+
 export function districtWorlds(records: WorldRecord[], regionId: string, district: string) {
-  return records.flatMap<{ name: string; x: number; y?: number; z: number }>(({ name, region_id, owner_name, district_name, position }) => {
-    if (region_id !== regionId || (owner_name || district_name) !== district) return []
-    if (!position || ![2, 3].includes(position.length) || !position.every(Number.isFinite)) return []
-    return [position.length === 3
+  return placedWorlds(records, regionId, district).map(({ name, position }) =>
+    position.length === 3
       ? { name, x: position[0], y: position[1], z: position[2] }
-      : { name, x: position[0], z: position[1] }]
-  })
+      : { name, x: position[0], z: position[1] })
 }

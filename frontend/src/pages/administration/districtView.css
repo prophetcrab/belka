@@ -4,7 +4,7 @@
   animation: none;
   opacity: calc(1 - 3 * var(--space-progress));
 }
-.atlas-volume :is(.atlas-caption, .atlas-angles, .atlas-scale, .atlas-readout, .atlas-worlds) {
+.atlas-volume :is(.atlas-caption, .atlas-instruments, .atlas-scale, .atlas-readout, .atlas-worlds, .atlas-world-pin) {
   animation: none;
   opacity: calc(2 * var(--space-progress) - 1);
 }
@@ -37,6 +37,7 @@
 .atlas-orbit * { pointer-events: none; }
 .atlas-volume .atlas-caption { max-width: calc(100% - 248px); }
 .atlas-volume .atlas-caption span { letter-spacing: .1em; color: #79d8ec; }
+.atlas-volume .atlas-readout { justify-content: flex-end; }
 .atlas-worlds {
   position: absolute;
   right: var(--gutter);
@@ -52,6 +53,89 @@
 .atlas-worlds ul { overflow: auto; max-height: 28vh; margin: 0; padding: 0 12px 8px; }
 .atlas-worlds li { line-height: 1.9; font-variant-numeric: tabular-nums; }
 .atlas-worlds strong { margin-right: 1em; color: #e0fbff; }
+.atlas-worlds, .atlas-instruments { z-index: 3; }
+.atlas-worlds button { display: grid; text-align: left; width: 100%; padding: 4px 0; }
+.atlas-worlds button:hover strong { color: #86eeff; }
+.atlas-worlds small { font-size: 11px; color: #a7c8da; }
+.atlas-world-pin {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  touch-action: manipulation;
+  color: var(--sun);
+  cursor: pointer;
+}
+.atlas-world-pin:is(:hover, :focus-visible) { z-index: 2; }
+.atlas-world-pin:disabled { pointer-events: none; }
+.atlas-world-pin::before, .atlas-world-pin::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #82eaff77;
+  border-radius: 50%;
+  transition: transform .3s, border-color .3s;
+}
+.atlas-world-pin::after {
+  inset: 0;
+  border: 2px solid #a4f6ff;
+  mask: repeating-conic-gradient(#000 0deg 20deg, transparent 20deg 90deg);
+  transform: rotate(35deg);
+}
+.atlas-world-pin:is(:hover, :focus-visible)::before { transform: scale(1.4); border-color: #9befff44; }
+.atlas-world-pin:is(:hover, :focus-visible)::after { transform: rotate(80deg) scale(1.08); }
+.atlas-sun, .atlas-companion {
+  position: absolute;
+  width: 12px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(white 22%, currentColor 72%);
+  box-shadow: 0 0 6px currentColor, 0 0 17px 3px currentColor, 0 0 36px currentColor;
+}
+.atlas-companion { width: 5px; box-shadow: 0 0 7px currentColor; }
+.atlas-sun::before {
+  content: "";
+  position: absolute;
+  inset: 4px -40px;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+}
+.atlas-world-pin span {
+  position: absolute;
+  top: calc(100% + 7px);
+  width: max-content;
+  max-width: 176px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #02142933, #03152cde 24% 76%, #02142933);
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: .09em;
+  font-weight: 600;
+  text-shadow: 0 1px 4px #000, 0 0 12px #99dfff88;
+  color: #f4fdff;
+  overflow-wrap: anywhere;
+}
+.atlas-world-pin[data-above=true] span { top: auto; bottom: calc(100% + 7px); }
+.atlas-world-pin[data-side=left] span { left: 8px; }
+.atlas-world-pin[data-side=right] span { right: 8px; }
+.atlas-world-pin small { display: block; font-size: 11px; color: #a3d9ec; margin-top: 3px; font-weight: 400; }
+.atlas-world-pin:is(:hover, :focus-visible) span { color: #91f8ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-sun { animation: atlas-starlight 4s ease-in-out infinite alternate; }
+}
+@keyframes atlas-starlight { from { filter: brightness(.88); } to { filter: brightness(1.25); } }
+.atlas-volume > .atlas-field[inert] > :not(.atlas-sky), .atlas-volume > .atlas-readout[inert] { visibility: hidden; }
+@media (max-width: 560px) {
+  .atlas-level:has(:nth-child(4)) > :first-child { display: none; }
+}
+@media (max-width: 430px) {
+  .atlas-level:has(:nth-child(4)) > :nth-child(2) { display: none; }
+}
 .atlas-enter, .atlas-angles {
   display: flex;
   flex: none;
@@ -63,10 +147,51 @@
   overflow: hidden;
 }
 .atlas-enter { padding: 6px 10px; }
-.atlas-angles {
+.atlas-instruments, .atlas-angles {
   position: absolute;
   right: var(--gutter);
   top: var(--gutter);
+}
+.atlas-instruments {
+  display: grid;
+  gap: 12px;
+  pointer-events: none;
+}
+.atlas-instruments .atlas-angles { position: static; pointer-events: auto; }
+.atlas-instruments .atlas-angles button { flex: 1; }
+.atlas-metrics {
+  margin: 0;
+  padding-inline: 15px;
+  border: 1px solid #7ce4ff59;
+  border-radius: 10px;
+  background: linear-gradient(115deg, #0a3049e6, #031526e6);
+  box-shadow: inset 0 1px #c6f9ff12, 0 4px 16px #000d1d4d;
+}
+.atlas-metrics > div { padding-block: 13px; }
+.atlas-metrics > div + div { border-top: 1px solid #79d8ec40; }
+.atlas-metrics dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #87e5f7;
+  font-size: 13px;
+  letter-spacing: .05em;
+}
+.atlas-metrics svg {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.atlas-metrics dt span { margin-left: auto; color: #a8c6da; font-size: 12px; }
+.atlas-metrics dd {
+  margin: 5px 0 0;
+  color: #ecfbff;
+  font: 600 clamp(17px, 2.2cqw, 21px)/1.2 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .atlas-angles button { padding: 7px 11px; }
 .atlas-angles button + button { border-left: 1px solid #7ce4ff44; }
@@ -77,6 +202,12 @@
   box-shadow: inset 0 0 12px #37c9ed33;
 }
 @container (max-width: 490px) {
+  .atlas-instruments { gap: 8px; }
+  .atlas-metrics { padding-inline: 9px; }
+  .atlas-metrics > div { padding-block: 8px; }
+  .atlas-metrics dt { font-size: 12px; letter-spacing: 0; gap: 4px; }
+  .atlas-metrics svg { width: 14px; }
+  .atlas-metrics dd { font-size: 15px; margin-top: 2px; }
   .atlas-angles button { padding: 6px; font-size: 12px; }
   .atlas-volume .atlas-caption { max-width: calc(100% - 184px); }
   .atlas-volume .atlas-caption strong { font-size: 16px; letter-spacing: .04em; }

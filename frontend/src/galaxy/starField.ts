@@ -58,6 +58,12 @@ const PLANETARY = 46
 const REMNANTS = 15
 const TOTAL = DISK + BULGE + ARM + HALO + CLUSTERS * (MEMBERS + 2) + BEACONS + PLANETARY * 2 + REMNANTS
 
+// 与建表顺序一致。星盘统计只含弥散星盘和旋臂，排除单独加密的星协和信标。
+export function isDiskSample(index: number) {
+  const firstArm = DISK + HALO + BULGE
+  return index < DISK || (index >= firstArm && index < firstArm + ARM)
+}
+
 export function makeCatalogue() {
   const position = new Float32Array(TOTAL * 3)
   const color = new Float32Array(TOTAL * 3)

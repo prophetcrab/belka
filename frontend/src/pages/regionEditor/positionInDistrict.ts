@@ -22,8 +22,8 @@ function intersect(model: Model, ray: Ray, start = 0): Chord | undefined {
 
 // 与行政地图线框共用正交、透视及两者之间的过渡投影。
 export function pickChord(lens: DistrictLens, x: number, y: number) {
-  const { model, focal, rotation, interior, distance } = lens
-  const u = (x - lens.x) / focal, v = (lens.y - y) / focal
+  const { model, extent, rotation, interior, distance } = lens
+  const u = (x - lens.x) / extent, v = (lens.y - y) / extent
   const z = model.radius * 1.1
   const depth = model.radius * (1 - interior) + (distance - z) * interior
   const inv = rotation.clone().transpose()
@@ -48,11 +48,11 @@ export function worldPoint(model: Model, position: WorldPosition): SpacePoint {
 }
 
 export function projectWorld(lens: DistrictLens, point: SpacePoint) {
-  const { model, focal, rotation, interior, distance } = lens
+  const { model, extent, rotation, interior, distance } = lens
   const p = new Vector3(...point).sub(model.center).applyMatrix4(rotation)
   const depth = model.radius * (1 - interior) + (distance - p.z) * interior
   if (depth < model.radius * .025) return null
-  return { left: lens.x + p.x * focal / depth, top: lens.y - p.y * focal / depth }
+  return { left: lens.x + p.x * extent / depth, top: lens.y - p.y * extent / depth }
 }
 
 // 新建时优先靠近画面中心，并给已有的标记和名称留出距离。

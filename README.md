@@ -32,23 +32,24 @@ Belka/
 │   │   ├── __init__.py          # 应用工厂：CORS、中文 JSON、注册蓝图、/api/health
 │   │   ├── config.py            # 配置（数据库路径）
 │   │   ├── database.py          # 连接、事务及迁移执行
-│   │   ├── migrations.py        # 已发布的增量迁移 MIGRATIONS（v1→v30）
+│   │   ├── migrations.py        # 已发布的增量迁移 MIGRATIONS（v1→v31）
 │   │   ├── services/geo.py      # 星图写入规则和兼容处理
 │   │   ├── models/              # 原生 SQL 封装：星区/航区/航道/世界/国家/物种/大书库/画廊/角色/地理
 │   │   ├── routes/              # Blueprint，统一挂在 /api
 │   │   └── utils/response.py    # 统一响应 {code, message, data}
-│   ├── data/belka.db            # SQLite（WAL，已迁移到 v30，含全部内容）
+│   ├── data/belka.db            # SQLite（WAL，已迁移到 v31，含全部内容）
 │   ├── data/seeds/              # 大书库、地理、画廊、星区的初始内容
 │   ├── scripts/                 # 灌库与工具脚本（见下）
 │   └── run.py                   # 启动入口，:5000
 ├── doc/database.html            # 数据库结构 + API 文档（由脚本生成，勿手改）
 ├── docs/贝尔卡编年史.md          # 从 34 篇大书库文章整理的年表与待校正清单
+├── docs/贝尔卡星系设计稿.md      # 王庭十三行星、卫星、轨道设施和小行星带
 └── frontend/
     ├── public/                  # 角色立绘、画廊原图 + thumbs 缩略图、银河全景图
     └── src/
         ├── App.tsx              # 首页、地图编辑器和旧链接路由
         ├── api/                 # client、archive、content 和 map
-        ├── hooks/useResource.ts # 读取数据、隔离过期结果、卸载时取消请求
+        ├── hooks/               # useResource 负责读取数据，useElementSize 监听布局尺寸
         ├── assets/              # 资源路径解析、头像索引、随包发布的徽章
         ├── styles/              # 3D 星区及世界预览配色
         ├── galaxy/              # 首页 3D 银河
@@ -73,8 +74,12 @@ Belka/
         ├── pages/
         │   ├── HomePage.tsx              # 首页星盘、侧栏及右侧面板切换
         │   ├── GovernmentPanel.tsx       # 政务院栏目入口
-        │   ├── administration/           # 行政区划
+        │   ├── administration/           # 帝国概览与行政区划
+        │   │   ├── EmpireTerritory.tsx / GalaxyProfile.tsx  # 疆域概览和母星系档案
         │   │   ├── AdministrativeMap.tsx / DistrictView.tsx  # 平面地图和航区立体图
+        │   │   ├── WorldMarker.tsx / SystemMap.tsx          # 重点世界与星系图
+        │   │   ├── systemChart.ts / useSystemChart.ts       # 正交投影、标注避让和公转时钟
+        │   │   ├── SystemBodies.tsx                        # 星系模型和镜头
         │   │   ├── useChart.ts / useDistrictOrbit.ts        # 平面图交互和立体镜头控制
         │   │   ├── useDistrictPlan.ts / planWorker.ts       # 读取航区资料和调度分区计算
         │   │   ├── districtPlan.ts / districtSpace.ts       # 平面分区和立体边界
@@ -130,11 +135,18 @@ cd frontend
 npm install
 npm run dev            # → http://localhost:5173，/api 由 Vite 代理到 5000
 npm run build          # tsc -b && vite build，先用它做类型检查
+npm run models:royal   # 重新生成贝尔卡主星、轨道建筑群与森特姆斯的 GLB
 npm test               # 所有前端测试，含分层、资源、请求与地图编辑回归
 npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --experimental-strip-types 的 Node.js（已验证 v24）
 ```
 
 后端回归测试在 `backend` 下运行 `..\.venv\Scripts\python.exe -m unittest discover -s tests`，使用内存或临时 SQLite 文件。前端的 `npm test` 需支持 TypeScript 类型擦除的 Node.js，已验证 v24。
+
+世界编辑器可在空白行星上套用王庭世界。主星与轨道建筑群分别存为一颗行星和一颗同心卫星。打开组合预览可切换示意比例和设定比例，后者包含地表建筑高度。轨道建筑群单独预览支持内外星环与永恒之心的特写。模型位于 `frontend/src/assets/models/`，共用地心和 Y 极轴，每单位 1,000 公里，查看器需支持 `EXT_mesh_gpu_instancing`。
+
+恒星系、行星、卫星和城市共用势力归属树。可直接选择任意层级，或点势力旁的加号创建下级。点击「保存世界」后，其他世界也可选用该路径。归属树由地图国家、已保存的归属和当前草稿汇总，沿用 `affiliation` 文本字段，以 `-` 分隔层级。清除归属只影响当前对象。
+
+森特姆斯使用「要塞世界」模型。打开 3D 单体模型，点击「城市名称」可查看当前半球的城名与人口。模型中的十二座城垣按城市列表顺序匹配，前十座分列南北两条纬圈，最后两座位于两极。城市简介可在「资料总览」中展开查看。
 
 ### 可选配置
 
@@ -151,7 +163,7 @@ npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --expe
 | 模块 | 入口 | 说明 |
 |---|---|---|
 | 银河首页 | `/` | 3D 星盘、星区详情、五个地图图层及航区和航道的独立筛选 |
-| 政务院 | 首页侧栏 | 「行政区划」可从星区地图进入航区地图，按编号或名称定位航区，点击航区查看立体图。按 Esc 逐级返回 |
+| 政务院 | 首页侧栏 | 「行政区划」可从星区地图进入航区地图，按编号或名称定位航区。进入立体图后双击重点世界可查看星系图，按 Esc 返回航区 |
 | 大书库 | 首页侧栏 | 检索标题、关键词、档号、正文和摘要。用空格分隔的多个词需全部命中同一份档案，可点击标签进一步筛选。旧链接 `/library` 和 `/library?doc=史·023` 仍可打开对应内容 |
 | 画廊 | 首页侧栏 | 在右侧面板浏览缩略图和大图，支持缩放、旋转、翻转、拖拽和键盘操作。旧链接 `/gallery` 仍可打开面板 |
 | 地图绘制 | `/mapdraw` | 国家/星区/航区/航道绘制与自动保存、立体航区内的世界定位、恒星系编辑与预览 |
@@ -167,7 +179,11 @@ npm run test:galaxy    # 星表和三维密度场回归测试，需支持 --expe
 
 政务院的航区图将三维航区生成点投影到 XZ 平面，按最近点划分二维边界，再沿星区轮廓裁剪。这样所有高度的航区都可以在同一张图上选取，编号和名称通过 `cell_index` 对应三维星图。平面图仅供查阅，不改动星图数据。
 
+政务院 → 帝国概览中的「母星系 M34」链接通往 `/government/m34`。天文档案读取地理条目 `g_galaxy`，星图使用首页星表。图中面积占比取八星区正投影面积之和与直径 50 万光年的参考圆面积之比。星盘样本只计弥散星盘和旋臂，全部恒星样本还包括核球、星晕、星协和信标等光源。两组均按投影落点计数，排除星云和遗迹。亮星经过视觉加权，不能据此推算实际恒星数。
+
 航区立体图复用首页的星盘和天球。`districtCamera.ts` 统一计算虚线边界与星空的镜头参数，`DistrictBackdrop.tsx` 在镜头变化时重绘背景。区内视点位于边界内侧，默认朝银心略偏向旋臂。左键拖动旋转，滚轮缩放，放大后可用右键或按住 Shift 拖动平移。
+
+政务院和地图编辑器共用星系图。以王庭星区的 184 号航区为例，双击「贝尔卡星系」可查看恒星、行星和两条小行星带。点选行星后可进入卫星系统，查看卫星和轨道设施。星系图默认播放公转与自转，开启系统的减少动态效果选项时默认暂停。底栏可随时暂停或继续，返回立体地图后保留航区视角。天体资料仍从编辑器左侧列表打开。详见[贝尔卡星系设计稿](docs/贝尔卡星系设计稿.md)。
 
 开启「航区」后可按星区筛选三维 Voronoi 空间块。八个星区共 2,037 块，其中王庭 357、磐石 247、引航 544、漩涡 102、边境 155、云霄 302、安东 206、哨卫 124。首页按需在 Web Worker 中生成航区表面。默认留出 5% 的间距，保留每个航区的内壁，原始体积和归属不变。进入 `/mapdraw` 选择「航区」和目标星区，可按名称或编号查找、点选空间块、右键旋转、查看中面剖切和编辑资料。
 
@@ -207,7 +223,7 @@ v29 将王庭航区改为三维分块，v30 新增其余七个星区。每个星
 | 健康检查 | `GET /health` |
 | 国家 | `GET /nations`、`GET /nations/:id`、`PUT /nations/:id`、`DELETE /nations/:id` |
 | 星区 | `GET /regions`（`?nation=` 过滤）、`GET /regions/:id`、`PUT /regions/:id`、`DELETE /regions/:id` |
-| 航区 | `GET /districts`（按星区分组，`?drawn=1` 仅返回手绘边界）、`GET/PUT /regions/:id/districts`、`DELETE /regions/:id/districts/:name`（三维星区仅允许修改已有航区资料） |
+| 航区 | `GET /districts`（按星区分组，`?drawn=1` 仅返回手绘边界）、`GET/PUT /regions/:id/districts`、`DELETE /regions/:id/districts/:name`。改名时用 `previous_name` 指定原名称，同一事务内更新所属世界。三维航区只可修改名称和资料 |
 | 航道 | `GET /routes`、`GET/PUT /regions/:id/routes`、`DELETE /regions/:id/routes/:name` |
 | 世界 | `GET /worlds`（`?region=` 过滤）、`PUT /worlds`、`PUT /worlds/:region/:owner/:name/position`、`DELETE /worlds/:region/:owner/:name` |
 | 地理自然 | `GET /geography`、`GET /geography/:id` |

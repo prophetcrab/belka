@@ -1,18 +1,17 @@
-import './worldInfoPanel.css'
 import { useState } from 'react'
 import { PLANET_TYPE_COLORS } from '../../styles/worldPalette'
-import { diameterLabel } from './system/appearance'
-import { STAR_LABELS } from '../../data/worldOptions'
+import { beltPosition, bodyStats, bodyTypeLabel, diameterLabel } from './system/appearance'
+import { affiliationLabel } from './affiliations'
+import { ROYAL_ORBIT, STAR_LABELS } from '../../data/worldOptions'
 import type { World, Planet, Satellite, City } from '../../types/map'
 import { Card, CardTitle, HoverCell } from '../../components/DetailCards'
+import './worldInfoPanel.css'
 
 export default function WorldInfoPanel({ world }: { world: World }) {
-  const stars = world.stars?.length ? world.stars : [{ name: '', type: 'G', color: '#ffcc44' }]
-  const planets = world.planets || []
-
-  const totalSatellites = planets.reduce((sum, p) => sum + (p.satellites || []).length, 0)
-  const totalCities = planets.reduce((sum, p) =>
-    sum + (p.cities || []).length + (p.satellites || []).reduce((s, sat) => s + (sat.cities || []).length, 0), 0)
+  const { stars, planets } = world
+  const satellites = planets.flatMap(p => p.satellites)
+  const facilities = satellites.filter(s => s.type === '人工构造体' || s.type === ROYAL_ORBIT).length
+  const totalCities = [...planets, ...satellites].reduce((sum, body) => sum + body.cities.length, 0)
 
   return (
     <div className="ed-preview-scroll">
@@ -24,7 +23,7 @@ export default function WorldInfoPanel({ world }: { world: World }) {
         <div className="ed-world-meta">
           {world.affiliation && (
             <span className="ed-affiliation">
-              势力: {world.affiliation}
+              {affiliationLabel(world.affiliation)}
             </span>
           )}
         </div>
@@ -34,7 +33,9 @@ export default function WorldInfoPanel({ world }: { world: World }) {
       <div className="ed-stats">
         <StatBadge label="恒星" value={stars.length} />
         <StatBadge label="行星" value={planets.length} />
-        <StatBadge label="卫星" value={totalSatellites} />
+        <StatBadge label="小行星带" value={world.belts.length} />
+        <StatBadge label="天然卫星" value={satellites.length - facilities} />
+        <StatBadge label="轨道设施" value={facilities} />
         <StatBadge label="城市" value={totalCities} />
       </div>
 
@@ -72,7 +73,7 @@ export default function WorldInfoPanel({ world }: { world: World }) {
         <CardTitle>{'小行星带 · ' + world.belts.length}</CardTitle>
         {world.belts.map((b, i) => <div key={i} className="ed-tight-stack">
           <span>{b.name || '小行星带 ' + (i + 1)} · {b.material}</span>
-          <small>{b.after ? '第 ' + b.after + ' 轨道外' : '恒星外围'}　带宽 {b.width}%　密度 {b.density}%</small>
+          <small>{beltPosition(b.after)}　带宽 {b.width}%　密度 {b.density}%</small>
         </div>)}
       </Card>}
 
@@ -95,55 +96,35 @@ export default function WorldInfoPanel({ world }: { world: World }) {
   )
 }
 
-// ═══════════════════════════════════════════
-// 行星详情卡
-// ═══════════════════════════════════════════
 function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
   const [expanded, setExpanded] = useState(false)
   const typeColor = PLANET_TYPE_COLORS[p.type] || 'rgba(180,200,220,0.4)'
-  const detailCount = (p.satellites || []).length + (p.cities || []).length
+  const detailCount = p.satellites.length + p.cities.length
 
   return (
     <div className="ed-planet">
-      {/* 标题行 */}
-      <div
-        onClick={() => setExpanded(!expanded)}
-        className="ed-planet-header"
-      >
+      <button type="button" className="ed-planet-header" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         <span className="ed-planet-arrow" data-expanded={expanded}>▶</span>
         <span className="ed-planet-number">
           #{index + 1}
         </span>
         <span className="ed-planet-title" data-named={!!p.name}>{p.name || '(未命名行星)'}</span>
-        <span className="ed-planet-type" style={{ color: typeColor }}>{p.type === '人工构造体' ? p.structure || '太空港' : p.type}</span>
-        {detailCount > 0 && (
-          <span className="ed-planet-count">
-            {detailCount > 0 ? `+${detailCount}` : ''}
-          </span>
-        )}
-      </div>
-
-      {/* 展开的详情 */}
+        <span className="ed-planet-type" style={{ color: typeColor }}>
+          {p.type === '人工构造体' ? p.structure || '太空港' : bodyTypeLabel(p.type, p.cityType)}
+        </span>
+        {detailCount > 0 && <span className="ed-planet-count">+{detailCount}</span>}
+      </button>
       {expanded && (
         <div className="ed-planet-body">
-
-          {/* 属性网格 */}
           <div className="ed-planet-stats">
-            {p.diameter && <StatCell label="直径" value={diameterLabel(p.diameter)} />}
-            {p.tempRange && <StatCell label="温度" value={p.tempRange + '°C'} />}
-            {p.habitability && <StatCell label="宜居性" value={p.habitability} />}
-            {p.population && <StatCell label="人口" value={p.population} />}
-            {p.magicDensity && <StatCell label="魔力浓度" value={p.magicDensity + ' mu'} />}
-            {p.magicAttribute && <StatCell label="魔力属性" value={p.magicAttribute} />}
-            {p.cityType && <StatCell label="城市类型" value={p.cityType} />}
+            {bodyStats(p).map(([label, value]) => <StatCell key={label} label={label} value={value} />)}
           </div>
-
           {/* 适应物种 */}
-          {(p.species || []).length > 0 && (
+          {p.species.length > 0 && (
             <div>
               <div className="ed-species-heading">适应物种</div>
               <div className="ed-species-list">
-                {p.species!.map(sp => (
+                {p.species.map(sp => (
                   <span key={sp} className="ed-species-chip">{sp}</span>
                 ))}
               </div>
@@ -160,16 +141,16 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
           {/* 势力 */}
           {p.affiliation && (
             <div className="ed-planet-owner">
-              势力: {p.affiliation}
+              {affiliationLabel(p.affiliation)}
             </div>
           )}
 
           {/* 城市 */}
-          {(p.cities || []).length > 0 && (
+          {p.cities.length > 0 && (
             <div>
               <div className="ed-species-heading">城市</div>
               <div className="ed-cities">
-                {p.cities!.map((c, ci) => (
+                {p.cities.map((c, ci) => (
                   <CityItem key={ci} city={c} />
                 ))}
               </div>
@@ -177,11 +158,11 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
           )}
 
           {/* 卫星 */}
-          {(p.satellites || []).length > 0 && (
+          {p.satellites.length > 0 && (
             <div>
-              <div className="ed-species-heading">卫星</div>
+              <div className="ed-species-heading">卫星与轨道设施</div>
               <div className="ed-tight-stack">
-                {p.satellites!.map((sat, si) => (
+                {p.satellites.map((sat, si) => (
                   <SatelliteDetail key={si} sat={sat} />
                 ))}
               </div>
@@ -193,85 +174,68 @@ function PlanetDetail({ planet: p, index }: { planet: Planet; index: number }) {
   )
 }
 
-// ═══════════════════════════════════════════
-// 卫星详情
-// ═══════════════════════════════════════════
 function SatelliteDetail({ sat }: { sat: Satellite }) {
   const [expanded, setExpanded] = useState(false)
   const typeColor = PLANET_TYPE_COLORS[sat.type] || 'rgba(160,190,210,0.3)'
-  const hasDetails = sat.diameter || sat.habitability || sat.population || (sat.cities || []).length > 0
+  const stats = bodyStats(sat)
+  const hasDetails = !!(stats.length || sat.affiliation || sat.description || sat.species.length || sat.cities.length)
 
   return (
     <div className="ed-satellite">
-      <div
-        onClick={() => hasDetails && setExpanded(!expanded)}
-        className="ed-satellite-header" data-interactive={!!hasDetails}>
-        <span className="ed-satellite-arrow" data-expanded={expanded} data-interactive={!!hasDetails}>▶</span>
+      <button type="button" className="ed-satellite-header" aria-expanded={expanded} disabled={!hasDetails}
+        data-interactive={hasDetails} onClick={() => setExpanded(!expanded)}>
+        <span className="ed-satellite-arrow" data-expanded={expanded} data-interactive={hasDetails}>▶</span>
         <span className="ed-satellite-dot" />
         <span className="ed-satellite-title" data-named={!!sat.name}>
           {sat.name || '(未命名卫星)'}
         </span>
-        <span className="ed-satellite-type" style={{ color: typeColor }}>{sat.type === '人工构造体' ? sat.structure || '太空港' : sat.type}</span>
-      </div>
+        <span className="ed-satellite-type" style={{ color: typeColor }}>
+          {sat.type === '人工构造体' ? sat.structure || '太空港' : bodyTypeLabel(sat.type, sat.cityType)}
+        </span>
+      </button>
       {expanded && (
         <div className="ed-satellite-body">
           <div className="ed-satellite-stats">
-            {sat.diameter && <StatCell label="直径" value={diameterLabel(sat.diameter)} compact />}
-            {sat.tempRange && <StatCell label="温度" value={sat.tempRange + '°C'} compact />}
-            {sat.habitability && <StatCell label="宜居性" value={sat.habitability} compact />}
-            {sat.population && <StatCell label="人口" value={sat.population} compact />}
-            {sat.magicDensity && <StatCell label="魔力浓度" value={sat.magicDensity + ' mu'} compact />}
-            {sat.magicAttribute && <StatCell label="魔力属性" value={sat.magicAttribute} compact />}
+            {stats.map(([label, value]) => <StatCell key={label} label={label} value={value} compact />)}
           </div>
-          {(sat.species || []).length > 0 && (
+          {sat.species.length > 0 && (
             <div className="ed-satellite-species">
-              {sat.species!.map(sp => (
+              {sat.species.map(sp => (
                 <span key={sp} className="ed-satellite-chip">{sp}</span>
               ))}
             </div>
           )}
-          {sat.affiliation && <div className="ed-satellite-owner">势力: {sat.affiliation}</div>}
+          {sat.affiliation && <div className="ed-satellite-owner">{affiliationLabel(sat.affiliation)}</div>}
           {sat.description && <div className="ed-satellite-description">{sat.description}</div>}
-          {(sat.cities || []).map((c, ci) => <CityItem key={ci} city={c} compact />)}
+          {sat.cities.map((c, ci) => <CityItem key={ci} city={c} compact />)}
         </div>
       )}
     </div>
   )
 }
 
-// ═══════════════════════════════════════════
-// 城市条目
-// ═══════════════════════════════════════════
 function CityItem({ city, compact }: { city: City; compact?: boolean }) {
-  return (
-    <div className="ed-city" data-compact={compact}>
-      <span className="ed-city-bullet" />
-      <span>{city.name || '(未命名)'}</span>
-      {city.population && <span className="ed-city-count">{city.population}</span>}
-    </div>
-  )
+  const name = <>
+    <span className="ed-city-bullet" />
+    <span>{city.name || '(未命名)'}</span>
+    {city.population && <span className="ed-city-count">{city.population}</span>}
+  </>
+  const owner = city.affiliation && <span className="ed-city-owner">{affiliationLabel(city.affiliation)}</span>
+  if (!city.description) return <div className="ed-city" data-compact={compact}>{name}{owner}</div>
+  return <details className="ed-city-detail">
+    <summary className="ed-city" data-compact={compact}>{name}</summary>
+    {owner}
+    <p>{city.description}</p>
+  </details>
 }
 
-// ═══════════════════════════════════════════
-// 统计徽章
-// ═══════════════════════════════════════════
 function StatBadge({ label, value }: { label: string; value: number }) {
-  return (
-    <div
-      className="ed-stat">
-      <div className="ed-stat-value">
-        {value}
-      </div>
-      <div className="ed-stat-label">
-        {label}
-      </div>
-    </div>
-  )
+  return <div className="ed-stat">
+    <div className="ed-stat-value">{value}</div>
+    <div className="ed-stat-label">{label}</div>
+  </div>
 }
 
-// ═══════════════════════════════════════════
-// 属性标签
-// ═══════════════════════════════════════════
 function StatCell({ label, value, compact }: { label: string; value: string; compact?: boolean }) {
   return (
     <HoverCell compact={compact}>

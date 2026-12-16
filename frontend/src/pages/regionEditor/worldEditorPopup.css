@@ -47,6 +47,14 @@
 .sys-node[data-kind=moon] i { width: 8px; height: 8px; }
 .sys-node span { flex: 1; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .sys-node small { font-size: 11px; color: #89a9bf; }
+.sys-node b, .sys-node em { font: 11px ui-monospace, monospace; color: #81abc2; }
+.sys-node em { min-width: 22px; padding: 3px; text-align: center; border-radius: 4px; background: #18344b; color: #9addf7; }
+.sys-node:has(b), .sys-satellites .sys-node { gap: 5px; padding-inline: 7px; }
+.sys-satellites .sys-node[data-kind=moon] { padding-left: 15px; }
+.sys-node:has(b) small, .sys-satellites .sys-node small { white-space: nowrap; }
+.sys-node[aria-expanded=true] em { background: #236079; color: white; }
+.sys-satellites { max-height: clamp(140px, 27vh, 265px); overflow: auto; background: #061624; border-radius: 6px; }
+.sys-satellites .sys-node { height: 33px; }
 .sys-starter { padding: 7px 8px; color: #8caac2; font-size: 12px; line-height: 1.85; }
 .sys-starter button { margin-top: 12px; width: 100%; }
 .sys-preview {
@@ -70,7 +78,17 @@
   white-space: nowrap; border-radius: 4px; background: #071627c9; color: #c4ddeb; font-size: 11px;
 }
 .sys-label[data-active=true] { color: #94f7ff; box-shadow: 0 0 0 1px #75e6ff70; }
+.sys-city-label {
+  display: grid; gap: 2px; text-align: center; white-space: nowrap; padding: 4px 9px; border-radius: 5px;
+  background: #071625e8; color: #ffe4b3; border: 1px solid #e3ad626b; font-size: 12px;
+}
+.sys-city-label small { color: #c0d9ee; font-size: 11px; }
 .sys-preview-caption { color: #8aa9bd; font-size: 12px; border-top: 1px solid #23435970; }
+.sys-preview-caption .sys-switch { gap: 1px; white-space: nowrap; }
+.sys-orbit-parts {
+  position: absolute; z-index: 4; top: 4px; left: 50%; transform: translateX(-50%); display: flex; white-space: nowrap;
+}
+.sys-orbit-note { color: #b9def0; font-size: 12px; line-height: 1.8; padding-left: 10px; border-left: 2px solid #65e1ef; }
 .sys-editor[data-wide=true] .sys-main { grid-template-columns: minmax(0, 1fr); }
 .sys-editor[data-wide=true] :is(.sys-tree, .sys-inspector) { display: none; }
 .sys-inspector {
@@ -108,6 +126,9 @@
 .sys-editor .editor-error { top: 63px; z-index: 8; }
 .sys-inspector .ed-stats { grid-template-columns: repeat(2, 1fr); }
 .sys-inspector .ed-preview-scroll { flex: none; overflow: visible; }
+@media (max-width: 1180px) {
+  .sys-node:has(b) small, .sys-satellites .sys-node small { display: none; }
+}
 @media (max-width: 1020px) {
   .sys-editor { width: 100vw; height: 100dvh; border-radius: 0; }
   .sys-main { grid-template-columns: 168px minmax(0,1fr) 255px; }

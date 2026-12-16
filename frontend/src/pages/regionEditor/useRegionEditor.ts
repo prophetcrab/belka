@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { districtCount } from '../../data/districts'
+import type { DistrictInfo } from '../../types/map'
 import { DRAW_TOOLS, SUBREGION_COLORS, type LayerKey, type Tool } from './constants'
 import type { EditorData } from './editorData'
 import type { Borders, Point } from './geometry'
@@ -164,6 +165,14 @@ export function useRegionEditor(initial: EditorData) {
     districtInfo: editingDistrict && {
       districtName: editingDistrict, regionId,
       importantWorlds: worlds[regionId + '/' + editingDistrict] ?? [],
+      onSave: async (name: string, info: Partial<DistrictInfo>) => {
+        await data.storeDistrict(regionId, editingDistrict, name, info)
+        if (name !== editingDistrict) {
+          if (active === editingDistrict) setActive(name)
+          setQuery('')
+        }
+        setEditingDistrict(null)
+      },
       onClose: () => setEditingDistrict(null),
     },
   }

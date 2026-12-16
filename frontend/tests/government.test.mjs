@@ -5,14 +5,17 @@ import { MODULES } from '../src/sidebar/config.ts'
 import { SUB_MENUS } from '../src/data/navigation.ts'
 import { STAR_REGIONS, isBelkaRegion } from '../src/data/starRegions.ts'
 import { districtCount } from '../src/data/districts.ts'
+import { LIGHT_YEARS_PER_UNIT } from '../src/galaxy/starField.ts'
 import { partition } from '../src/galaxy/wangting/partition.ts'
 import { buildDistrictGeometry } from '../src/galaxy/wangting/geometry.ts'
-import { districtWorlds, prepareSpace, wireframe } from '../src/pages/administration/districtSpace.ts'
+import { districtWorlds, measureSpace, placedWorlds, prepareSpace, wireframe } from '../src/pages/administration/districtSpace.ts'
 import { districtLabel, searchDistricts } from '../src/pages/administration/searchDistricts.ts'
 import {
   MIN_INTERIOR_ZOOM, districtOrientation, projectDistrict, updateSkyCamera,
 } from '../src/pages/administration/districtCamera.ts'
 import { districtPlan } from '../src/pages/administration/districtPlan.ts'
+import { empireTerritory } from '../src/pages/administration/territory.ts'
+import { stellarSurvey } from '../src/pages/administration/galaxySurvey.ts'
 import { bounds, flyBetween, labelPoint, sectorBorders, wheelFactor } from '../src/pages/administration/mapGeometry.ts'
 
 test('政务院位于骑士团之前，二级菜单按指定顺序展示四个栏目', () => {
@@ -28,6 +31,51 @@ test('行政区划识别两种贝尔卡标识，排除其他国家及未归属�
   assert.ok(STAR_REGIONS.every(isBelkaRegion))
   const regions = ['贝尔卡帝国', '娜迦帝国', '', 'belka'].map(nationId => ({ nationId }))
   assert.deepEqual(regions.filter(isBelkaRegion), [regions[0], regions[3]])
+})
+
+test('M34 星盘面积、盘面恒星和全星图样本按各自的基准统计', () => {
+  const { area, disk, all, inner } = stellarSurvey(STAR_REGIONS)
+  assert.equal((100 * area).toFixed(2), '25.31')
+  assert.equal((100 * inner.sample).toFixed(2), '60.53')
+  assert.equal((100 * inner.area).toFixed(2), '16.00')
+  assert.deepEqual(disk, { inside: 121290, total: 178000 })
+  assert.deepEqual(all, { inside: 138967, total: 198896 })
+})
+
+test('测绘使用传入边界，忽略未绘制星区，星区重叠时每个光源只计一次', () => {
+  const full = { controlPoints: [[-9, -9], [-9, 9], [9, 9], [9, -9]] }
+  const { disk, all } = stellarSurvey([full, full, { controlPoints: [] }])
+  assert.equal(disk.inside, disk.total)
+  assert.equal(all.inside, all.total)
+})
+
+test('帝国疆域与八星区的完整分区体积一致，最大跨度跨越星区边界', () => {
+  const empire = empireTerritory(STAR_REGIONS)
+  assert.equal(empire.sectors.length, 8)
+  assert.equal(empire.districts, 2037)
+  let total = 0
+  for (const { region, districts, cubicLightYears } of empire.sectors) {
+    const { cells } = partition(region.controlPoints, districts)
+    const volume = cells.reduce((v, cell) => v + cell.volume, 0) * LIGHT_YEARS_PER_UNIT ** 3
+    assert.ok(Math.abs(volume - cubicLightYears) / volume < 1e-9)
+    total += volume
+  }
+  assert.ok(Math.abs(total - empire.cubicLightYears) / total < 1e-9)
+  assert.ok(empire.spanLightYears > Math.max(...empire.sectors.map(s => s.spanLightYears)))
+  assert.equal(Math.round(empire.spanLightYears), 339956)
+})
+
+test('概览按现有边界重算，手绘星区只计入有完整轮廓的航区', () => {
+  const controlPoints = [[1, 0], [1.2, .1], [1, .2]]
+  const region = { id: 'manual', controlPoints }
+  const empire = empireTerritory([region, { id: 'blank', controlPoints: [] }], {
+    manual: [{ drawn: true, vertices: controlPoints }, { drawn: true, vertices: [] }, { drawn: false, vertices: controlPoints }],
+  })
+  assert.equal(empire.districts, 1)
+  assert.equal(empire.sectors.length, 1)
+  assert.equal(empire.cubicLightYears, empire.sectors[0].cubicLightYears)
+  assert.equal(empire.spanLightYears, empire.sectors[0].spanLightYears)
+  assert.equal(empireTerritory([]).cubicLightYears, 0)
 })
 
 test('两级地图共用投影，星区位置沿直线平滑移动，反向切换可还原原视角', () => {
@@ -141,6 +189,16 @@ test('星空镜头使用航区在星盘上的位置，跟随水平和俯仰角�
   assert.ok(initial.distanceTo(sky(.23, 2 * Math.PI - .58)) < 1e-10)
 })
 
+test('航区体积换算为立方光年，最大跨度取三维边界最远两点的直线距离', () => {
+  // 三条直角棱长为 2、3、4 的四面体，最长边为 5，短于包围盒对角线。
+  const points = [[0, 0, 0], [2, 0, 0], [0, 3, 0], [0, 0, 4]]
+  const metrics = measureSpace({ points, volume: 4 })
+  assert.equal(metrics.cubicLightYears, 4 * LIGHT_YEARS_PER_UNIT ** 3)
+  assert.equal(metrics.spanLightYears, 5 * LIGHT_YEARS_PER_UNIT)
+  const moved = points.map(([x, y, z]) => [z - 10, x + 2, -y])
+  assert.deepEqual(measureSpace({ points: moved, volume: 4 }), metrics)
+})
+
 test('立体图从选中的航区起点展开，缩到最小时切回完整外框', () => {
   const { controlPoints } = STAR_REGIONS.find(region => region.id === 'wangting')
   const { space } = districtPlan(controlPoints, 357)[180]
@@ -196,6 +254,10 @@ test('航区只读取自身已放置的世界坐标，兼容旧归属字段和�
     { name: '王庭世界', x: -3.86, z: .41 }, { name: '原点', x: 0, z: 0 },
   ])
   assert.deepEqual(districtWorlds([], 'wangting', '王庭航区'), [])
+  const placed = placedWorlds([...records, { ...world, position: [1, 2, Infinity] }], 'wangting', '王庭航区')
+  assert.equal(placed.length, 2)
+  assert.equal(placed[0], world)
+  assert.equal(placed[1], records[3])
 })
 
 test('区内镜头只投影近裁面前的线段，拉远可见完整外棱', () => {

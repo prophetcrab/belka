@@ -27,7 +27,8 @@ TABLE_META = {
     ),
     'district': (
         '航区 —— 八个内置星区使用三维空间块，自建星区可绘制多边形',
-        'cell_index 是星区内从 0 开始的空间块编号。生成种子取各星区的航区数。drawn 和 vertices 只记录手绘平面边界。',
+        'cell_index 是星区内从 0 开始的空间块编号。生成种子取各星区的航区数。drawn 和 vertices 只记录手绘平面边界。'
+        '改名时 previous_name 传原名称，name 传新名称。所属世界随航区改名，空间块编号不变。',
         [('GET', '/api/districts'), ('GET', '/api/regions/:id/districts'),
          ('PUT', '/api/regions/:id/districts'), ('DELETE', '/api/regions/:id/districts/:name')],
     ),

@@ -218,13 +218,25 @@ function connected({ parts, volume }: District) {
   return reached.size === parts.length
 }
 
+function regionSolid(outline: number[][]) {
+  const prisms = triangulate(outline)
+  const volume = prisms.reduce((sum, p) => sum + p.volume, 0)
+  return { prisms, volume }
+}
+
+// 概览直接测量分割前的星区。航区之间的公共面不会改变总体积或最远点。
+export function regionEnvelope(outline: number[][]) {
+  const { prisms, volume } = regionSolid(outline)
+  const vertices = new Set(prisms.flatMap(p => [...p.top, ...p.bottom]))
+  return { volume, points: Array.from(vertices, p => p.toArray()) }
+}
+
 // 正式地图使用各星区的航区数作固定种子。独立预览可另传种子重新分割。
 export function partition(outline: number[][], count: number, seed = count) {
-  const prisms = triangulate(outline)
+  const { prisms, volume } = regionSolid(outline)
   if (!prisms.length || !Number.isInteger(count) || count <= 0)
     throw Error('星区轮廓或航区数量无效')
   const area = prisms.reduce((sum, p) => sum + p.area, 0)
-  const volume = prisms.reduce((sum, p) => sum + p.volume, 0)
   const minY = Math.min(...prisms.flatMap(p => p.bottom.map(v => v.y)))
   const maxY = Math.max(...prisms.flatMap(p => p.top.map(v => v.y)))
   const random = randomStream(seed)

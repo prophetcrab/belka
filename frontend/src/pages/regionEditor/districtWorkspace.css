@@ -6,12 +6,14 @@
 .ds-back:hover { color: var(--ed-accent); }
 .ds-workspace .ed-header h1 { font-size: 17px; font-weight: 600; letter-spacing: .08em; }
 .ds-workspace .ed-header h1 span { color: var(--ed-muted); font-size: 14px; font-weight: 400; }
+.ds-workspace .ed-header h1 strong { max-width: 35vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ds-badge { justify-self: end; color: var(--ed-accent); font-size: 13px; }
 .ds-sidebar .ed-list-head { margin-block: 23px 16px; }
 .ds-sidebar > .ed-action { margin-inline: 16px; height: 38px; font-size: 14px; gap: 8px; }
 .ds-worlds { overflow-y: auto; flex: 1; padding: 16px; }
 .ds-worlds > p { text-align: center; margin-top: 32px; color: var(--ed-muted); font-size: 13px; }
 .ds-worlds > div { margin-bottom: 10px; background: #0d2235; border: 1px solid var(--ed-line); border-radius: 8px; }
+.ds-worlds > div[data-current=true] { background: #103245; border-color: #62dffc88; }
 .ds-world { padding: 12px; text-align: left; width: 100%; }
 .ds-world span { flex: 1; display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
 .ds-world small, .ds-world .ed-icon { color: var(--ed-muted); }
@@ -25,6 +27,8 @@
 .ds-coords div { display: flex; justify-content: space-between; margin-top: 8px; font: 13px Consolas, monospace; }
 .ds-coords b { font-weight: 400; color: var(--ed-accent); }
 .ds-space { background: radial-gradient(ellipse, #12334d, #05172a 80%); animation: ed-enter .3s ease-out both; }
+.ds-orbit-tools { display: contents; }
+.ds-orbit-tools[inert] { visibility: hidden; }
 .ds-space .atlas-angles { z-index: 3; }
 .ds-space .atlas-orbit[data-placing=true] { cursor: crosshair; }
 .ds-pin { position: absolute; z-index: 2; translate: -50% -50%; display: grid; place-items: center; width: 30px; height: 30px; }
@@ -57,6 +61,6 @@
   .ds-worlds { grid-column: 1 / -1; display: flex; gap: 8px; padding: 6px 12px; }
   .ds-worlds > div { min-width: 180px; }
   .ds-worlds > p { margin: 0; }
-  .ds-coords, .ds-workspace .ed-header h1 :is(span, svg) { display: none; }
+  .ds-coords, .ds-workspace .ed-header h1 > :is(span, svg) { display: none; }
   .ds-dock label { padding: 0 4px; gap: 4px; }
 }

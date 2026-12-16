@@ -33,7 +33,7 @@ export function projectDistrict(space: DistrictSpace, model: ReturnType<typeof p
   const x = MathUtils.lerp(originX, width * (.5 + view.x), progress)
   const y = MathUtils.lerp(originY, height * (.5 + view.y) + 18, progress)
   const { paths, scale, distance } = wireframe(space, model, rotation, extent, interior)
-  return { paths, scale, lens: { model, rotation, distance, interior, width, height, focal, x, y } }
+  return { paths, scale, lens: { model, rotation, distance, interior, width, height, focal, extent, x, y } }
 }
 
 // 线框使用世界到相机的旋转。区内共用边界内侧的视点，退到正交总览时，

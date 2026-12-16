@@ -24,7 +24,7 @@ export default function Sidebar({ anchor, government, onSelectGovernment, onOpen
 }) {
   const navigate = useNavigate()
   const [page, setPage] = useState(0)
-  const [subMenu, setSubMenu] = useState<string | null>(null)
+  const [subMenu, setSubMenu] = useState<string | null>(government ? 'government' : null)
   const totalPages = Math.ceil(MODULES.length / PER_PAGE)
   const items = subMenu ? SUB_MENUS[subMenu] : MODULES.slice(page * PER_PAGE, (page + 1) * PER_PAGE)
   const columns = { gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }

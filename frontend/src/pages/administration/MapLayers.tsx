@@ -6,6 +6,7 @@ import type { useChart } from './useChart'
 import type { DistrictCell } from './useDistrictPlan'
 
 type Chart = ReturnType<typeof useChart>
+type SectorChart = Pick<Chart, 'x' | 'y' | 'scale' | 'width' | 'height' | 'detail' | 'moving' | 'overviewZoom'>
 type Hover = (index: number | null) => void
 
 // 仅对光心的轨迹做两轮切角，边界本身仍用原始坐标绘制。
@@ -24,7 +25,7 @@ function lightTrack(points: number[][]) {
 }
 
 export function BorderLights({ chart, regions, active }: {
-  chart: Chart; regions: StarRegion[]; active: number | null
+  chart: SectorChart; regions: StarRegion[]; active: number | null
 }) {
   const { x, y, scale, detail } = chart
   const tracks = useMemo(() => regions.map(r => lightTrack(r.controlPoints)), [regions])
@@ -81,7 +82,7 @@ const stars = Array.from({ length: 126 }, (_, i) => (
     opacity={.18 + random() * .68} />
 ))
 
-export function Grid({ chart: { x, y, scale, width, height, detail } }: { chart: Chart }) {
+export function Grid({ chart: { x, y, scale, width, height, detail } }: { chart: SectorChart }) {
   const { pixels } = ruler(scale)
   const step = 50000 * scale / LIGHT_YEARS_PER_UNIT
   return (
@@ -112,8 +113,9 @@ export function Grid({ chart: { x, y, scale, width, height, detail } }: { chart:
   )
 }
 
-export function Sectors({ chart, regions, open, hover, current }: {
-  chart: Chart; regions: StarRegion[]; open: (id: string) => void; hover: Hover; current: number | null
+export function Sectors({ chart, regions, open, hover, current, compact }: {
+  chart: SectorChart; regions: StarRegion[]; open: (id: string) => void; hover: Hover; current: number | null
+  compact?: boolean
 }) {
   const { x, y, scale } = chart
   const { anchors, paths, borders } = useMemo(() => {
@@ -175,7 +177,7 @@ export function Sectors({ chart, regions, open, hover, current }: {
                 <circle r="2.5" fill="#eaffff" />
               </g>
             )}
-            <text fontSize={font} dy=".35em">{regions[i].name}</text>
+            <text fontSize={font} dy=".35em">{compact && scale < 23 ? regions[i].name.replace(/星区$/, '') : regions[i].name}</text>
           </g>
         ))}
       </g>

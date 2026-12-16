@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 import { DISK_WIDTH, getCatalogue, KIND } from '../../galaxy/starField'
-import type { useChart } from './useChart'
+import type { Projection } from './mapGeometry'
 
 // 复用首页的恒星位置。只绘制一次静态俯视星光，拖动或缩放时随矢量图一起变换。
-export default function GalaxyBackdrop({ chart }: { chart: ReturnType<typeof useChart> }) {
+export default function GalaxyBackdrop({ chart }: { chart: Projection }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const el = canvas.current!

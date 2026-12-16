@@ -4,7 +4,7 @@ import { request, ApiError } from '../src/api/client.ts'
 import { saveDistrictInfo, deleteWorld, moveWorld, saveWorld } from '../src/api/map.ts'
 import { listSpecies } from '../src/api/content.ts'
 import { createDoc } from '../src/api/archive.ts'
-import { groupWorlds, worldRecord, loadEditor, saveChanges } from '../src/pages/regionEditor/editorData.ts'
+import { groupWorlds, worldRecord, loadEditor, renameDistrict, saveChanges } from '../src/pages/regionEditor/editorData.ts'
 
 function mockApi(t, reply = () => null) {
   const calls = []
@@ -74,6 +74,27 @@ test('仅保存变化的手绘几何，保留空间块，删除名称编码，�
   assert.equal(calls[1].url, '/api/regions/x/routes/' + encodeURIComponent(shape.name))
   await saveDistrictInfo('x', '乙', { description: '新资料' })
   assert.deepEqual(calls[2].body, { name: '乙', description: '新资料' })
+})
+
+test('航区改名只提交原名、新名与修改的资料，世界与手绘边界跟随新名', async t => {
+  const calls = mockApi(t)
+  const district = { name: '旧航区', drawn: true, vertices: [[1, 2]], cell_index: null }
+  const worlds = { 'x/旧航区': [{ name: '世界' }], 'y/旧航区': [{ name: '外域' }] }
+  const before = { nations: [], regions: [], routes: {}, districts: { x: [district], y: [district] }, worlds }
+  await saveDistrictInfo('x', '新航区', { capital: '首府' }, '旧航区')
+  assert.deepEqual(calls[0].body, { previous_name: '旧航区', name: '新航区', capital: '首府' })
+  const renamed = { ...before, ...renameDistrict(before, 'x', '旧航区', '新航区') }
+  assert.equal(renamed.districts.x[0].name, '新航区')
+  assert.equal(renamed.districts.x[0].vertices, district.vertices)
+  assert.equal(renamed.districts.y[0], district)
+  assert.equal(renamed.worlds['x/新航区'], worlds['x/旧航区'])
+  assert.equal(renamed.worlds['x/旧航区'], undefined)
+  assert.equal(renamed.worlds['y/旧航区'], worlds['y/旧航区'])
+  const edited = { ...renamed.districts.x[0], vertices: [[4, 5]] }
+  await saveChanges(renamed, { ...renamed, districts: { ...renamed.districts, x: [edited] } })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].method, 'PUT')
+  assert.equal(calls[1].body.name, '新航区')
 })
 
 test('兼容旧世界归属，原点和未放置坐标分别往返', async t => {

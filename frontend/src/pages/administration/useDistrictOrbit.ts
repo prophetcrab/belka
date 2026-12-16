@@ -17,15 +17,23 @@ export function useDistrictOrbit(center: Vector3, initial: '区内' | '斜视' =
     俯视: { yaw: 0, pitch: Math.PI / 2, interior: 0 },
     侧视: { yaw: 0, pitch: 0, interior: 0 },
   }), [center])
+  const orbit = useOrbitView(angles[initial])
+  return { ...orbit, angles }
+}
+
+type Orientation = Pick<OrbitView, 'yaw' | 'pitch' | 'interior'>
+
+export function useOrbitView(initial: Orientation, minPitch = -Math.PI / 2) {
   const plot = useRef<SVGSVGElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; pan: boolean; start: OrbitView } | null>(null)
   const frame = useRef(0)
-  const [view, setView] = useState({ ...home, ...angles[initial] })
+  const [view, setView] = useState({ ...home, ...initial })
 
   // 自由旋转若已转过多圈，切回预设时只走最短的角度。
-  function orient(angle: typeof angles.区内) {
+  function orient(angle: Orientation) {
     const next = { ...home, ...angle }
     cancelAnimationFrame(frame.current)
+    if (view.yaw === angle.yaw && view.pitch === angle.pitch && view.interior === angle.interior && view.zoom === 1) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setView(next)
     const delta = next.yaw - view.yaw
     const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
@@ -86,13 +94,13 @@ export function useDistrictOrbit(center: Vector3, initial: '区内' | '斜视' =
       const y = clamp(start.y + dy / e.currentTarget.clientHeight)
       setView({ ...start, x, y })
     } else {
-      const pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, start.pitch + dy * turnSpeed))
+      const pitch = Math.max(minPitch, Math.min(Math.PI / 2, start.pitch + dy * turnSpeed))
       setView({ ...start, yaw: start.yaw + dx * turnSpeed, pitch })
     }
   }
 
   return {
-    plot, view, angles, orient, zoomBy, minZoom: minZoom(view), reset: () => orient(angles[initial]),
+    plot, view, orient, zoomBy, minZoom: minZoom(view), reset: () => orient(initial),
     events: {
       onPointerDown: startDrag, onPointerMove: move,
       onLostPointerCapture: () => { drag.current = null },

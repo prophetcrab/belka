@@ -1,8 +1,9 @@
-import { CITY_TYPES, PLANET_TYPES, SPECIES_LIST, STAR_LABELS, STAR_TYPES } from '../../../data/worldOptions'
+import { CITY_TYPES, PLANET_TYPES, ROYAL_ORBIT, SATELLITE_TYPES, SPECIES_LIST, STAR_LABELS, STAR_TYPES } from '../../../data/worldOptions'
 import { STAR_COLORS } from '../../../styles/worldPalette'
-import { diameterKm, minerals, structures } from './appearance'
+import { bodyTypeLabel, diameterKm, minerals, structures } from './appearance'
 import type { AsteroidBelt, City, Planet, Satellite, Structure, WorldStar } from '../../../types/map'
 import { IconButton } from '../EditorIcon'
+import AffiliationField from './AffiliationField'
 
 function Diameter({ value = '', change }: { value?: string; change: (value: string) => void }) {
   return <label>直径（km）
@@ -80,7 +81,7 @@ function Cities({ cities, update }: { cities: City[]; update: (next: City[]) => 
         <label>城市名称<input value={city.name} onChange={e => change(i, { name: e.target.value })} /></label>
         <label>人口<input value={city.population} onChange={e => change(i, { population: e.target.value })} /></label>
       </div>
-      <label>势力归属<input value={city.affiliation} onChange={e => change(i, { affiliation: e.target.value })} /></label>
+      <AffiliationField value={city.affiliation} change={affiliation => change(i, { affiliation })} />
       <label>城市简介<textarea rows={2} value={city.description} onChange={e => change(i, { description: e.target.value })} /></label>
     </div>)}
     <button className="ed-action" onClick={() => update([...cities, { name: '', population: '', affiliation: '', description: '' }])}>
@@ -89,15 +90,20 @@ function Cities({ cities, update }: { cities: City[]; update: (next: City[]) => 
   </>
 }
 
-export function PlanetFields({ body, moon, change }: {
-  body: Satellite; moon: boolean; change: (patch: Partial<Satellite>) => void
+export function PlanetFields({ body, moon, canAddOrbit, change }: {
+  body: Satellite; moon: boolean; canAddOrbit: boolean; change: (patch: Partial<Satellite>) => void
 }) {
   const kind = moon ? '卫星' : '行星'
   return <>
     <label>{kind}名称<input value={body.name} placeholder={'未命名' + kind} onChange={e => change({ name: e.target.value })} /></label>
     <label>{kind}类型<select value={body.type} onChange={e => change({ type: e.target.value })}>
-      {PLANET_TYPES.map(t => <option key={t}>{t}</option>)}
+      {(moon ? SATELLITE_TYPES : PLANET_TYPES).map(t =>
+        <option key={t} value={t}>{bodyTypeLabel(t, body.cityType)}</option>)}
+      {moon && (canAddOrbit || body.type === ROYAL_ORBIT) && <option>{ROYAL_ORBIT}</option>}
     </select></label>
+    {body.type === ROYAL_ORBIT && <div className="sys-orbit-note">
+      人工内星环 · 人工外星环 · 永恒之心<br />与主星同心，直径按建筑群外缘计算。
+    </div>}
     {body.type === '人工构造体' && <div className="sys-choices" role="group" aria-label="构造体类型">
       <span>构造体类型</span>
       {(Object.keys(structures) as Structure[]).map(kind => <button key={kind}
@@ -130,7 +136,7 @@ export function PlanetFields({ body, moon, change }: {
           onClick={() => change({ species: active ? body.species.filter(s => s !== name) : [...body.species, name] })}>{name}</button>
       })}
     </div>}
-    <label>势力归属<input value={body.affiliation} onChange={e => change({ affiliation: e.target.value })} /></label>
+    <AffiliationField value={body.affiliation} change={affiliation => change({ affiliation })} />
     <label>简介<textarea rows={3} value={body.description} onChange={e => change({ description: e.target.value })} /></label>
     <Cities cities={body.cities} update={cities => change({ cities })} />
   </>

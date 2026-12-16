@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useElementSize } from '../../hooks/useElementSize'
 import { MAX_ZOOM, flyBetween, wheelFactor, type bounds, type Point } from './mapGeometry'
 
 const home = { x: 0, y: 0, zoom: 1 }
@@ -63,16 +64,26 @@ function project(box: Box, view: typeof home, width: number, height: number, det
   return { x, y, scale, detail }
 }
 
-export function useChart(empire: Box, sector: Box, detail: boolean) {
+function useChartSize() {
   const svg = useRef<SVGSVGElement>(null)
-  const [size, setSize] = useState({ width: 640, height: 440 })
+  const size = useElementSize(svg, { width: 640, height: 440 })
+  return { svg, ...size }
+}
+
+// 概览随面板调整取景，滚轮仍用于阅读页面。
+export function useOverviewChart(empire: Box) {
+  const { svg, width, height } = useChartSize()
+  return { svg, width, height, ...project(empire, home, width, height, 0), moving: false, overviewZoom: 1 }
+}
+
+export function useChart(empire: Box, sector: Box, detail: boolean) {
+  const { svg, width, height } = useChartSize()
   const [overview, setOverview] = useState(home)
   const [local, setLocal] = useState(home)
   const view = detail ? local : overview
   const setView = detail ? setLocal : setOverview
   const drag = useRef<{ id: number; x: number; y: number; start: typeof home } | null>(null)
   const moved = useRef(false)
-  const { width, height } = size
   const top = detail ? detailInset : 0
   const available = height - top
   const wide = project(empire, overview, width, height, 0)
@@ -83,16 +94,6 @@ export function useChart(empire: Box, sector: Box, detail: boolean) {
     if (!detail && !moving) setLocal(home)
     drag.current = null
   }, [detail, moving])
-
-  useLayoutEffect(() => {
-    const el = svg.current!
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect
-      if (width && height) setSize({ width, height })
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
 
   useEffect(() => {
     const el = svg.current!
