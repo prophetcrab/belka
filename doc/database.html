@@ -75,12 +75,12 @@
     <div class="col-name">description</div><div class="col-type">TEXT default &#x27;&#x27;</div><div class="col-pk"></div>
     <div class="col-name">cell_index</div><div class="col-type">INTEGER</div><div class="col-pk"></div>
   </div>
-  <div class="note">cell_index 是星区内从 0 开始的空间块编号。生成种子取各星区的航区数。drawn 和 vertices 只记录手绘平面边界。</div>
+  <div class="note">cell_index 是星区内从 0 开始的空间块编号。生成种子取各星区的航区数。drawn 和 vertices 只记录手绘平面边界。改名时 previous_name 传原名称，name 传新名称。所属世界随航区改名，空间块编号不变。</div>
   <div class="api"><span class="ep"><span class="method">GET</span><span class="path">/api/districts</span></span><span class="ep"><span class="method">GET</span><span class="path">/api/regions/:id/districts</span></span><span class="ep"><span class="method">PUT</span><span class="path">/api/regions/:id/districts</span></span><span class="ep"><span class="method">DELETE</span><span class="path">/api/regions/:id/districts/:name</span></span></div>
 </div>
 <div class="table-card">
   <h2>route</h2>
-  <div class="rows">航道 —— 归属于星区，开放折线 &middot; 1 rows</div>
+  <div class="rows">航道 —— 归属于星区，开放折线 &middot; 0 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -131,7 +131,7 @@
 </div>
 <div class="table-card">
   <h2>asteroid_belt</h2>
-  <div class="rows">小行星带 —— 世界子表 &middot; 0 rows</div>
+  <div class="rows">小行星带 —— 世界子表 &middot; 2 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -146,7 +146,7 @@
 </div>
 <div class="table-card">
   <h2>planet</h2>
-  <div class="rows">行星 —— 世界子表 &middot; 5 rows</div>
+  <div class="rows">行星 —— 世界子表 &middot; 13 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -169,7 +169,7 @@
 </div>
 <div class="table-card">
   <h2>satellite</h2>
-  <div class="rows">卫星 —— 行星子表 &middot; 4 rows</div>
+  <div class="rows">卫星 —— 行星子表 &middot; 104 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
@@ -192,7 +192,7 @@
 </div>
 <div class="table-card">
   <h2>city</h2>
-  <div class="rows">城市 —— 行星 / 卫星共用 &middot; 3 rows</div>
+  <div class="rows">城市 —— 行星 / 卫星共用 &middot; 12 rows</div>
   <div class="cols">
     <div class="head">列</div><div class="head">类型</div><div class="head">键</div>
     <div class="col-name">id</div><div class="col-type">INTEGER</div><div class="col-pk">PK</div>
